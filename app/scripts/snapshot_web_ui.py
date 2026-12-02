@@ -51,7 +51,7 @@ def main() -> int:
         original_console(self, level, message, line, source)
     web_host.Page.javaScriptConsoleMessage = capture_console
 
-    report = {"ok": False, "out": str(out), "shots": [], "console": console}
+    report = {"ok": False, "out": str(out), "shots": [], "missing": [], "console": console}
     original_exec = QApplication.exec
 
     def exec_with_probe(app):
@@ -62,8 +62,10 @@ def main() -> int:
 
         def shoot(name, view):
             path = out / f"{name}.png"
-            view.grab().save(str(path))
-            report["shots"].append(str(path))
+            if view.grab().save(str(path)):
+                report["shots"].append(str(path))
+            else:
+                report["missing"].append(name)
 
         def next_screen():
             if not queue:
@@ -78,7 +80,14 @@ def main() -> int:
             label = LABELS[name]
             js = ("(() => { const b = [...document.querySelectorAll('nav button')].find(x => x.textContent.trim().startsWith(%s));"
                   " if (b) b.click(); return !!b; })()") % json.dumps(label)
-            main_view.page().runJavaScript(js, 0, lambda found: QTimer.singleShot(1800, lambda: (shoot(name, main_view), next_screen())))
+            def navigated(found):
+                if not found:
+                    report["missing"].append(name)
+                    QTimer.singleShot(0, next_screen)
+                    return
+                QTimer.singleShot(1000, lambda: (shoot(name, main_view), next_screen()))
+
+            main_view.page().runJavaScript(js, 0, navigated)
 
         def enter_app():
             # A abertura (Splash) fica na frente ate uma tecla: captura e entra
@@ -89,10 +98,17 @@ def main() -> int:
         def check_connected():
             main_view.page().runJavaScript(
                 "document.body.innerText.includes('Conectando ao núcleo') ? 'connecting' : 'open'", 0,
-                lambda state: (report.__setitem__("core", state), next_screen()))
+                connected)
+
+        def connected(state):
+            if state != "open":
+                QTimer.singleShot(450, check_connected)
+                return
+            report["core"] = state
+            next_screen()
 
         def finish():
-            report["ok"] = bool(report["shots"]) and report.get("core") == "open"
+            report["ok"] = bool(report["shots"]) and not report["missing"] and report.get("core") == "open"
             print(json.dumps(report, ensure_ascii=False, indent=2))
             app.quit()
 

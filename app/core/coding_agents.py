@@ -394,6 +394,10 @@ def run(tool: str, prompt: str, folder: str, *, on_progress: Optional[Callable[[
     exe = executable(tool, cfg)
     if not exe:
         return {**base, "result": INSTALL_HELP[tool]}
+    from core.lab_budget import current
+    if current.get() is not None:
+        return {**base, "status": "budget_limit", "effect_started": False,
+                "result": "A CLI externa não comprova limites de tokens e custo antes do despacho."}
     name = NAMES[tool]
     if cfg.get("check_session", True):
         ok, detail = session_status(tool, exe, folder)

@@ -535,11 +535,11 @@ class WebAgent(BaseAgent):
                 "Tente uma estrategia alternativa (outro seletor, web_read antes de click, "
                 "ou aguardar mais tempo)."
             )
+        from core.json_validator import PlanDecodeError, safe_parse
         try:
             raw = self._client.message(model=self.model, system=self.system_prompt,
                 user_content=f"TAREFA: {task_text}{ctx}{retry_note}\nJSON puro.", max_tokens=6000,
                 effort=self.effort, agent=self.name)
-            from core.json_validator import safe_parse
             plan = safe_parse(raw, self.model)
             steps = plan.get("steps", [])
             for st in steps: st["agent"] = "WEB"
@@ -553,6 +553,7 @@ class WebAgent(BaseAgent):
             self.logger.error(f"Erro: {e}")
             self._metrics["total_plans"] += 1; self._metrics["failed_plans"] += 1
             return {"steps": [], "error": str(e), "agent": "WEB", "attempt": attempt,
+                    "planning_failure": "decode" if isinstance(e, PlanDecodeError) else None,
                     "subagents": traces}
 
     def review_step(self, step: dict, result: dict) -> dict:

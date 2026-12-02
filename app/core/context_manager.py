@@ -174,59 +174,35 @@ class ContextManager:
         return result
 
     def prepare_subtask(self, subtask, subtask_index):
-        dep_raw = subtask.get("depends_on")
-        dep = None
-        if dep_raw is not None:
-            try: dep = int(dep_raw)
-            except: dep = None
+        primary = subtask.get("depends_on")
+        dependencies = (*subtask.get("requires", []), primary)
+        replacements = {}
+        for dep in dependencies:
+            if dep not in self._store:
+                continue
+            ctx = self._store[dep]
+            fields = {
+                "folder": ctx.get("folder"),
+                "path": ctx.get("primary_path"),
+                "files": next(iter(ctx.get("files") or []), ""),
+                "all_files": ";".join(ctx.get("files") or []),
+                "url": ctx.get("url"),
+                "text": ctx.get("summary") or ctx.get("text"),
+                "summary": ctx.get("summary"),
+            }
+            for name, value in fields.items():
+                replacements[f"{{output_{name}_{dep}}}"] = _sanitize_for_json(value or "")
+            if dep == primary:
+                replacements["{output_search_content}"] = replacements[f"{{output_text_{dep}}}"]
+        # Substituição única. Dados recuperados não podem introduzir novas referências.
+        pattern = re.compile(r"\{output_(?:\w+_\d+|search_content)\}")
+        raw = json.dumps(subtask, ensure_ascii=False)
+        enriched = json.loads(pattern.sub(lambda m: replacements.get(m[0], "[conteudo indisponivel]"), raw))
+        if primary in self._store:
+            enriched = self._auto_inject(enriched, primary, self._store[primary])
+        return enriched
 
-        if dep is None or dep not in self._store:
-            return self._clean_unresolved(subtask)
 
-        ctx = self._store[dep]
-
-        # Valores sanitizados para JSON
-        safe_text = _sanitize_for_json(ctx.get("summary") or ctx.get("text") or "")
-        safe_full = _sanitize_for_json(ctx.get("text") or "")
-        safe_folder = _sanitize_for_json(ctx.get("folder") or "")
-        safe_path = _sanitize_for_json(ctx.get("primary_path") or "")
-        safe_files = _sanitize_for_json(ctx["files"][0] if ctx["files"] else "")
-        safe_all = _sanitize_for_json(";".join(ctx["files"]))
-        safe_url = _sanitize_for_json(ctx.get("url") or "")
-        safe_summary = _sanitize_for_json(ctx.get("summary") or "")
-
-        replacements = {
-            f"{{output_folder_{dep}}}": safe_folder,
-            f"{{output_path_{dep}}}": safe_path,
-            f"{{output_files_{dep}}}": safe_files,
-            f"{{output_all_files_{dep}}}": safe_all,
-            f"{{output_url_{dep}}}": safe_url,
-            f"{{output_text_{dep}}}": safe_text,  # Usa summary se disponível
-            f"{{output_summary_{dep}}}": safe_summary,
-            # Variáveis genéricas que o Maestro pode inventar
-            f"{{output_search_content}}": safe_text,
-            f"{{output_content_{dep}}}": safe_text,
-            f"{{output_result_{dep}}}": safe_text,
-            f"{{output_search_{dep}}}": safe_text,
-        }
-
-        try:
-            subtask_str = json.dumps(subtask, ensure_ascii=False)
-            for var, val in replacements.items():
-                subtask_str = subtask_str.replace(var, val)
-            enriched = json.loads(subtask_str)
-        except (json.JSONDecodeError, Exception) as e:
-            print(f"  [ContextManager] Erro na interpolação: {e}")
-            # Fallback: tenta com texto mais agressivamente limpo
-            try:
-                for var, val in replacements.items():
-                    ultra_clean = re.sub(r'[^\w\s.,;:!?áàãâéêíóôõúçÁÀÃÂÉÊÍÓÔÕÚÇ\-()]', '', val)
-                    subtask_str = subtask_str.replace(var, ultra_clean[:200])
-                enriched = json.loads(subtask_str)
-            except:
-                enriched = dict(subtask)
-
-        enriched = self._auto_inject(enriched, dep, ctx)
         enriched = self._clean_unresolved(enriched)
         return enriched
 

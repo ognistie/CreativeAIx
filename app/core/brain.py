@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
 import threading
 import time
 import unicodedata
@@ -198,7 +199,13 @@ class Brain:
         rules = _section(self._read(f"{folder}/{name}.md"), "Regras de execucao")
         return rules[:GUIDE_MAX_CHARS]
 
-    def find_references(self, task: str, k: int = 2, agent: str = "") -> list[dict]:
+    def _index_rank(self, task):
+        try:
+            return {row["rel"]: index for index, row in enumerate(self.store.search(task, limit=24))}
+        except (OSError, sqlite3.Error):
+            return {}
+
+    def find_references(self, task: str, k: int = 2, agent: str = "", *, index_rank=None, base_only=False) -> list[dict]:
         """Playbooks curados e referencias verificadas; registros nao sao receitas."""
         if not self.enabled or k <= 0:
             return []
@@ -211,9 +218,13 @@ class Brain:
         except (OSError, ValueError):
             logger.warning('Curadoria inconsistente; recuperacao de procedimentos suspensa.')
             return []
+        if index_rank is None:
+            index_rank = self._index_rank(task)
         scored = []
         for folder in ("30 Tarefas de referencia", "10 Agentes"):
             for rel, f in self.store.files(folder):
+                if base_only and self.store.layer_of(rel) != "base":
+                    continue
                 if folder == '30 Tarefas de referencia' and rel[len(folder) + 1:] in retired:
                     continue
                 md = self._read(rel)
@@ -232,6 +243,12 @@ class Brain:
                     continue      # so caminho comprovado por execucao real orienta (core/memory_gate.py)
                 overlap = len(want & have)
                 score = overlap / len(want | have)
+                # Termos específicos podem constar apenas no procedimento curado.
+                # A origem, o agente e a condição de verificação já foram filtrados.
+                path = _section(md, "Caminho") or _section(md, "Plano executado")
+                body_hits = len(want & _tokens(path[:REFERENCE_MAX_CHARS]))
+                if body_hits >= 2 and body_hits / len(want) >= 0.75:
+                    score = max(score, 0.45 * body_hits / len(want))
                 # A consolidated playbook has more keywords than a tiny example card.
                 # Require two matching terms and half the query, rather than penalizing
                 # the useful procedure merely for covering additional valid cases.
@@ -243,9 +260,11 @@ class Brain:
                 except ValueError:
                     pass
                 if score >= 0.2:
-                    path = _section(md, "Caminho") or _section(md, "Plano executado")
                     if not path:
                         continue
+                    rank = index_rank.get(rel)
+                    if rank is not None:
+                        score += 0.08 / (1 + rank)
                     scored.append((score, {"title": f.stem, "agent": fm.get("agente", ""),
                                            "path": path[:REFERENCE_MAX_CHARS], "note": rel}))
         scored.sort(key=lambda x: x[0], reverse=True)
@@ -268,7 +287,7 @@ class Brain:
                 parts.append(f"{label}:\n{body[:limit]}")
         return "\n".join(parts)
 
-    def find_lessons(self, task: str, k: int = 3) -> list[dict]:
+    def find_lessons(self, task: str, k: int = 3, *, index_rank=None) -> list[dict]:
         """Licoes aprendidas (60 Aprendizados) que tocam no pedido: cada falha real vira regra."""
         if not self.enabled:
             return []
@@ -276,6 +295,7 @@ class Brain:
         if not want:
             return []
         scored = []
+        index_rank = self._index_rank(task) if index_rank is None else index_rank
         for rel, f in sorted(self.store.files(LESSONS_DIR, recursive=False)):
             md = self._read(rel)
             for m in re.finditer(r"^>\s*\[!lesson\]\s*(.+)\n((?:>.*(?:\n|$))*)", md, re.MULTILINE):
@@ -285,21 +305,28 @@ class Brain:
                 hit = want & have
                 if len(hit) >= 2 or (len(want) <= 3 and hit):
                     rule = re.search(r"\*\*Regra:\*\*\s*(.+)", body)
-                    scored.append((len(hit) / len(want), {
+                    rank = index_rank.get(rel)
+                    bonus = 0.08 / (1 + rank) if rank is not None else 0
+                    scored.append((len(hit) / len(want) + bonus, {
                         "title": title, "note": f.stem,
                         "rule": re.sub(r"\s*·\s*\[\[.*$", "", (rule.group(1) if rule else body))[:240]}))
         scored.sort(key=lambda x: x[0], reverse=True)
         return [l for _, l in scored[:k]]
 
     def context_for(self, agent: str, task: str, compact: bool = False) -> str:
+        return self.context_packet(agent, task, compact).render()
+
+    def context_packet(self, agent: str, task: str, compact: bool = False):
         """O que o Obsidian sabe sobre ESTE pedido, para o prompt do agente:
         regras/falhas do agente, skills do catalogo que se aplicam (core/skills.py), playbooks e
         execucoes parecidas, licoes aprendidas e termos do dicionario (atalhos, paginas das
         Configuracoes, jeitos de pedir).
         Tudo e referencia — nunca amplia permissoes. Guarda as notas usadas em last_sources."""
-        if not self.enabled:
-            return ""
+        from core.context_engine import ContextPacket
         agent = (agent or "").upper()
+        cap = CONTEXT_MAX_CHARS // (2 if compact else 1)
+        if not self.enabled:
+            return ContextPacket(agent, task, (), cap)
         blocks: list[tuple[str, list]] = []          # (texto, notas de origem), por importancia
         notes = "" if compact else self.agent_notes(agent)
         if notes:
@@ -333,12 +360,13 @@ class Brain:
         sk_text, sk_names = skills_for(agent, task, compact=compact)
         if sk_text:
             blocks.append(("Skills (catálogo AIWorkbench — aplique neste pedido):\n" + sk_text, sk_names))
-        refs = self.find_references(task, k=2, agent=agent)
+        index_rank = self._index_rank(task)
+        refs = self.find_references(task, k=2, agent=agent, index_rank=index_rank)
         if refs:
             blocks.append(("Playbooks curados e referências verificadas:\n" + "\n".join(
                 f"- {r['title']}: {r['path'][:300 if compact else REFERENCE_MAX_CHARS]}" for r in refs),
                 [r["title"] for r in refs]))
-        lessons = self.find_lessons(task, k=2 if compact else 3)
+        lessons = self.find_lessons(task, k=2 if compact else 3, index_rank=index_rank)
         if lessons:
             blocks.append(("Lições aprendidas (falhas reais que viraram regra):\n" + "\n".join(
                 f"- {l['title']}: {l['rule']}" for l in lessons), sorted({l["note"] for l in lessons})))
@@ -352,16 +380,9 @@ class Brain:
                            ["Dicionario de voz"]))
         # Orcamento por BLOCO inteiro (na ordem de importancia): nada cortado no meio da frase,
         # e so conta como consultado o que de fato foi para o prompt
-        cap = CONTEXT_MAX_CHARS // (2 if compact else 1)
-        kept, sources, size = [], [], 0
-        for text, names in blocks:
-            if size + len(text) > cap:
-                if kept:
-                    continue
-                text = text[:cap].rsplit("\n", 1)[0]
-            kept.append(text)
-            sources += names
-            size += len(text) + 2
+        packet = ContextPacket.select(agent, task, blocks, cap)
+        sources = list(packet.sources)
+        size = len(packet.render())
         self.last_sources[agent] = sources
         from core.panorama import activity
         activity("memory", agent=agent, count=len(sources), refs=sources)
@@ -369,7 +390,7 @@ class Brain:
         self.last_skills[agent] = [n for n in sk_names if n in sources]
         if sources:
             logger.info(f"[{agent}] segundo cerebro: {', '.join(sources)}")
-        return "\n\n".join(kept)
+        return packet
 
     # ── Escrita: planos e execucoes ───────────────────────────────────
     def write_plan(self, task: str, plan: dict) -> Optional[str]:
@@ -454,6 +475,8 @@ class Brain:
         m = entry.get("metrics") or {}
         lines = [
             "---",
+            f"objetivo_comprovado: {str(entry.get('goal_verified') is True).lower()}",
+            f"evidencia: E{entry.get('evidence_level', 0)}",
             f"tipo: execucao-{'sucesso' if ok else 'falha'}",
             f"tarefa: {_redact(task)[:200]}",
             f"agente: {', '.join(agents)}",

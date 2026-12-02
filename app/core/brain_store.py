@@ -452,6 +452,15 @@ class BrainStore:
             return changed
 
     def search(self, query: str, limit: int = 30) -> list[dict]:
+        with self._lock:
+            owned = self._db is None
+            try:
+                return self._search(query, limit)
+            finally:
+                if owned:
+                    self.close()
+
+    def _search(self, query: str, limit: int) -> list[dict]:
         words = [w for w in re.findall(r"\w+", _fold(query)) if len(w) >= 2][:8]
         if not words:
             return []

@@ -157,6 +157,9 @@ class SuggestionCases(Base):
                  "subtasks": [{"agent": "DESKTOP"}]}
         records = [{"action": "open_app", "success": True, "description": "Excel"},
                    {"action": "hotkey", "success": True, "description": "ctrl+s"}]
+        self.assertIsNone(from_execution(entry, records, False))
+        entry.update(goal_verified=True, evidence_level=4)
+        records = [{**row, "verified": True, "evidence_level": 3} for row in records]
         item = self.brain.suggestions.add(from_execution(entry, records, False))
         self.assertEqual(item["kind"], "procedimento")
         self.assertIn("open_app", item["body"])

@@ -8,6 +8,10 @@ import json, re
 REPAIR_MAX_CHARS = 6000
 
 
+class PlanDecodeError(ValueError):
+    """O modelo respondeu, mas o plano não pôde ser decodificado."""
+
+
 def safe_parse(raw, model=None):
     """Parseia JSON com multiplas tentativas de reparo."""
 
@@ -87,7 +91,7 @@ def safe_parse(raw, model=None):
         except:
             pass
 
-    raise ValueError("JSON irrecuperavel: " + clean[:200])
+    raise PlanDecodeError("JSON irrecuperável.")
 
 
 def _extract_first_json(text):

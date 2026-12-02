@@ -580,8 +580,10 @@ class BridgeCore:
             steps = sorted([{**s, "ok": True} for s in task["steps_done"]] + [{**s, "ok": False} for s in task["steps_failed"]]
                            + [{**s, "ok": None} for s in task["steps_uncertain"]], key=lambda s: s.get("step") or 0)
             return _to_json({"ok": True, "found": task["events"] > 0, "state": task["state"], "verified": task["verified"],
+                             "goal_verified": task.get("goal_verified", False), "outcome": task.get("outcome"),
+                             "evidence_level": task.get("evidence_level"),
                              "steps": [{"step": s.get("step"), "action": s.get("action", ""), "description": clean(s.get("description")),
-                                        "ok": s["ok"], "verified": bool(s.get("verified"))} for s in steps],
+                                        "ok": s["ok"], "complete": s.get("complete"), "outcome": s.get("outcome"), "verified": bool(s.get("verified"))} for s in steps],
                              "evidence": [{"step": e.get("step"), "result": clean(e.get("result")), "verified": e.get("verified")}
                                           for e in task["evidence"]][:40],
                              "error": clean(task.get("error"))})
@@ -1050,6 +1052,9 @@ class BridgeCore:
         self._stream_chunks: list[str] = []
         self._stream_seq = -1
         self._stream_size = 0
+        self._stream_history: dict | None = None
+        self._stream_finished: dict | None = None
+        self._stream_answer: str | None = None
         m = {
             "phase":              self._on_phase,
             "plan_ready":         lambda p: self._emit("planReady", _to_json(p)),
@@ -1064,7 +1069,7 @@ class BridgeCore:
             "cancelled":          self._on_cancelled,
             "error":              self._on_error,
             "log":                lambda p: self._emit("logEntry", _to_json(p)),
-            "history_changed":    lambda p: self._emit("historyChanged", _to_json(p)),
+            "history_changed":    self._on_history_changed,
             "resolved":           lambda p: self._emit("resolved", _to_json(p)),
             "answer":             self._on_answer,
             "answer_delta":       self._on_answer_delta,
@@ -1098,17 +1103,36 @@ class BridgeCore:
         self._emit("taskDone", _to_json(payload))
 
     def _on_execution_finished(self, payload: dict) -> None:
+        with self._stream_lock:
+            if self._stream_run is not None and payload.get("run_id") == self._stream_run:
+                self._stream_finished = payload.copy()
         self._emit("executionFinished", _to_json(payload))
         if self._running:
             self._running = False
             self._emit("runningChanged", False)
 
     def _on_answer(self, payload: dict) -> None:
+        with self._stream_lock:
+            answer = payload.get("msg")
+            if (self._stream_run is not None and payload.get("run_id") == self._stream_run
+                    and isinstance(answer, str) and len(answer) <= 512_000):
+                self._stream_answer = answer
         self._emit("answerReady", _to_json(payload))
+
+    def _on_history_changed(self, payload: dict) -> None:
+        entry = payload.get("entry", {})
+        with self._stream_lock:
+            if self._stream_run is not None and entry.get("run_id") == self._stream_run:
+                self._stream_history = {key: entry[key] for key in (
+                    "run_id", "success", "verified", "goal_verified", "outcome", "evidence_level", "status", "error", "duration_ms", "metrics", "artifacts",
+                ) if key in entry}
+        self._emit("historyChanged", _to_json(payload))
 
     def _reset_stream(self, run_id) -> None:
         self._stream_run, self._stream_seq, self._stream_size = run_id, -1, 0
         self._stream_chunks.clear()
+        self._stream_history = self._stream_finished = None
+        self._stream_answer = None
 
     def _on_session_reset(self, payload: dict) -> None:
         with self._stream_lock:
@@ -1133,13 +1157,18 @@ class BridgeCore:
         self._emit("answerDelta", _to_json(payload))
 
     def answerSnapshot(self, run_id: str) -> str:
-        """Retorna somente o texto transmitido da execução solicitada, para reconexão."""
+        """Retorna texto e resultado da execução solicitada, para reconexão."""
         with self._stream_lock:
-            if (self._stream_run is None or run_id != str(self._stream_run) or self._stream_seq < 0
-                    or self._stream_size > 512_000):
+            if self._stream_run is None or run_id != str(self._stream_run):
                 return _to_json({"ok": False})
-            return _to_json({"ok": True, "v": 1, "run_id": self._stream_run, "op": "replace",
-                             "seq": self._stream_seq, "text": "".join(self._stream_chunks)})
+            snapshot = {"ok": True, "run_id": self._stream_run}
+            if 0 <= self._stream_seq and self._stream_size <= 512_000:
+                snapshot.update(v=1, op="replace", seq=self._stream_seq, text="".join(self._stream_chunks))
+            if self._stream_finished is not None:
+                snapshot.update(finished=self._stream_finished, entry=self._stream_history)
+                if self._stream_answer is not None:
+                    snapshot["answer"] = self._stream_answer
+            return _to_json(snapshot if len(snapshot) > 2 else {"ok": False})
 
     def _on_cancelled(self, payload: dict) -> None:
         self._emit("cancelled", _to_json(payload))

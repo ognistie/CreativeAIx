@@ -200,6 +200,21 @@ function onEvent(s: TaskState, name: string, p: P, now: number): TaskState {
       const runId = s.runId === null && s.status === "running" && id !== null ? id : s.runId;
       return { ...s, busy: true, runId, phaseMsg: str(p.msg) || s.phaseMsg };
     }
+    case "answerSnapshot": {
+      if (p.ok !== true || s.runId === null || p.run_id !== s.runId || (!s.busy && s.status !== "running")) return s;
+      const live = p.v === 1 ? onEvent(s, "answerDelta", p, now) : s;
+      const finished = p.finished as P | undefined;
+      if (!finished || finished.run_id !== s.runId) return live;
+      const entry = p.entry as P | undefined;
+      const status = entry?.status ?? finished.status;
+      const answered = typeof p.answer === "string" ? onEvent(live, "answerReady", { run_id: s.runId, msg: p.answer }, now) : live;
+      const terminal = answered.status === "running" ? {
+        ...answered,
+        status: status === "cancelled" ? "cancelled" as const : finished.success ? "done" as const : "failed" as const,
+      } : answered;
+      const restored = entry?.run_id === s.runId ? onEvent(terminal, "historyChanged", { entry }, now) : terminal;
+      return onEvent(restored, "executionFinished", finished, now);
+    }
     case "answerDelta": {
       if (s.runId === null || runOf(p.run_id) !== s.runId || s.status !== "running") return s;
       if (p.v === undefined) return s.streamSeq < 0 ? { ...s, streamText: str(p.text) } : s;

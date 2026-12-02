@@ -95,16 +95,19 @@ def replay(events: Iterable[dict]) -> dict:
                                              "params": event.get("params", [])}
         elif kind == "step_finished":
             step = open_steps.pop(event.get("step"), {"step": event.get("step"), "action": event.get("action", "")})
-            done = {**step, "status": event.get("status", ""), "verified": bool(event.get("verified"))}
+            done = {**step, "status": event.get("status", ""), "verified": event.get("verified") is True and event.get("evidence_level") in (3, 4)}
+            done["complete"] = event.get("complete")
             if event.get("outcome"):
-                done["outcome"] = event["outcome"]
-            if done["status"] in ("uncertain", "partial"):
+                done["outcome"] = "observed" if event["outcome"] == "verified" and not done["verified"] else event["outcome"]
+            if event.get("evidence_level") is not None:
+                done["evidence_level"] = event["evidence_level"]
+            if done["status"] == "uncertain" or (done["status"] == "partial" and event.get("complete") is not False):
                 open_steps[event.get("step")] = done
             else:
                 (task["steps_done"] if event.get("ok") else task["steps_failed"]).append(done)
             if event.get("result"):
                 task["evidence"].append({"step": event.get("step"), "result": event["result"],
-                                         "verified": bool(event.get("verified"))})
+                                         "verified": event.get("verified") is True and event.get("evidence_level") in (3, 4)})
         elif kind == "copy_reconciled":
             step = open_steps.get(event.get("step"))
             if step and step["action"] == "copy_file":
@@ -118,7 +121,9 @@ def replay(events: Iterable[dict]) -> dict:
             task["state"] = "interrupted"
             task["interruptions"].append({"at": event.get("at"), "reason": event.get("reason", "")})
         elif kind == "finished":
-            task.update(state=event.get("state", "failed"), verified=event.get("verified"),
+            task.update(state=event.get("state", "failed"), verified=event.get("verified") is True and event.get("evidence_level") in (3, 4),
+                        goal_verified=event.get("goal_verified") is True and event.get("evidence_level") == 4,
+                        outcome=event.get("outcome"), evidence_level=event.get("evidence_level"),
                         error=event.get("error"), ended_at=event.get("at"))
     task["steps_uncertain"] = list(open_steps.values())
     started = len(task["steps_done"]) + len(task["steps_failed"]) + len(open_steps)
@@ -236,24 +241,26 @@ class TaskLedger:
     def step_finished(self, task_id: str, step: int, action: str, result: dict) -> None:
         self._write(task_id, {"type": "step_finished", "step": step, "action": action,
                               "ok": bool(result.get("success")), "status": result.get("status", ""),
-                              "outcome": result.get("outcome"),
+                              "outcome": result.get("outcome"), "complete": result.get("complete"),
+                              "evidence_level": result.get("evidence_level"),
                               "verified": result.get("verified") is True, "result": str(result.get("result", ""))[:RESULT_MAX]})
 
     def progress(self, task_id: str, step: int, message: str) -> None:
         self._write(task_id, {"type": "progress", "step": step, "message": str(message)[:RESULT_MAX]})
 
-    def checkpoint(self, task_id: str, subtask: int, dependency: Optional[int], state: str) -> None:
+    def checkpoint(self, task_id: str, subtask: int, dependency: Optional[int], state: str, *, predecessors=()) -> None:
         """Cursor observável. Recuperação mantém passos incertos e nunca executa ações."""
         self._write(task_id, {"type": "checkpoint", "cursor": {
             "schema": 1, "subtask": subtask, "dependency": dependency, "state": state,
+            **({"predecessors": list(predecessors)} if predecessors else {}),
         }})
 
     def note(self, task_id: str, kind: str, **data) -> None:
         self._write(task_id, {"type": "note", "kind": kind, **data})
 
-    def finish(self, task_id: str, state: str, *, verified: bool = False, error=None) -> None:
+    def finish(self, task_id: str, state: str, *, verified: bool = False, error=None, outcome=None) -> None:
         self._write(task_id, {"type": "finished", "state": state if state in TERMINAL else "failed",
-                              "verified": verified, "error": str(error)[:RESULT_MAX] if error else None})
+                              "verified": verified, **(vars(outcome) if outcome else {}), "error": str(error)[:RESULT_MAX] if error else None})
         with self._lock:
             self._seq.pop(task_id, None)
 

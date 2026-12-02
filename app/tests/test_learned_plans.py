@@ -69,15 +69,17 @@ class Lifecycle(unittest.TestCase):
         self.tmp.cleanup()
 
     def teach(self, queries):
-        return [self.store.observe(f"pesquisa {q} no google", search_plan(q), True) for q in queries]
+        return [self.store._observe(f"pesquisa {q} no google", search_plan(q), True) for q in queries]
 
     def test_production_requires_verified_distinct_executions(self):
         task = "pesquisa receita de bolo no google"
         plan = search_plan("receita de bolo")
-        record = {"success": True, "verified": True}
+        record = {"success": True, "verified": True, "evidence_level": 3}
         self.assertIsNone(self.store.observe_execution(task, plan, True, records=[], run_id="one"))
         self.assertIsNone(self.store.observe_execution(task, plan, True,
                           records=[{"success": True}], run_id="one"))
+        self.assertIsNone(self.store.observe_execution(task, plan, True,
+                          records=[{**record, "evidence_level": 2}], run_id="one"))
         self.assertIsNone(self.store.observe_execution(task, plan, True,
                           records=[record], run_id="one", simulated=True))
         for _ in range(3):
@@ -85,7 +87,8 @@ class Lifecycle(unittest.TestCase):
         self.assertIsNone(self.store.plan_for(task))
         self.store.observe_execution(task, plan, True, records=[record], run_id="two")
         self.store.observe_execution(task, plan, True, records=[record], run_id="three")
-        self.assertIsNotNone(self.store.plan_for(task))
+        self.assertIsNone(self.store.observe(task, plan, True))
+        self.assertIsNone(self.store.plan_for(task))
 
     def test_promotes_after_three_identical_successes(self):
         self.assertIsNone(self.store.plan_for("pesquisa previsão do tempo no google"))
@@ -100,25 +103,25 @@ class Lifecycle(unittest.TestCase):
 
     def test_a_failure_resets_the_streak(self):
         self.teach(["receita de bolo", "preço do dólar"])
-        self.store.observe("pesquisa horário do jogo no google", search_plan("horário do jogo"), False)
+        self.store._observe("pesquisa horário do jogo no google", search_plan("horário do jogo"), False)
         self.teach(["previsão do tempo"])
         self.assertIsNone(self.store.plan_for("pesquisa cotação do euro no google"))
 
     def test_failed_replay_demotes_and_two_failures_block(self):
         self.teach(["receita de bolo", "preço do dólar", "horário do jogo"])
         plan = self.store.plan_for("pesquisa cotação do euro no google")
-        self.assertEqual(self.store.observe("pesquisa cotação do euro no google", plan, False), "candidate")
+        self.assertEqual(self.store._observe("pesquisa cotação do euro no google", plan, False), "candidate")
         self.assertIsNone(self.store.plan_for("pesquisa cotação do euro no google"))
         self.teach(["a", "b", "c"])
         plan = self.store.plan_for("pesquisa cotação do euro no google")
-        self.assertEqual(self.store.observe("pesquisa cotação do euro no google", plan, False), "blocked")
+        self.assertEqual(self.store._observe("pesquisa cotação do euro no google", plan, False), "blocked")
         self.assertEqual(self.teach(["d", "e", "f"])[-1], "blocked")
         self.assertIsNone(self.store.plan_for("pesquisa cotação do euro no google"))
 
     def test_successful_replay_keeps_counting(self):
         self.teach(["receita de bolo", "preço do dólar", "horário do jogo"])
         plan = self.store.plan_for("pesquisa cotação do euro no google")
-        self.assertEqual(self.store.observe("pesquisa cotação do euro no google", plan, True), "promoted")
+        self.assertEqual(self.store._observe("pesquisa cotação do euro no google", plan, True), "promoted")
         self.assertEqual(self.store.entries()[0]["replays"], 1)
 
     def test_wording_and_skills_do_not_split_the_same_plan(self):
@@ -127,7 +130,7 @@ class Lifecycle(unittest.TestCase):
             plan = search_plan(q)
             plan["skills"] = ["web"] if i % 2 else []
             plan["subtasks"][0]["task"] = plan["subtasks"][0]["task"].upper() if i == 1 else plan["subtasks"][0]["task"]
-            status = self.store.observe(f"pesquisa {q} no google", plan, True)
+            status = self.store._observe(f"pesquisa {q} no google", plan, True)
         self.assertEqual(status, "promoted")
 
     def test_a_different_plan_restarts_learning(self):
@@ -135,7 +138,7 @@ class Lifecycle(unittest.TestCase):
         other = search_plan("horário do jogo")
         other["subtasks"][0]["agent"] = "DESKTOP"
         other["subtasks"][0]["params"] = {"app": "chrome"}
-        self.store.observe("pesquisa horário do jogo no google", other, True)
+        self.store._observe("pesquisa horário do jogo no google", other, True)
         self.assertIsNone(self.store.plan_for("pesquisa previsão do tempo no google"))
 
     def test_planner_change_makes_templates_stale(self):
@@ -159,7 +162,7 @@ class Lifecycle(unittest.TestCase):
 
     def test_personal_data_is_redacted_in_the_store(self):
         plan = {"subtasks": [{"agent": "WEB", "task": "abrir o site", "params": {"url": "https://ze@x.com"}}]}
-        self.store.observe("abre o email ze@x.com", plan, True)
+        self.store._observe("abre o email ze@x.com", plan, True)
         raw = (Path(self.tmp.name) / "learned.json").read_text(encoding="utf-8")
         self.assertNotIn("ze@x.com", json.loads(raw)["entries"][next(iter(json.loads(raw)["entries"]))]["template"])
 

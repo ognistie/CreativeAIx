@@ -407,8 +407,8 @@ def test_workflow_cross_topic_filter():
             buda_task = "abra o vs code e crie um site em HTML e CSS sobre budismo"
             buda_plan = [{"agent": "CODE", "task": "site budismo zen",
                           "params": {"action_type": "create_file", "text": "Siddhartha Gautama"}}]
-            ws.record_outcome(buda_task, buda_plan, True)
-            ws.record_outcome(buda_task, buda_plan, True)
+            ws._record_outcome(buda_task, buda_plan, True)
+            ws._record_outcome(buda_task, buda_plan, True)
 
             files = list(ws.WORKFLOWS_DIR.glob("*.json"))
             check(len(files) == 1, "mesma tarefa 2x = 1 arquivo (upsert)")
@@ -435,7 +435,7 @@ def test_workflow_cross_topic_filter():
                                                 "person": "Joao", "message": "{output_summary_1}"},
                  "depends_on": 1},
             ]
-            ws.record_outcome("pesquise sobre Palmeiras e envie no Teams para Joao", multi, True)
+            ws._record_outcome("pesquise sobre Palmeiras e envie no Teams para Joao", multi, True)
             r = ws.find_similar_routes("pesquise sobre Corinthians e mande no Teams para Maria")
             route_txt = ws.format_route(r[0]["route"]) if r else ""
             check(route_txt == "WEB(search) -> DESKTOP(teams/send_message)",
@@ -443,7 +443,7 @@ def test_workflow_cross_topic_filter():
 
             flaky = "abra o paint e desenhe um gato"
             flaky_plan = [{"agent": "DESKTOP", "params": {"app": "paint", "action_type": "draw"}}]
-            ws.record_outcome(flaky, flaky_plan, True)
+            ws._record_outcome(flaky, flaky_plan, True)
             ws.record_outcome(flaky, flaky_plan, False)
             ws.record_outcome(flaky, flaky_plan, False)
             check(not ws.find_similar_routes("abra o paint e desenhe um cachorro"),

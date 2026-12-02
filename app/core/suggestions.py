@@ -140,7 +140,10 @@ def from_execution(entry: dict, records: list, has_reference: bool, redact=lambd
         return {"kind": "licao", "key": _key("licao", task), "title": task[:90], "agents": agents,
                 "evidence": f"Falhou: {error}", "placeholder": "", "body": "",
                 "hint": "Escreva a regra que evita essa falha (o que o agente deve fazer diferente)."}
-    steps = [r for r in records if r.get("success")]
+    from core.step_runtime import verified_success
+    if entry.get("goal_verified") is not True or entry.get("evidence_level") != 4 or not verified_success(records):
+        return None
+    steps = [r for r in records if r.get("action") != "wait"]
     if has_reference or len(steps) < 2:
         return None                            # ja existe caminho comprovado, ou nao ha caminho
     path = " → ".join(_clean(r.get("action", ""), 40) + (f" ({_clean(redact(str(r.get('description') or '')), 50)})"

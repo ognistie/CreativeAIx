@@ -33,7 +33,7 @@ class RsiRound(unittest.TestCase):
         self.lab = Lab(self.dir)
         self.h = Harness(self.dir)
         self.base = self.lab.versions("FILE", self.h)[0]
-        self.lab.run("arquivos-basico", [self.base["id"]], sloppy_planner, origin="real")   # falhas conhecidas
+        run_with_observed_fixture(self.lab, [self.base["id"]], sloppy_planner)
 
     def tearDown(self):
         shutil.rmtree(self.dir, ignore_errors=True)

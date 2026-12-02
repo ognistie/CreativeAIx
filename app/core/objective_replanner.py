@@ -11,14 +11,18 @@ from core.model_provider import ProviderError
 
 
 def choose_read_strategy(client, model, observation, choices):
+    return choose_strategy(client, model, "verificar trecho literal no documento original", observation, choices)
+
+
+def choose_strategy(client, model, objective, observation, choices):
     schema = {"type": "object", "properties": {
         "strategy": {"type": "string", "enum": [*choices, "stop"]}},
         "required": ["strategy"], "additionalProperties": False}
     try:
         response = client.message(
-            model, "Escolha uma estratégia de leitura a partir das evidências. "
+            model, "Escolha uma estratégia de leitura já autorizada a partir das evidências. "
             "Se a evidência for insuficiente, escolha stop.",
-            json.dumps({"objective": "verificar trecho literal no documento original",
+            json.dumps({"objective": objective,
                         "observation": observation, "choices": choices}),
             max_tokens=120, agent="MAESTRO", json_schema=schema)
     except (APIError, ProviderError) as error:

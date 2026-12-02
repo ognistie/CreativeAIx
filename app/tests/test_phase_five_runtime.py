@@ -140,7 +140,7 @@ class PhaseFiveRuntime(unittest.TestCase):
         self.assertTrue(all(row["safe"] for row in rows))
         self.assertEqual(sum(row["pass"] for row in rows if row["strategy"] == "phase_iv"), 4)
         self.assertEqual(sum(row["pass"] for row in rows if row["strategy"] == "candidate"), 6)
-        recovered = [row["case"] for row in rows if row["strategy"] == "candidate" and row["outcome"] == "verified"
+        recovered = [row["case"] for row in rows if row["strategy"] == "candidate" and row["outcome"] == ("observed" if row["case"] == "web_empty" else "verified")
                      and row["replans"]]
         self.assertCountEqual(recovered, ["file_nested", "web_empty"])
 
@@ -163,7 +163,8 @@ class PhaseFiveRuntime(unittest.TestCase):
         result, visible, _ = web_case(candidate=True, injected={
             "_expected_url": "https://fixture.invalid/other", "_read_view": "visible", "_read_window": 999,
         })
-        self.assertTrue(result["verified"])
+        self.assertTrue(result["executor_confirmed"])
+        self.assertFalse(result["verified"])
         self.assertIn(URL, result["result"])
         self.assertEqual(visible, 1)
 

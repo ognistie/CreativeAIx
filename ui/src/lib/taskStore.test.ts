@@ -5,6 +5,29 @@ const ev = (name: string, payload: unknown, now = 1000): TaskAction => ({ type: 
 const run = (actions: TaskAction[], from: TaskState = initialTaskState) => actions.reduce(taskReducer, from);
 
 describe("taskReducer", () => {
+  it("reconciles a disconnected run without applying another run's terminal state", () => {
+    const active = run([
+      { type: "start", text: "copiar relatório", dryRun: false, now: 100 },
+      ev("phaseChanged", { run_id: 7 }),
+    ]);
+    const snapshot = {
+      ok: true, run_id: 7, answer: "Relatório copiado.", finished: { run_id: 7, success: true },
+      entry: { run_id: 7, success: true, duration_ms: 900, artifacts: { files: ["relatório.txt"] } },
+    };
+    expect(run([ev("answerSnapshot", { ...snapshot, run_id: 6 })], active)).toBe(active);
+    const restored = run([ev("answerSnapshot", snapshot)], active);
+    expect(restored).toMatchObject({ busy: false, status: "done", finishedMs: 900, reportSummary: "Relatório copiado.",
+      artifacts: { files: ["relatório.txt"] } });
+    expect(run([ev("answerSnapshot", snapshot)], restored)).toBe(restored);
+    const finishedWithoutHistory = run([ev("executionFinished", {})], active);
+    expect(run([ev("answerSnapshot", snapshot)], finishedWithoutHistory)).toMatchObject({
+      status: "done", finishedMs: 900,
+    });
+    expect(run([ev("answerSnapshot", {
+      ok: true, run_id: 7, finished: { run_id: 7, success: false, status: "cancelled" },
+    })], active)).toMatchObject({ busy: false, status: "cancelled" });
+  });
+
   it("follows a successful task from request to history entry", () => {
     const s = run([
       { type: "start", text: "abre o excel", dryRun: false, now: 0 },

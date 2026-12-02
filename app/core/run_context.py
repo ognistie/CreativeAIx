@@ -11,7 +11,7 @@ from core.lab_budget import Budget
 from core.lab_budget import RequestLimit, budget_scope
 from core.step_runtime import StepRuntime
 from core.task_schedule import TaskSchedule
-from core.verification import apply_independent_check, classify, file_identity
+from core.verification import EvidenceLevel, apply_independent_check, classify, evidence_level, file_identity
 
 
 @dataclass(frozen=True)
@@ -47,11 +47,22 @@ class RunContext:
     schedule: TaskSchedule | None = None
     ledger: object = None
     task_id: str = ""
+    recovery_count: int = field(default=0, init=False)
+    journal: object = field(default=None, init=False)
+    document_goal: object = field(default=None, init=False)
     read_replanner: Callable | None = None
+    graph_replanner: Callable | None = None
     runtime: StepRuntime = field(init=False)
     _original_goal: str = field(init=False, repr=False)
 
+    @property
+    def contract(self):
+        return self._contract
+
     def __post_init__(self):
+        from core.goal import Goal
+        self._contract = Goal.parse(self.goal, self.file_roots)
+        self._receipts = []
         self._original_goal = self.goal
         if self.deadline is None and self.budget is not None:
             self.deadline = self.budget.deadline
@@ -63,6 +74,56 @@ class RunContext:
     def make_schedule(self, subtasks, skipped):
         self.schedule = TaskSchedule(subtasks, skipped)
         return self.schedule
+
+    def bind_budget_journal(self, root, per_agent=None, *, persist_deadline=True, actions_limit=None):
+        from math import ceil
+        from time import time
+        from core.budget_journal import BudgetJournal, Quota
+
+        model = self.budget
+        total = Quota(self.max_actions if actions_limit is None else actions_limit, model.calls_limit if model else 0,
+                      model.tokens_limit if model else 0, ceil(model.usd * 1_000_000) if model else 0)
+        # Cada agente pode executar um fluxo completo. A soma continua limitada pela tarefa.
+        caps = per_agent or {}
+        def limit(name, maximum):
+            value = caps.get(name, maximum)
+            if type(value) is not int or value < 0:
+                raise ValueError(f"Limite por agente inválido: {name}")
+            return min(value, maximum)
+
+        child = Quota(limit("actions", total.actions), limit("calls", total.calls),
+                      limit("tokens", total.tokens), limit("micros", total.micros))
+        expiry = time() + max(0, self.deadline - monotonic()) if persist_deadline and self.deadline is not None else None
+        self.journal = BudgetJournal(root / "reservas.sqlite3", self.task_id, total, child, expires=expiry)
+        if model:
+            model.journal = self.journal
+
+    def recover_pending_plan(self, node, agent, failed_plan):
+        """Tenta uma estratégia local para uma etapa que ainda não despachou ações."""
+        from core.task_schedule import Availability
+
+        if (self.dry_run or self.runtime.stop_reason() or self.recovery_count >= 2
+                or (self.budget and self.budget.stop) or self.schedule is None
+                or self.schedule.availability(node) is not Availability.READY
+                or failed_plan.get("steps") or failed_plan.get("planning_failure") != "decode"):
+            return None
+        if len(self.schedule.nodes) != 1:
+            return None
+        from core.action_policy import authorize
+        from core.paths import is_network_path
+        resource = self.contract.resource
+        if (agent, self.contract.intent) == ("FILE", "read_file") and not is_network_path(resource):
+            action, params = "read_file", {"path": resource}
+        elif (agent, self.contract.intent) == ("WEB", "read_web") and _requested_url(self.contract.original) == resource:
+            action, params = "browser_read", {}
+        else:
+            return None
+        if authorize(agent, self.contract.original, action, params):
+            return None
+        self.recovery_count += 1
+        return {"steps": [{"action": action, "params": params,
+                           "description": "Ler o recurso indicado no pedido"}],
+                "recovery_strategy": "requested_" + action}
 
     def execute_step(self, agent, action, params, dispatch, *, authorize_patch, allow_directory,
                      adaptive=True, phase_iv=False, retry=False, before_retry=lambda: None,
@@ -81,8 +142,29 @@ class RunContext:
             if stopped:
                 return stopped
             effective = deepcopy(arguments)
-            result = apply_independent_check(action, effective, dispatch(arguments))
-            return review(effective, result)
+            dispatched = dict(dispatch(arguments))
+            dispatched.pop("independent_check", None)
+            result = apply_independent_check(action, effective, dispatched)
+            # Uma revisão pode rebaixar o resultado. Somente o verificador pode elevá-lo.
+            independent = deepcopy(result.get("independent_check"))
+            evidence_data = deepcopy((result.get("result"), result.get("artifacts")))
+            reviewed = result if result.get("false_success") else review(effective, result)
+            # A avaliação do agente pode recusar a prova, mas não substituir seus dados.
+            if independent and (reviewed.get("result"), reviewed.get("artifacts")) != evidence_data:
+                independent = None
+            level = min(evidence_level(result, independent), evidence_level(reviewed, independent))
+            complete = independent.get("complete") if independent else None
+            final = {**reviewed, "evidence_level": int(level), "complete": complete,
+                     "executor_confirmed": level >= EvidenceLevel.OBSERVED,
+                     "verified": level >= EvidenceLevel.INDEPENDENT and complete is not False,
+                     "goal_verified": False, "run_id": self.task_id}
+            if complete is False and independent["ok"]:
+                final.update(status="partial", success=False, effect_started=True)
+            if independent is None:
+                final.pop("independent_check", None)
+            else:
+                final["independent_check"] = independent
+            return final
 
         original = dict(params)
         if action == "browser_read" and agent == "WEB":
@@ -139,6 +221,10 @@ class RunContext:
                         patch = PlanPatch("model_expanded_page_text", reason, (("max_chars", 12000), window))
                     else:
                         return None
+                elif (self.read_replanner is None and original.get("_expected_text")
+                      and type(original.get("max_chars", 1500)) is int
+                      and 0 < original.get("max_chars", 1500) < 12000):
+                    patch = PlanPatch("expanded_same_document", reason, (("max_chars", 12000), window))
                 else:
                     return None
             else:
@@ -160,8 +246,22 @@ class RunContext:
 
         eligible = (not self.dry_run and (adaptive or (phase_iv and action == "copy_file"))
                     and ((agent == "FILE" and file_strategy is not None) or bool(expected)))
-        result = self.runtime.run(lambda: guarded_dispatch(original), retry=retry and not self.dry_run,
+        def reserve():
+            if self.journal is None:
+                return
+            import sqlite3
+            from core.budget_journal import BudgetDenied, Quota
+            try:
+                self.journal.reserve(agent, Quota(1, 0, 0, 0))
+            except sqlite3.Error as error:
+                raise BudgetDenied("Registro de orçamento indisponível.") from error
+
+        result = self.runtime.run(lambda: guarded_dispatch(original), reserve=reserve, retry=retry and not self.dry_run,
                                   before_retry=before_retry, replan=replan if eligible else None)
         if classify(result) == "pre_effect_failure":
             result = budget_stop() or result
-        return {**result, "outcome": classify(result)}
+        row = {**result, "action": action, "outcome": classify(result),
+               "evidence_level": result.get("evidence_level", int(EvidenceLevel.DECLARED))}
+        from core.goal import receipt
+        self._receipts.append(receipt(row))
+        return row

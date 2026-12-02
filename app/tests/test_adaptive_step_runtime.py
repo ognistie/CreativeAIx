@@ -29,7 +29,7 @@ class AdaptiveSteps(unittest.TestCase):
     def test_recovers_pre_effect_failure_and_observes_action_limit(self):
         handler = Mock(side_effect=[
             {"success": False, "status": "failed", "effect_started": False},
-            {"success": True, "verified": True},
+            {"success": True, "verified": True, "evidence_level": 3},
         ])
         self.assertTrue(verified_success([self.runtime.run(handler, retry=True)]))
         self.assertEqual((self.runtime.actions, self.runtime.retries, self.runtime.recovered), (2, 1, 1))
@@ -65,7 +65,7 @@ class AdaptiveSteps(unittest.TestCase):
 
     def test_learning_ignores_successful_wait_only_when_an_outcome_was_verified(self):
         wait = {"action": "wait", "success": True, "verified": False}
-        result = {"action": "copy_file", "success": True, "verified": True}
+        result = {"action": "copy_file", "success": True, "verified": True, "evidence_level": 3}
         self.assertFalse(verified_success([wait]))
         self.assertTrue(verified_success([wait, result]))
         self.assertFalse(verified_success([wait, {**result, "verified": False}]))

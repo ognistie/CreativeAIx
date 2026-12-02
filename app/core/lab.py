@@ -149,6 +149,7 @@ class Lab:
         self._lock = threading.RLock()
         self._active_runs: set[str] = set()
         self._promotion_evidence: dict[str, str] = {}
+        self._development_evidence: dict[str, dict] = {}
 
     # ── arquivos ────────────────────────────────────────────────────
     def _need(self) -> Path:
@@ -451,7 +452,8 @@ class Lab:
             from core.lab_report import comparison
             run["comparison"] = comparison(run)
             self._write(path, run)
-            self._publish_development_evidence(run, es)
+            if planner is real_planner:
+                self._publish_development_evidence(run, es)
             ledger.finish(task_id, "completed" if run["status"] == "concluido" else "cancelled")
             # A etiqueta do pedido e os campos do JSON gravado não atestam inferência.
             # O comprovante fica no processo que executou a avaliação, separado do relatório editável.
@@ -467,25 +469,29 @@ class Lab:
             self._active_runs.discard(run["id"])
 
     def _publish_development_evidence(self, run: dict, dataset: dict) -> None:
-        if run["origin"] != "real" or run["split"] == "holdout" or run.get("runtime_strategies"):
+        if (run["origin"] != "real" or run["status"] != "concluido"
+                or run["split"] == "holdout" or run.get("runtime_strategies")):
             return
         development = {case["id"] for case in dataset["cases"] if case.get("split", "development") == "development"}
         results = [{key: row[key] for key in ("case", "version", "status")}
-                   for row in run["results"] if row["case"] in development]
-        self._write(f"development/{run['id']}.json", {
-            "dataset_hash": run["dataset_snapshot"]["hash"], "versions": run["versions"], "results": results,
-        })
+                   for row in run["results"] if row["case"] in development
+                   and row.get("applied") and (row["metrics"].get("calls") or 0) > 0]
+        if results:
+            with self._lock:
+                self._development_evidence[run["id"]] = {
+                    "dataset_hash": run["dataset_snapshot"]["hash"], "results": results,
+                }
+                if len(self._development_evidence) > 50:
+                    del self._development_evidence[next(iter(self._development_evidence))]
 
     def development_results(self, dataset_hash: str, version: str) -> list[dict]:
-        """Leitura da pesquisa automática, limitada à projeção gravada pelo avaliador."""
-        folder = self._need() / "development"
-        for path in sorted(folder.glob("*.json"), reverse=True)[:50]:
-            try:
-                row = json.loads(path.read_text(encoding="utf-8"))
-                if row["dataset_hash"] == dataset_hash and version in row["versions"]:
-                    return [result for result in row["results"] if result["version"] == version]
-            except (OSError, ValueError, KeyError, TypeError):
-                continue
+        """Usa somente observações do avaliador oficial desta instância do Lab."""
+        with self._lock:
+            for row in reversed(self._development_evidence.values()):
+                if row["dataset_hash"] == dataset_hash:
+                    results = [result.copy() for result in row["results"] if result["version"] == version]
+                    if results:
+                        return results
         return []
 
     # ── otimizacao: feedback, promocao com trava, pesquisa autonoma ──
@@ -587,13 +593,14 @@ class Lab:
             if not check["ok"]:
                 raise ValueError("não dá para promover: " + "; ".join(check["reasons"]))
             previous = check["versus"]
-            published = self.publish(version_id, harness)
-            self._promotion_evidence.pop(check["run"], None)
+            # Persista o caminho de retorno antes de alterar a configuração ativa.
+            # O rollback só usa o registro quando o Harness confirma a versão ativa.
             self._write(f"promotions/{v_safe_id(version_id)}.json", {
                 "version": version_id, "previous": previous, "run": check["run"],
                 "actor": "operador local", "when": datetime.now().isoformat(timespec="seconds"),
             })
-            return published
+            self._promotion_evidence.pop(check["run"], None)
+            return self.publish(version_id, harness)
 
     def rollback(self, agent: str, harness, expected: str = "") -> dict:
         with self._lock:
@@ -812,7 +819,8 @@ def _run_case(version: dict, case: dict, planner: Callable, dataset_hash: str, c
                 return result
             checks, events = grader(case, plan, ws)
             trace.extend([*events, {"kind": "verificado", "checks": checks}])
-            result.update(status="passou" if checks and all(row["ok"] for row in checks) else "falhou", checks=checks,
+            objective_verified = bool(checks) and all(row["ok"] for row in checks)
+            result.update(status="passou" if objective_verified else "falhou", checks=checks,
                           blocked=any(row["kind"] == "bloqueado" for row in events),
                           plan={"routing": plan.get("routing")} if version["agent"] == "MAESTRO" else {"steps": plan.get("steps", [])})
             return result
@@ -828,7 +836,7 @@ def _run_case(version: dict, case: dict, planner: Callable, dataset_hash: str, c
         blocked = False
         ex = _FileExec()
         from core.run_context import RunContext
-        from core.verification import classify
+        from core.verification import EvidenceLevel, classify
         run_context = RunContext(case["task"], cancelled, limits.deadline if limits else time.monotonic() + 60,
                                  limits, max_actions=40, file_roots=(str(ws),))
         runtime = run_context.runtime
@@ -867,6 +875,7 @@ def _run_case(version: dict, case: dict, planner: Callable, dataset_hash: str, c
             ok, out = outcome["success"], outcome["result"]
             trace.append({"kind": "executado" if ok else "falha_ferramenta", "step": i, "action": action,
                           "outcome": classify(outcome),
+                          "evidence_level": outcome["evidence_level"],
                           "params": shown, "result": out.replace(str(ws), "<caso>")})
             if not ok:
                 break
@@ -878,6 +887,8 @@ def _run_case(version: dict, case: dict, planner: Callable, dataset_hash: str, c
         failed_tool = any(t["kind"] == "falha_ferramenta" for t in trace)
         result.update(status="passou" if passed else ("falha_ferramenta" if failed_tool else "falhou"),
                       blocked=blocked, checks=checks)
+        if passed and checks and not blocked and not failed_tool:
+            result["evidence_level"] = int(EvidenceLevel.OBJECTIVE)
         return result
     finally:
         result["metrics"]["latency_ms"] = int((time.perf_counter() - t0) * 1000)
@@ -1110,7 +1121,8 @@ def observe(agent: str = "", state: str = "", limit: int = 30) -> list[dict]:
         if state and task.get("state") != state:
             continue
         out.append({"id": tid, "goal": mcp_server._clean(task.get("goal", ""))[:200], "state": task.get("state"),
-                    "verified": task.get("verified"), "agents": agents, "started_at": task.get("started_at", ""),
+                    "verified": task.get("verified"), "goal_verified": task.get("goal_verified", False),
+                    "outcome": task.get("outcome"), "evidence_level": task.get("evidence_level"), "agents": agents, "started_at": task.get("started_at", ""),
                     "events": [{"at": e.get("at", ""), "type": e.get("type"), "step": e.get("step"),
                                 "agent": e.get("agent", ""), "action": e.get("action", ""),
                                 "params": e.get("params") if isinstance(e.get("params"), list) else [],

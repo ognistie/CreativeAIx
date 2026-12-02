@@ -256,7 +256,7 @@ def run(json_out: bool = False) -> dict:
             planned = learned.plan_for(task)
             used_model = planned is None
             plan = planned or _maestro_search_plan(task)
-            learned.observe(task, plan, True)
+            learned._observe(task, plan, True)  # Fixture isolada do algoritmo de moldes.
             learning.append({"pedido": task, "chamou_modelo": used_model,
                              "status": next((e["status"] for e in learned.entries()), "")})
 

@@ -13,6 +13,9 @@ interface Entry {
   id: string;
   task: string;
   success: boolean;
+  goal_verified?: boolean;
+  evidence_level?: number;
+  outcome?: string;
   duration_ms?: number;
   created_at?: number | string;
   started_at?: string;
@@ -83,7 +86,7 @@ export function HistoryView() {
       {items && items.length > 0 && (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat icon="layers" label="Execuções" value={String(stats.total ?? items.length)} />
-          <Stat icon="check-circle" label="Deram certo" value={`${String(stats.success_rate ?? 0).replace(".", ",")}%`} />
+          <Stat icon="check-circle" label="Execuções concluídas" value={`${String(stats.success_rate ?? 0).replace(".", ",")}%`} />
           <Stat icon="clock" label="Tempo médio" value={fmtDuration(stats.avg_duration_ms ?? 0)} />
           <Stat icon="chart" label={stats.unknown_cost_runs ? "Subtotal com custo registrado" : "Custo total"}
             value={stats.unknown_cost_runs === stats.total && stats.total ? "Desconhecido" : fmtCost(stats.total_cost_usd ?? 0)} />
@@ -119,7 +122,7 @@ export function HistoryView() {
                   className="motion-fast flex w-full items-stretch text-left transition-colors hover:bg-row-hover"
                 >
                   <span aria-hidden className={cn("receipt-stub grid w-14 shrink-0 place-items-center", e.success ? "text-ok-ink" : "text-bad-ink")}>
-                    <Icon name={e.success ? "verified" : "alert-triangle"} size={20} />
+                    <Icon name={e.goal_verified && e.evidence_level === 4 ? "verified" : e.success ? "check-circle" : "alert-triangle"} size={20} />
                   </span>
                   <span className="min-w-0 flex-1 px-4 py-3">
                     <span className="block truncate text-md font-medium text-fg">{e.task}</span>
@@ -132,7 +135,7 @@ export function HistoryView() {
                           <Icon name="network" size={11} /> {entryAgents(e).map(agentLabel).join(", ")}
                         </span>
                       )}
-                      <span className={cn("font-mono uppercase tracking-[0.08em]", e.success ? "text-ok-ink" : "text-bad-ink")}>{e.success ? "concluída" : "falhou"}</span>
+                      <span className={cn("font-mono uppercase tracking-[0.08em]", e.success ? "text-ok-ink" : "text-bad-ink")}>{e.outcome === "partial" ? "parcial" : e.outcome === "uncertain" ? "incerta" : e.goal_verified && e.evidence_level === 4 ? "objetivo conferido" : e.success ? "executada" : "falhou"}</span>
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end justify-center gap-0.5 px-4 text-xs tabular-nums text-fg-muted">

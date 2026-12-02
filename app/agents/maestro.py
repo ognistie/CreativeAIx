@@ -81,6 +81,7 @@ PROMPT = (
     "app, person, message, text, action_type, query, url\n\n"
 
     "═══ VARIAVEIS DE CONTEXTO ═══\n"
+    "Para junções, requires lista outros índices anteriores obrigatórios além de depends_on.\n"
     "Quando depends_on: N, use SOMENTE:\n"
     "  {output_folder_N}   {output_path_N}   {output_files_N}\n"
     "  {output_all_files_N}   {output_url_N}\n"
@@ -703,6 +704,8 @@ class Maestro:
                 if removed:
                     print(f"[Maestro] Removido(s) {removed} subtask(s) DESKTOP redundante(s) acoplada(s) ao CODE")
                     for s in filtered:
+                        if s.get("requires"):
+                            s["requires"] = [index_map.get(d, 0) for d in s["requires"]]
                         dep = s.get("depends_on")
                         if isinstance(dep, int) and not isinstance(dep, bool):
                             # dependia de uma removida: fica sem dependencia (a removida so mostrava o codigo)

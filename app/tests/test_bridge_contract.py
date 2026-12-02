@@ -55,8 +55,20 @@ class BridgeContract(unittest.TestCase):
             bus.emit("answer_delta", {"v": 1, "run_id": 7, "seq": seq, "op": op, "text": text})
         self.assertEqual(snapshot("7")["text"], "🧠 final")
         self.assertFalse(snapshot("8")["ok"])
+        bus.emit("phase", {"run_id": 8})
+        bus.emit("history_changed", {"entry": {"run_id": 8, "task": "não copiar para o snapshot",
+                                              "success": True, "duration_ms": 220}})
+        bus.emit("execution_finished", {"run_id": 7, "success": False})
+        self.assertFalse(snapshot("8")["ok"])
+        bus.emit("answer", {"run_id": 8, "msg": "resposta sem streaming"})
+        bus.emit("execution_finished", {"run_id": 8, "success": True})
+        self.assertEqual(snapshot("8"), {
+            "ok": True, "run_id": 8, "finished": {"run_id": 8, "success": True},
+            "entry": {"run_id": 8, "success": True, "duration_ms": 220},
+            "answer": "resposta sem streaming",
+        })
         bus.emit("session_reset", {})
-        self.assertFalse(snapshot("7")["ok"])
+        self.assertFalse(snapshot("8")["ok"])
 
     def test_qt_signatures_are_unchanged(self):
         from desktop.bridge import Bridge

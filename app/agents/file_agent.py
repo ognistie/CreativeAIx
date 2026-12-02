@@ -28,7 +28,7 @@ import getpass
 from typing import Optional
 
 from agents.base_agent import BaseAgent
-from core.json_validator import safe_parse
+from core.json_validator import PlanDecodeError, safe_parse
 
 
 USERNAME = getpass.getuser()
@@ -309,6 +309,7 @@ class FileAgent(BaseAgent):
         if result["ok"]:
             return self._wrap_steps(self._act_after_looking(op, result["steps"], task_text + ctx + hints))
 
+        first_failure = result.get("planning_failure")
         self.logger.warning(f"Retry com feedback: {result['reason']}")
         result = self._call_and_validate(task_text + ctx + hints,
                                          retry_feedback=result["reason"])
@@ -320,6 +321,7 @@ class FileAgent(BaseAgent):
         self._metrics["failed_plans"] += 1
         from agents.subagents import SafetyAuditor
         return {"steps": [], "error": result["reason"], "agent": "FILE",
+                "planning_failure": first_failure if first_failure == result.get("planning_failure") else None,
                 "subagents": getattr(self, "_traces", []) + [SafetyAuditor().trace(False, result["reason"][:120])]}
 
     # ── Internos ──────────────────────────────────────────────────
@@ -361,6 +363,8 @@ class FileAgent(BaseAgent):
                 agent=self.name,
             )
             plan = safe_parse(raw, self.model)
+        except PlanDecodeError:
+            return {"ok": False, "reason": "Resposta do planejador ilegível.", "planning_failure": "decode"}
         except Exception as e:
             reason = str(e) if lab_root is None else type(e).__name__
             return {"ok": False, "reason": f"chamada LLM falhou: {reason}"}

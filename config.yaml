@@ -158,6 +158,7 @@ chat:
   web_search: true         # busca na web da Anthropic para fatos atuais, com fontes (US$ 0,01 por busca, max 5)
   max_tool_rounds: 12      # consultas (listar/ler/buscar) por resposta antes de parar e avisar
   max_tokens: 32000        # tamanho maximo de uma resposta (analises longas)
+  vault_context: false    # opt-in adicional. Só notas elegíveis do vault de fábrica entram no chat.
   context_hybrid: false   # recupera conceitos locais e cita a origem dos trechos históricos
   context_input_tokens: 0 # 0 desliga; acima de zero conta a entrada pelo provedor antes de gerar
 
@@ -167,6 +168,7 @@ execution:
   objective_replan: true  # false restaura as alternativas da Phase IV no Controller
   ledger: true             # false desliga o registro comum; decisões de efeitos sensíveis são obrigatórias
   run_limit_s: 0           # prazo absoluto opcional para despachos; 0 usa somente o vigia de inatividade
+  ollama_context_tokens: 0 # opt-in para orçamento estrito local; configure a janela por requisição
   model_budget_usd: 0      # teto optativo por tarefa; 0 mantém o comportamento atual
   model_call_limit: 30     # com teto ativo, aplica desde a primeira chamada de planejamento
   model_token_limit: 300000

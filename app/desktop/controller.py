@@ -320,12 +320,22 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                             int(config.get("execution.model_call_limit", 30)),
                             int(config.get("execution.model_token_limit", 300000)), cancelled) if usd > 0 else None
             deadline = budget.deadline if budget else time.monotonic() + timeout if timeout > 0 else None
-            run = RunContext(task, cancelled, deadline, budget, dry_run=dry_run)
+            from core.file_contracts import conversation_roots
+            run = RunContext(task, cancelled, deadline, budget, dry_run=dry_run,
+                             file_roots=tuple(conversation_roots(self.session)))
             from core.egress import offline
             if budget is not None and deadline is not None and config.get("execution.model_replan", False) is True and not offline():
-                from core.objective_replanner import choose_read_strategy
+                from core.objective_replanner import choose_read_strategy, choose_strategy
                 run.read_replanner = lambda observation, choices: choose_read_strategy(
                     self._ai_client, config.get_model("maestro"), observation, choices)
+                def replan_graph(objective, observation, choices):
+                    with budget_scope(budget):
+                        proposed = choose_strategy(self._ai_client, config.get_model("maestro"),
+                                                   objective, observation, choices)
+                    if not isinstance(proposed, dict) or set(proposed) != {"strategy"}:
+                        return None
+                    return proposed["strategy"]
+                run.graph_replanner = replan_graph
             bind_cancel(run.interrupted)
             from core.panorama import ActivityTrace, activity_scope, activity
             trace = ActivityTrace(self._tls.run_id, lambda e: self._emit("cognitive_activity", e))
@@ -336,7 +346,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             # Falha antes do try interno (registro, metricas): a tarefa termina com erro em vez de deixar o app
             # "ocupado" para sempre
             self._emit("error", {"msg": f"Falha ao iniciar a tarefa: {type(error).__name__}: {error}"})
-            self._emit("execution_finished", {"success": False, "status": "failed"})
+            self._emit("execution_finished", {"run_id": self._tls.run_id, "success": False, "status": "failed"})
         finally:
             bind_cancel(None)
             # O escopo de arquivos da conversa vale so para este pedido (a thread pode ser reaproveitada)
@@ -381,7 +391,6 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
 
     def _run_inner(self, task: str, dry_run: bool, gen_report: bool,
                    run_id: int = 0, *, run) -> None:
-        from core.step_runtime import verified_success
         all_success = True
         task_start = time.time()
         metrics_before = self._ai_client.metrics
@@ -398,6 +407,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
         self._ledger_call(ledger.begin, task_id, task, source="voz" if voice_source or task.strip() in self._voice_hints else "texto",
                           dry_run=dry_run, session_id=self.session.id)
         brain_plan = None
+        from core.goal import assess
+        from dataclasses import asdict
+        skipped_steps = set()
         all_records = run.evidence
         said = task
         turn = {"kind": "new", "agents": [], "summary": "", "recorded": False, "content": ""}
@@ -415,6 +427,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             t_mark = now
 
         try:
+            if ledger.enabled and not dry_run:
+                run.bind_budget_journal(ledger.root, self._config.get("execution.per_agent_quota", {}))
             self._emit("phase", {"phase": "maestro", "msg": "Entendendo o pedido...", "run_id": self._tls.run_id})
             from core.panorama import activity
             activity("stimulus", status="started")
@@ -425,8 +439,15 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             from core.followup import from_hint, resolve
             # So a origem real conta: um texto digitado igual a uma dica de voz recente pulava a revisao do plano
             from_voice = voice_source
-            res = from_hint(said, self.session, self._voice_hints.pop(said.strip(), None)) \
-                or resolve(said, self.session)
+            from core import document_workbook
+            document_request = document_workbook.request(said) if not from_voice else None
+            if said.lstrip().startswith("/planilha-documento") and not document_request:
+                raise ValueError('Digite /planilha-documento "caminho absoluto do arquivo.txt".')
+            if document_request:
+                res = {"kind": "new", "target": "", "task": said}
+            else:
+                res = from_hint(said, self.session, self._voice_hints.pop(said.strip(), None)) \
+                    or resolve(said, self.session)
             self._emit_usage()
             lap("resolve")
             kind, target = res["kind"], res.get("target")
@@ -441,14 +462,14 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             entry["resolved"] = task
             # Escopo de arquivos da conversa: "abra o relatorio" (sem caminho) pode usar a pasta que a pessoa
             # citou antes ou o arquivo que o app criou nesta conversa. Vale so nesta thread, ate o fim do _run.
-            from core.file_contracts import CONVERSATION_ROOTS, conversation_roots
-            run.file_roots = tuple(conversation_roots(self.session))
+            from core.file_contracts import CONVERSATION_ROOTS
+
             CONVERSATION_ROOTS.set(run.file_roots)
 
             # Pergunta que o resolvedor respondeu so com o resumo da conversa: com a conversa ligada, quem
             # responde e ela (historico inteiro + leitura de arquivos). Papo e confirmacao seguem sem modelo.
             chat_on = self._chat_enabled(dry_run, from_voice)
-            if self._answer_without_running(res, said, task, target, entry, turn, ledger, task_id, dry_run,
+            if not document_request and self._answer_without_running(res, said, task, target, entry, turn, ledger, task_id, dry_run,
                                             from_voice, chat_on):
                 entry.setdefault("route", "resposta")          # panorama do harness (core/panorama.py)
                 return
@@ -477,7 +498,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             # mesmo plano -> executa o plano sem chamar o Maestro (core/learned_plans.py). Validado como um do modelo.
             from core.learned_plans import get_learned
             learnable = kind == "new" and res.get("via") != "pending" and not dry_run
-            plan = vault_plan(route_task) or existing_plan(route_task, self.session) \
+            plan = (document_workbook.plan() if document_request else None) or vault_plan(route_task) or existing_plan(route_task, self.session) \
                 or ext_plan \
                 or continue_plan(route_task, kind, target, self.session) \
                 or (get_learned().plan_for(route_task) if learnable else None)
@@ -638,6 +659,20 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             }})
 
             self._ledger_call(ledger.plan, task_id, [f"[{s['agent']}] {s['task']}" for s in subtasks])
+            if document_request:
+                if skipped_steps or dry_run:
+                    entry["error"] = "Planilha não criada: a execução requer as duas etapas aprovadas."
+                    self._emit("error", {"msg": entry["error"]})
+                    return
+                source, resume = document_request
+                def checkpoint_ready(token):
+                    self._emit("phase", {"msg": f"Checkpoint do documento: {token}", "run_id": self._tls.run_id})
+                report = document_workbook.execute(run, ledger, source, session=self.session.id,
+                                                   resume=resume, notify=checkpoint_ready)
+                entry.update(success=True, evidence_level=report["evidence_level"], artifacts=report["artifacts"])
+                turn["summary"] = "Planilha de contagens conferida: " + report["artifacts"]["files"][0]
+                self._emit("answer", {"msg": turn["summary"], "run_id": self._tls.run_id})
+                return
             self.capture.clear_records()
             step_n = 0
             ctx_mgr = self._ContextManager()
@@ -658,7 +693,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
 
                 availability = schedule.availability(node)
                 dependency = node.dependency
-                self._ledger_call(ledger.checkpoint, task_id, node.id, dependency, availability.value)
+                self._ledger_call(ledger.checkpoint, task_id, node.id, dependency, availability.value,
+                                  predecessors=node.predecessors if len(node.predecessors) > 1 else ())
                 # Passo pulado na revisao (ou que depende de um pulado): nao executa e nao conta como falha
                 if availability is Availability.SKIPPED:
                     skipped.add(si + 1)
@@ -734,6 +770,11 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     payload = {"task": agent_task, "original_task": original_task,
                                "params": subtask_params}
                     agent_plan = agent.plan(payload, context=legacy_ctx)
+                repaired = run.recover_pending_plan(node, agent_name, agent_plan) if objective_replan else None
+                if repaired:
+                    self._ledger_call(ledger.note, task_id, "planning_recovery",
+                                      subtask=node.id, strategy=repaired["recovery_strategy"])
+                    agent_plan = repaired
                 self._emit_usage()
                 lap("agent_plan")
 
@@ -843,9 +884,10 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     entry["runtime"].update(actions=runtime.actions, retries=runtime.retries,
                                             recovered=runtime.recovered, replans=runtime.replans)
                     from core.panorama import activity
+                    all_records.append(result)
                     outcome = result["outcome"]
                     activity("verification", agent=agent_name, action=action,
-                             status="verified" if outcome == "verified" else "uncertain" if outcome in ("uncertain", "partial")
+                             status=outcome if outcome in ("verified", "observed") else "uncertain" if outcome in ("uncertain", "partial")
                              else "blocked" if result.get("status") in ("rejected", "needs_confirmation")
                              else "completed" if result.get("success") and outcome != "false_success" else "failed")
                     if result.get("false_success"):
@@ -855,7 +897,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
 
                     if result.get("status") in ("needs_confirmation", "action_limit", "timeout", "cancelled",
                                                 "uncertain", "partial", "budget_limit"):
-                        entry["error"] = result["result"]
+                        entry["error"] = ("Leitura parcial. O arquivo ultrapassa 5.000 caracteres."
+                                          if result.get("complete") is False else result["result"])
                         self._emit("error", {"msg": entry["error"]})
                         return
 
@@ -879,7 +922,6 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     except Exception:
                         pass
 
-                    all_records.append(result)
                     sub_results.append(result.get("result", ""))
 
                     cap = None
@@ -912,7 +954,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 lap("steps")
                 schedule.finish(node, sub_ok)
                 self._ledger_call(ledger.checkpoint, task_id, node.id, dependency,
-                                  "succeeded" if sub_ok else "failed")
+                                  "succeeded" if sub_ok else "failed",
+                                  predecessors=node.predecessors if len(node.predecessors) > 1 else ())
 
                 if not dry_run and hasattr(agent, "report_result"):
                     agent.report_result({"task": agent_task}, sub_ok)
@@ -957,12 +1000,12 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 except Exception:
                     pass
 
-            if not dry_run and verified_success(all_records):
+            if all_success and not skipped_steps and assess(run, True).goal_verified:
                 # Registra a ROTA (agentes + tipo de acao, sem conteudo) com
                 # o resultado. Falhas tambem contam: rota que falha mais do
                 # que funciona deixa de ser sugerida ao Maestro.
                 try:
-                    mem = self.memory.record(task, subtasks, all_success)
+                    mem = self.memory.record(task, subtasks, all_success, run=run)
                     if mem.get("saved"):
                         from core.panorama import activity
                         activity("learning", agent="MAESTRO", status="completed", action="route_recorded")
@@ -978,7 +1021,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 try:
                     if self._alive():
                         status = get_learned().observe_execution(
-                            task, learn_source, all_success, records=all_records, run_id=task_id)
+                            task, learn_source, all_success, records=all_records, run_id=task_id, run=run)
                     else:
                         status = None
                     entry["learned"] = bool(learn_source.get("learned_key"))
@@ -998,7 +1041,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             self._emit("task_done", {
                 "msg": "Execucao concluida." if all_success else "Execucao concluida com falhas.",
                 "success": all_success,
-                "verified": verified_success(all_records),
+                **asdict(assess(run, all_success, skipped=bool(skipped_steps))),
                 "steps": step_n,
                 "dry_run": dry_run,
                 "skills": plan.get("skills", []),
@@ -1042,7 +1085,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     idle = getattr(self, "_watchdog_fired", None) == self._tls.run_id
                     entry.update(success=False, status="cancelled",
                                  error="parado: a tarefa ficou sem avançar" if idle else "cancelado pelo usuario")
-                entry["verified"] = entry.get("success") is True and verified_success(all_records)
+                outcome = assess(run, entry.get("success"), skipped=bool(skipped_steps))
+                entry.update(asdict(outcome))
                 # Conversa: este pedido vira contexto do proximo (mesmo se falhou) e ja fica gravado
                 reply_target = (None, None)
                 if not turn["recorded"]:
@@ -1055,7 +1099,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 self._ledger_call(ledger.finish, task_id,
                                   "cancelled" if entry.get("status") == "cancelled"
                                   else "completed" if entry.get("success") else "failed",
-                                  verified=entry["verified"], error=entry.get("error"))
+                                  verified=entry["verified"], outcome=outcome, error=entry.get("error"))
                 # Metricas REAIS desta execucao (delta do AIClient)
                 entry["metrics"] = self._metrics_delta(
                     metrics_before, self._ai_client.metrics)
@@ -1084,5 +1128,6 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 with self._lock:
                     if self._is_current():
                         self.state["running"] = False
-                self._emit("execution_finished", {"success": entry.get("success", False),
-                                                  "status": entry.get("status", "finished")})
+                self._emit("execution_finished", {"run_id": entry.get("run_id"), "success": entry.get("success", False),
+                                                  "verified": entry.get("verified", False), "goal_verified": entry.get("goal_verified", False),
+                                                  "outcome": entry.get("outcome"), "status": entry.get("status", "finished")})

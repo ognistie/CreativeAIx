@@ -13,6 +13,7 @@ vault/20 Politicas/) para rastrear no segundo cerebro.
 from __future__ import annotations
 
 import re
+import json
 from dataclasses import dataclass, field
 
 KNOWN_AGENTS = {"DATA", "WEB", "CODE", "DESKTOP", "FILE", "EXTCODE"}
@@ -114,6 +115,10 @@ def validate_plan(task: str, plan: dict) -> Validation:
         if any(policy == "POL-000" for policy, _ in shape):
             continue
         dep = sub.get("depends_on")
+        extra = sub.get("requires", [])
+        if (not isinstance(extra, list) or any(type(d) is not int or not 1 <= d < i or d == dep for d in extra)
+                or len(set(extra)) != len(extra)):
+            v.add("POL-004", "Predecessores inválidos ou repetidos", i)
         if not shape and dep is not None and not 1 <= dep < i:
             v.add("POL-004", "depends_on deve apontar para uma subtarefa anterior", i)
         agent = (sub.get("agent") or "").upper()
@@ -170,9 +175,9 @@ def validate_plan(task: str, plan: dict) -> Validation:
                 v.add("POL-003", "pesquisa sem termo de busca (params.query vazio)", i)
 
         # POL-004: variaveis de contexto so de subtasks anteriores e declaradas
-        for ref in _PLACEHOLDER.findall(text + " " + (params.get("query") or "")):
+        for ref in _PLACEHOLDER.findall(json.dumps(sub, ensure_ascii=False, default=str)):
             n = int(ref)
-            if n >= i or sub.get("depends_on") in (None, ""):
+            if n != dep and (not isinstance(extra, list) or n not in extra):
                 v.add("POL-004", f"usa resultado da subtask {n} sem depends_on valido", i)
 
     return v

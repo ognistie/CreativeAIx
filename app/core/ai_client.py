@@ -15,6 +15,7 @@ passam por aqui. Isso garante:
 from __future__ import annotations
 
 import copy
+import json
 import os
 import threading
 import time
@@ -306,7 +307,7 @@ class AIClient:
         client = self._anthropic()
         if budget is not None:
             client = client.with_options(max_retries=0)
-            reserved = budget.start(client, params)
+            reserved = budget.start(client, params, agent)
             params["timeout"] = budget.time_left()
         try:
             with client.messages.stream(**params) as stream:
@@ -386,7 +387,7 @@ class AIClient:
         client = self._anthropic()
         if budget is not None:
             client = client.with_options(max_retries=0)
-            reserved = budget.start(client, params)
+            reserved = budget.start(client, params, agent)
             params["timeout"] = budget.time_left()
         try:
             with client.messages.stream(**params) as stream:
@@ -466,12 +467,28 @@ class AIClient:
             key = api_key(target)
             if target.needs_key and not key:
                 raise ProviderError(f"Falta a chave de {target.label}: adicione em Configurações > Modelos.")
-        if current.get() is not None:
-            raise RequestLimit(f"{target.label} não oferece contagem exata de tokens antes do despacho; "
-                               "experimentos com orçamento estrito usam a Anthropic.")
+        budget = current.get()
+        reserved = None
+        options = {}
+        if budget is not None:
+            from core.config import get_config
+            cap = get_config().get("execution.ollama_context_tokens", 0)
+            if target.kind != "ollama" or not target.local or type(cap) is not int or cap < 512:
+                raise RequestLimit(f"{target.label} não oferece contagem exata de tokens antes do despacho; "
+                                   "configure um limite para Ollama local ou use a Anthropic.")
+            if any(isinstance(message.get("content"), list) and any(
+                    isinstance(block, dict) and block.get("type") == "image" for block in message["content"])
+                   for message in messages):
+                raise RequestLimit("Ollama sob orçamento ainda não conta entradas visuais.")
+            input_bytes = len(json.dumps([system, messages, tools, schema], ensure_ascii=False).encode("utf-8"))
+            if input_bytes + max_tokens + 256 > cap:
+                raise RequestLimit("Contexto local excede a janela configurada.")
+            reserved = budget.start_local(agent, context_limit=cap, output_limit=max_tokens)
+            options["context_limit"] = cap
         stop = getattr(_scope, "should_stop", None)
         started = time.monotonic()
-        deadline = started + call_limit_s()
+        timeout = min(call_limit_s(), budget.time_left()) if budget else call_limit_s()
+        deadline = started + timeout
 
         def cancelled():
             return time.monotonic() >= deadline or (callable(stop) and stop()) or (
@@ -487,8 +504,8 @@ class AIClient:
         try:
             if target.kind == "ollama":
                 response = provider.generate(model, system, messages, max_tokens=max_tokens, tools=tools,
-                                             schema=schema, timeout=min(60, call_limit_s()),
-                                             on_text=relay, cancelled=cancelled)
+                                             schema=schema, timeout=min(60, timeout),
+                                             on_text=relay, cancelled=cancelled, **options)
             else:
                 response = provider.generate(name, system, messages, base_url=target.base_url, api_key=key,
                                              capabilities=self.capabilities(model), max_tokens=max_tokens,
@@ -504,6 +521,8 @@ class AIClient:
         if response.stop_reason == "max_tokens":
             self._count("truncated")
         meta = self._record_success(response, model, round((time.monotonic() - started) * 1000), agent)
+        if reserved is not None:
+            budget.settle(reserved, meta)
         observer = _call_observation.get()
         if observer is not None:
             observer.append({"agent": agent, "model": model, "max_tokens": max_tokens, "effort": None,

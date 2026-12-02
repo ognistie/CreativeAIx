@@ -2,6 +2,25 @@
 import hashlib
 import os
 import stat
+from enum import IntEnum
+
+
+class EvidenceLevel(IntEnum):
+    DECLARED = 0
+    OPERATIONAL = 1
+    OBSERVED = 2
+    INDEPENDENT = 3
+    OBJECTIVE = 4
+
+
+def evidence_level(result: dict, independent: dict | None = None) -> EvidenceLevel:
+    outcome = classify(result)
+    if outcome not in ("verified", "operational"):
+        return EvidenceLevel.DECLARED
+    if (outcome == "verified" and independent and independent.get("ok") is True
+            and independent.get("method") != "destination_present_source_absent"):
+        return EvidenceLevel.INDEPENDENT
+    return EvidenceLevel.OBSERVED if outcome == "verified" else EvidenceLevel.OPERATIONAL
 
 
 def file_identity(path: str) -> tuple | None:
@@ -64,7 +83,7 @@ def classify(result: dict) -> str:
     if result.get("false_success") is True:
         return "false_success"
     if result.get("success") is True:
-        return "verified" if result.get("verified") is True else "operational"
+        return "verified" if result.get("verified") is True else "observed" if result.get("executor_confirmed") else "operational"
     if result.get("effect_started") is False:
         return "pre_effect_failure"
     return "unverified_failure"
@@ -73,7 +92,7 @@ def classify(result: dict) -> str:
 # ── Verificação independente (Phase VI.2) ─────────────────────────────────────────────────────────
 # Uma segunda conferência, fora do handler que executou: observa o estado final do recurso. O executor deixa de
 # ser a única fonte de verdade; divergência vira "falso sucesso" e o passo deixa de contar como verificado.
-VERIFIER_VERSION = "independent-v2"
+VERIFIER_VERSION = "independent-v4"
 
 
 def independent_check(action: str, params: dict, result: dict) -> dict | None:
@@ -111,9 +130,11 @@ def independent_check(action: str, params: dict, result: dict) -> dict | None:
             with open(path, encoding="utf-8") as stream:
                 observed = os.fstat(stream.fileno())
                 text = stream.read(5000)
+                complete = not stream.read(1)
             ok = (before[1:3] == (observed.st_dev, observed.st_ino)
                   and before == file_identity(path) and text == result.get("result"))
-            return record(path, "stable_text_excerpt", ok, "trecho conferido" if ok else "arquivo ou trecho divergente")
+            return {**record(path, "stable_text_excerpt", ok, "trecho conferido" if ok else "arquivo ou trecho divergente"),
+                    "complete": ok and complete, "identity": before}
         if action == "write_file":
             path, content = expand(p.get("path", "")), p.get("content", "")
             digest = bounded_content(path)
@@ -136,15 +157,44 @@ def independent_check(action: str, params: dict, result: dict) -> dict | None:
                     ws = wb[sheet["title"]]
                     for r, row in enumerate(sheet.get("rows", []), 1):
                         for c, value in enumerate(row, 1):
-                            ok = ok and ws.cell(r, c).value == (None if value == "" else value)
+                            observed = ws.cell(r, c).value
+                            expected_value = None if value == "" else value
+                            ok = ok and observed == expected_value and isinstance(observed, bool) == isinstance(value, bool)
             finally:
                 wb.close()
             return record(files[0], "workbook_reopen_requested_cells", ok, ", ".join(wb.sheetnames)[:200])
         if action in ("create_project", "edit_project"):
-            files = ((result or {}).get("artifacts") or {}).get("files") or []
-            missing = [f for f in files if not Path(f).is_file()]
-            return record(((result or {}).get("artifacts") or {}).get("folder", ""), "artifact_files_present",
-                          bool(files) and not missing, f"{len(files) - len(missing)}/{len(files)} arquivos")
+            from core.artifact_builder import _default_root, validate_project
+            from core.project_versions import safe_rel, validate_edit
+
+            reported = (result.get("artifacts") or {}).get("folder", "")
+            if action == "create_project":
+                manifest = validate_project(p.get("manifest"))
+                folder = Path(reported).resolve()
+                if (folder.parent != _default_root().resolve()
+                        or not folder.name.startswith(manifest["name"] + "-")):
+                    return record("", "project_manifest_sha256", False, "pasta fora do destino de criação")
+                files = manifest["files"]
+            else:
+                folder = Path(p.get("folder", "")).resolve()
+                files = p.get("files")
+                if not reported or Path(reported).resolve() != folder or validate_edit(str(folder), files):
+                    return record("", "project_manifest_sha256", False, "pasta ou alterações divergentes")
+
+            matched = 0
+            for entry in files:
+                rel = entry["path"]
+                path = folder / rel
+                canonical = os.path.normcase(os.path.realpath(path))
+                if action == "edit_project" and safe_rel(str(folder), rel) is None:
+                    continue
+                if canonical != os.path.normcase(os.path.abspath(path)):
+                    continue
+                expected = hashlib.sha256(entry["content"].encode("utf-8")).hexdigest()
+                if bounded_content(str(path)) == expected:
+                    matched += 1
+            return record(folder, "project_manifest_sha256", matched == len(files),
+                          f"{matched}/{len(files)} arquivos correspondem ao manifesto")
     except Exception as error:                 # verificador nunca derruba a tarefa: falha vira não verificado
         return record("", "verifier_error", False, type(error).__name__)
     return None

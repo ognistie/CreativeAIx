@@ -1,7 +1,8 @@
 """Limites de execução antes de cada requisição ao provedor."""
 from contextlib import contextmanager
 from contextvars import ContextVar
-from math import ceil
+from math import ceil, isfinite
+from uuid import uuid4
 from time import monotonic
 from threading import Lock
 
@@ -19,6 +20,8 @@ class Budget:
         self.spent = 0.0
         self.stop = ""
         self._accounting = Lock()
+        self.journal = None
+        self._pending = {}
 
     def reject(self, reason):
         self.stop = reason
@@ -37,11 +40,11 @@ class Budget:
             self.reject("timeout")
         return min(60, remaining)
 
-    def start(self, sdk, params):
+    def start(self, sdk, params, agent="MAESTRO"):
         with self._accounting:
-            return self._reserve(sdk, params)
+            return self._reserve(sdk, params, agent)
 
-    def _reserve(self, sdk, params):
+    def _reserve(self, sdk, params, agent):
         from core.ai_client import MODEL_PRICING, WEB_SEARCH_USD, estimate_cost
 
         if self.stop:
@@ -69,20 +72,55 @@ class Budget:
                 if type(uses) is not int or uses <= 0:
                     self.reject("busca remota sem limite de uso")
                 reserve_usd += uses * WEB_SEARCH_USD
+        return self._admit(agent, reserve_tokens, reserve_usd)
+
+    def start_local(self, agent, *, context_limit, output_limit):
+        """Reserva todo o contexto configurado e o limite máximo de geração."""
+        if type(context_limit) is not int or type(output_limit) is not int or not 1 <= output_limit < context_limit:
+            raise RequestLimit("Limites locais inválidos.")
+        with self._accounting:
+            return self._admit(agent, context_limit + output_limit, 0.0)
+
+    def _admit(self, agent, reserve_tokens, reserve_usd):
         self.time_left()
+        if self.stop:
+            self.reject(self.stop)
+        if self.calls >= self.calls_limit:
+            self.reject("limite de chamadas")
         if reserve_tokens > self.tokens_limit - self.tokens:
             self.reject("limite de tokens")
         if reserve_usd > self.usd - self.spent:
             self.reject("orçamento insuficiente para a próxima chamada")
+        from core.budget_journal import BudgetDenied, Quota
+        import sqlite3
+        try:
+            identifier = (self.journal.reserve(agent or "MAESTRO",
+                                               Quota(0, 1, reserve_tokens, ceil(reserve_usd * 1_000_000)))
+                          if self.journal else uuid4().hex)
+        except (BudgetDenied, sqlite3.Error):
+            self.reject("reserva persistente do modelo indisponível ou esgotada")
+        self._pending[identifier] = (reserve_usd, reserve_tokens)
         self.calls += 1
         self.spent += reserve_usd
         self.tokens += reserve_tokens
-        return reserve_usd, reserve_tokens
+        return identifier
 
     def settle(self, reserved, meta):
         with self._accounting:
-            self.spent += meta["cost_usd"] - reserved[0]
-            self.tokens += sum(meta[key] for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")) - reserved[1]
+            estimate = self._pending.get(reserved)
+            if estimate is None:
+                return
+            cost = meta.get("cost_usd") if meta.get("cost_known", True) else None
+            known = isinstance(cost, (int, float)) and isfinite(cost) and cost >= 0
+            tokens = sum(meta[key] for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"))
+            if self.journal:
+                self.journal.settle(reserved, tokens=tokens, cost_usd=cost if known else None)
+            self._pending.pop(reserved)
+            if not known:
+                self.stop = "custo do provedor desconhecido"
+            else:
+                self.spent += cost - estimate[0]
+            self.tokens += tokens - estimate[1]
             if self.spent > self.usd:
                 self.stop = "uso informado pelo provedor superou a estimativa de orçamento"
             elif self.tokens > self.tokens_limit:

@@ -163,7 +163,7 @@ class MemoryAgent:
 
         return True, "ok"
 
-    def record(self, task: str, subtasks: list, success: bool) -> dict[str, Any]:
+    def record(self, task: str, subtasks: list, success: bool, *, run=None) -> dict[str, Any]:
         """
         Registra a rota (sucesso ou falha) APENAS se passar pela politica.
         PII e redigida antes de gravar. Retorna {saved, reason, redacted_types}.
@@ -178,7 +178,7 @@ class MemoryAgent:
             self.metrics["redacted_saves"] += 1
 
         try:
-            entry = record_outcome(clean_task, subtasks, success)
+            entry = record_outcome(clean_task, subtasks, success, run=run)
         except OSError as e:
             return {"saved": False, "reason": f"erro ao escrever: {e}"}
         if not entry:
@@ -305,7 +305,7 @@ class MemoryAgent:
                     e = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if not e.get("success"):
+                if not (e.get("success") and e.get("goal_verified") is True and e.get("evidence_level") == 4):
                     continue
                 try:
                     started = datetime.fromisoformat(e.get("started_at", ""))

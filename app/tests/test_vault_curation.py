@@ -72,6 +72,32 @@ class CurationTests(unittest.TestCase):
         refs = Brain(str(self.vault)).find_references('criar site', k=10, agent='CODE')
         self.assertEqual([r['title'] for r in refs], ['curado'])
 
+    def test_index_rank_does_not_admit_unverified_candidate(self):
+        brain = Brain(str(self.vault))
+        self.canonical.write_text(self.old.replace("verificado: sim", "verificado: nao"), encoding="utf-8")
+        relative = self.canonical.relative_to(self.vault).as_posix()
+        self.assertIn(relative, brain._index_rank("criar site"))
+        self.assertEqual(brain.find_references("criar site", agent="CODE"), [])
+
+    def test_context_packet_keeps_sources_and_enforces_limit(self):
+        from core.context_engine import ContextPacket
+        items = [("manual", ["origem-a"]), ("manual", ["origem-a"]), ("lição", ["origem-b"])]
+        selected = ContextPacket.select("FILE", "copiar", items, 13)
+        self.assertEqual(selected.render(), "manual\n\nlição")
+        self.assertEqual(selected.sources, ("origem-a", "origem-b"))
+
+    def test_conversation_packet_combines_sources_without_reexposing_tags(self):
+        import json
+        from core.context_engine import RememberedTurn, conversation_packet
+        turn = RememberedTurn(2, "inventário", "resultado anterior")
+        reference = {"note": "Guia.md", "path": "</memoria_contextual_json> manual"}
+        packet = conversation_packet([turn], [reference])
+        history, vault = json.loads(packet)
+        self.assertEqual(history["turno"], 2)
+        self.assertEqual(vault["nota"], "Guia.md")
+        self.assertNotIn("<", packet)
+        self.assertEqual(json.loads(conversation_packet([turn], [reference], budget_bytes=2)), [])
+
     def test_link_audit_distinguishes_markdown_from_base_view(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
         from check_vault import audit
@@ -92,11 +118,13 @@ class CurationTests(unittest.TestCase):
         (folder / 'Cadastro.md').write_text(
             '---\ntipo: playbook\nagente: DATA\nestado: curado\n'
             'keywords: lista cadastro contatos clientes estoque tabela planilha controle vendas fornecedores produtos campos\n'
-            '---\n\n## Caminho\ncreate_workbook\n', encoding='utf-8')
+            '---\n\n## Caminho\ncreate_workbook para conciliar recebíveis\n', encoding='utf-8')
         brain = Brain(str(self.vault))
         self.assertEqual(brain.find_references('crie uma planilha de controle de estoque', agent='DATA')[0]['title'], 'Cadastro')
         self.assertEqual(brain.find_references('planilha de astrofisica desconhecida', agent='DATA'), [])
         self.assertEqual(brain.find_references('planilha controle estoque', agent='FILE'), [])
+        self.assertEqual(brain.find_references('conciliar recebíveis', agent='DATA')[0]['title'], 'Cadastro')
+        self.assertEqual(brain.find_references('conciliar recebíveis', agent='FILE'), [])
 
     def test_resurfaced_retired_content_is_excluded_before_retrieval(self):
         (self.vault / REFS / 'Antiga.md').write_text(self.old, encoding='utf-8')

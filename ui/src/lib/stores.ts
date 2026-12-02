@@ -36,14 +36,18 @@ let taskWired = false;
 export function wireTaskEvents(): void {
   if (taskWired) return;
   taskWired = true;
+  let sessionEpoch = 0;
+  core().on("sessionReset", () => { sessionEpoch++; });
   for (const name of TASK_EVENTS) {
     core().on(name, (payload: unknown) => dispatchTask({ type: "event", name, payload, now: Date.now() }));
   }
   core().onStatus((status) => {
-    const runId = taskStore.get().runId;
-    if (status !== "open" || runId === null || taskStore.get().status !== "running") return;
+    const { runId, busy, status: taskStatus } = taskStore.get();
+    if (status !== "open" || runId === null || (!busy && taskStatus !== "running")) return;
+    const epoch = sessionEpoch;
     void core().call("answerSnapshot", String(runId)).then((payload) => {
-      dispatchTask({ type: "event", name: "answerDelta", payload, now: Date.now() });
+      if (epoch !== sessionEpoch) return;
+      dispatchTask({ type: "event", name: "answerSnapshot", payload, now: Date.now() });
     }).catch(() => {}); // o próximo checkpoint ou evento final continua reparando o fluxo.
   });
 }

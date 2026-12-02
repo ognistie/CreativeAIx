@@ -130,7 +130,7 @@ def planner_version() -> str:
         from agents.maestro import PROMPT
         directory = Path(__file__).resolve().parent
         # Incremente a revisão ao mudar a semântica de roteamento ou da evidência.
-        source = "verified-routing-v2\n" + PROMPT
+        source = "verified-routing-v4\n" + PROMPT
         for name in ("plan_validator.py", "action_policy.py", "action_risk.py", "file_contracts.py"):
             source += Path(directory / name).read_text(encoding="utf-8")
     except Exception:
@@ -343,16 +343,26 @@ class LearnedPlans:
 
     # Escrita: resultado de uma execução
     def observe_execution(self, task: str, plan: dict, success: bool, *, records: list[dict],
-                          run_id: str, simulated: bool = False) -> Optional[str]:
+                          run_id: str, simulated: bool = False, run=None) -> Optional[str]:
         """Admite sucesso somente com confirmação do executor em todos os passos."""
         if simulated or not run_id or not records:
             return None
         from core.step_runtime import verified_success
-        if success and not verified_success(records):
+        from core.verification import EvidenceLevel
+        if success and not verified_success(records, minimum=EvidenceLevel.INDEPENDENT):
             return None
-        return self.observe(task, plan, success, run_id=run_id)
+        from core.goal import admit
+        if success and (run is None or run.task_id != run_id or records is not run.evidence
+                        or not admit(task, plan.get("subtasks", []), run)):
+            return None
+        return self._observe(task, plan, success, run_id=run_id)
 
-    def observe(self, task: str, plan: dict, success: bool, *, run_id: str = "") -> Optional[str]:
+    def observe(self, task, plan, success, *, run_id=""):
+        if success is False:
+            return self._observe(task, plan, False, run_id=run_id)
+        return None
+
+    def _observe(self, task: str, plan: dict, success: bool, *, run_id: str = "") -> Optional[str]:
         """Aprende com uma execução terminada. -> status do molde, ou None se nada mudou."""
         if not _enabled() or depends_on_context(task):
             return None

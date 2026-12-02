@@ -19,7 +19,7 @@ from core.task_ledger import TaskLedger
 
 
 class ModelRecovery(unittest.TestCase):
-    def run_goal(self, answer, *, budgeted=True):
+    def run_goal(self, answer, *, budgeted=True, model_enabled=True):
         from core.automation import AutomationEngine
         from core import browser_uia
         engine = AutomationEngine.__new__(AutomationEngine)
@@ -34,7 +34,8 @@ class ModelRecovery(unittest.TestCase):
 
         client.message.side_effect = inference
         run = RunContext(f'Confira "total confirmado" em {bound}', lambda: False, budget=budget,
-                         read_replanner=lambda reason, options: choose_read_strategy(client, "mock", reason, options))
+                         read_replanner=(lambda reason, options: choose_read_strategy(client, "mock", reason, options))
+                         if model_enabled else None)
         snapshots = []
 
         def read(**kwargs):
@@ -52,7 +53,9 @@ class ModelRecovery(unittest.TestCase):
 
     def test_mock_model_recovers_literal_in_same_window(self):
         result, client, snapshots = self.run_goal('{"strategy":"expanded"}')
-        self.assertEqual(result["outcome"], "verified")
+        self.assertEqual((result["outcome"], result["evidence_level"]), ("observed", 2))
+        self.assertTrue(result["executor_confirmed"])
+        self.assertFalse(result["verified"])
         self.assertIn("total confirmado", result["result"])
         self.assertEqual(snapshots[1]["expected_window"], 42)
         self.assertEqual(snapshots[0]["expected_url"], snapshots[1]["expected_url"])
@@ -71,6 +74,14 @@ class ModelRecovery(unittest.TestCase):
         self.assertEqual(out["failure_reason"], "web_marker_missing")
         client.message.assert_not_called()
         self.assertEqual(len(reads), 1)
+
+    def test_literal_search_recovers_without_inference_on_same_resource(self):
+        out, client, reads = self.run_goal(None, budgeted=False, model_enabled=False)
+        self.assertTrue(out["success"])
+        self.assertEqual(len(reads), 2)
+        self.assertEqual(reads[-1]["expected_window"], 42)
+        self.assertEqual(reads[0]["expected_url"], reads[-1]["expected_url"])
+        client.message.assert_not_called()
 
 
 class DurableReadRecovery(unittest.TestCase):

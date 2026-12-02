@@ -3,11 +3,13 @@ import argparse
 from contextlib import nullcontext
 from pathlib import Path, PureWindowsPath
 import sys
+import sqlite3
 from time import monotonic
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core.action_policy import authorize
+from core.budget_journal import BudgetDenied
 from core.automation_files import FileActions
 from core.paths import is_network_path
 from core.run_context import RunContext
@@ -51,6 +53,10 @@ def main() -> int:
         checkpoint = open_read_checkpoint(ledger, args.task_id, root, args.names, permit, resume=args.resume) \
             if ledger else nullcontext(0)
         with checkpoint as completed:
+            if ledger:
+                run.task_id = args.task_id
+                # Cada invocação tem seu prazo local, enquanto as ações do lote são cumulativas.
+                run.bind_budget_journal(ledger.root, persist_deadline=False)
             for index, name in enumerate(args.names[completed:], completed + 1):
                 path = str(root / name)
                 if ledger:
@@ -64,14 +70,17 @@ def main() -> int:
                     after = bounded_content(path) if digest is not None and permit(path) else None
                     read_finished(ledger, args.task_id, index, result, digest if digest == after else None)
                 print(result["result"])
+                if result.get("complete") is False:
+                    print("Leitura parcial. O arquivo ultrapassa 5.000 caracteres.")
                 if not verified:
                     if ledger:
                         ledger._write(args.task_id, {"type": "finished", "state": "failed"}, required=True)
                     return 1
             if ledger:
-                ledger._write(args.task_id, {"type": "finished", "state": "completed", "verified": True}, required=True)
+                ledger._write(args.task_id, {"type": "finished", "state": "completed", "verified": True,
+                                             "evidence_level": 3, "outcome": "verified"}, required=True)
             return 0
-    except (LedgerUnavailable, OSError):
+    except (BudgetDenied, LedgerUnavailable, OSError, sqlite3.Error):
         print("Não foi possível abrir ou confirmar o checkpoint.")
         return 1
 

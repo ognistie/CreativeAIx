@@ -101,12 +101,14 @@ class OllamaProvider:
         self.transport = transport
 
     def generate(self, model, system, messages, *, max_tokens, tools=(), schema=None, timeout=60,
-                 on_text=None, cancelled=lambda: False) -> ModelResponse | None:
+                 on_text=None, cancelled=lambda: False, context_limit=None) -> ModelResponse | None:
         tag = model.removeprefix("ollama:")
         if not re.fullmatch(r"[a-zA-Z0-9_.:-]+", tag) or "cloud" in tag.casefold():
             raise ProviderError("Informe uma tag local do Ollama.")
         payload = {"model": tag, "messages": _messages(system, messages), "stream": True,
                    "options": {"num_predict": max_tokens}}
+        if context_limit is not None:
+            payload["options"]["num_ctx"] = context_limit
         if schema is not None:
             payload["format"] = schema
         names = set()

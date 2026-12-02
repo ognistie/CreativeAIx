@@ -35,7 +35,7 @@ QUARANTINE_DIR = WORKFLOWS_DIR / ".corrupted"
 
 # v6: formato de rota. Arquivos com versao menor sao ignorados no lookup
 # (v5 e anteriores guardavam resultados, nao rotas).
-CURRENT_VALIDATOR_VERSION = 6
+CURRENT_VALIDATOR_VERSION = 7
 
 MAX_AGE_DAYS_DEFAULT = 30      # sem uso ha mais tempo = nao sugere
 MAX_ENTRIES = 300              # acima disso, despeja as menos usadas
@@ -175,11 +175,18 @@ def _parse_dt(value):
 #  API publica
 # ───────────────────────────────────────────────────────────────────
 
-def record_outcome(task_description: str, subtasks: list, success: bool) -> dict:
+def record_outcome(task_description: str, subtasks: list, success: bool, *, run=None) -> dict:
     """
     Registra o resultado de uma execucao (sucesso OU falha).
     Upsert pela tarefa normalizada — a mesma tarefa vira 1 arquivo.
     """
+    from core.goal import admit
+    if success and not admit(task_description, subtasks, run):
+        return {}
+    return _record_outcome(task_description, subtasks, success)
+
+
+def _record_outcome(task_description: str, subtasks: list, success: bool) -> dict:
     route = extract_route(subtasks)
     if not route:
         return {}

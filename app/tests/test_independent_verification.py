@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -63,7 +64,7 @@ class IndependentVerification(unittest.TestCase):
         out = apply_independent_check("create_folder", {"path": str(folder)}, self.ok())
         self.assertFalse(out["verified"])
         self.assertTrue(out["false_success"])
-        self.assertEqual(out["independent_check"]["version"], "independent-v2")
+        self.assertEqual(out["independent_check"]["version"], "independent-v4")
         untouched = self.ok(result="cliquei")
         self.assertIs(apply_independent_check("vision_click", {}, untouched), untouched)
         unverified = {"success": True, "verified": False}
@@ -112,11 +113,68 @@ class IndependentVerification(unittest.TestCase):
             {"title": "Resumo", "rows": [[17]]}]}}, self.ok(artifacts={"files": [str(path)]}))
         self.assertTrue(out["false_success"])
         self.assertFalse(verified_success([out]))
+        wb = Workbook()
+        wb.active.title = "Resumo"
+        wb.active["A1"] = 1
+        wb.save(path)
+        wb.close()
+        self.assertFalse(independent_check("create_workbook", {"manifest": {"sheets": [
+            {"title": "Resumo", "rows": [[True]]}]}}, self.ok(artifacts={"files": [str(path)]}))["ok"])
 
     def test_metrics_count_false_successes(self):
         from core.quality_metrics import compute
         m = compute([{"success": True, "duration_ms": 10, "runtime": {"false_successes": 2}}], [])
         self.assertEqual(m["falsos_sucessos"], 2)
+
+    def test_evidence_levels_at_runtime_boundary(self):
+        from core.run_context import RunContext
+        from core.step_runtime import verified_success
+        from core.verification import EvidenceLevel
+
+        run = RunContext("Conferir uma pasta", lambda: False, None)
+        folder = self.dir / "dados"
+        folder.mkdir()
+        def dispatch(action, params, result, review=lambda _, out: out):
+            return run.execute_step("FILE", action, params, lambda _: result,
+                                    authorize_patch=lambda _: False, allow_directory=lambda _: False,
+                                    review=review)
+
+        self.assertEqual(dispatch("list_files", {}, {"success": True})["evidence_level"], 1)
+        observed = dispatch("list_files", {}, self.ok(evidence_level=4, independent_check={"ok": True}))
+        self.assertEqual(observed["evidence_level"], 2)
+        self.assertFalse(verified_success([observed], minimum=EvidenceLevel.INDEPENDENT))
+        # Uma confirmação alegada pelo executor não é prova independente.
+        self.assertFalse(verified_success([observed], minimum=EvidenceLevel.OBJECTIVE))
+        self.assertEqual(dispatch("list_files", {}, {"success": False, "status": "partial"})["evidence_level"], 0)
+        result = dispatch("create_folder", {"path": str(folder)}, self.ok())
+        self.assertEqual(result["evidence_level"], 3)
+        bad = dispatch("create_folder", {"path": str(folder / "ausente")}, self.ok(),
+                       review=lambda *_: self.ok())
+        self.assertTrue(bad["false_success"])
+        self.assertEqual(bad["evidence_level"], 0)
+
+    def test_project_checks_effective_content_and_does_not_open_reported_paths(self):
+        from core.artifact_builder import build_project
+        from core.project_versions import apply_edit
+        from core.step_runtime import verified_success
+
+        manifest = {"name": "demo", "files": [{"path": "main.py", "content": "print(1)\n"}]}
+        built = build_project(manifest, root=self.dir)
+        folder = Path(built["artifacts"]["folder"])
+        with patch("core.artifact_builder._default_root", return_value=self.dir):
+            check = independent_check("create_project", {"manifest": manifest}, built)
+            self.assertTrue(check["ok"])
+            (folder / "main.py").write_bytes(b"print(2)\n")
+            out = apply_independent_check("create_project", {"manifest": manifest}, built)
+            self.assertTrue(out["false_success"])
+            self.assertFalse(verified_success([out]))
+
+        edit = {"folder": str(folder), "files": [{"path": "main.py", "content": "print(3)\n"}]}
+        self.assertTrue(apply_edit(edit["folder"], edit["files"])["ok"])
+        built["artifacts"]["files"] = [str(self.dir / "irrelevante.txt")]
+        self.assertTrue(independent_check("edit_project", edit, built)["ok"])
+        (folder / "main.py").write_bytes(b"print(4)\n")
+        self.assertFalse(independent_check("edit_project", edit, built)["ok"])
 
 
 if __name__ == "__main__":

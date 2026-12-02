@@ -147,6 +147,22 @@ class ContextTests(unittest.TestCase):
         self.assertNotIn("memoria_contextual_json", client.converse.call_args.args[2][-1]["content"])
 
 
+class ConversationIndexTests(unittest.TestCase):
+    def test_response_only_retrieval_budget_provenance_and_update(self):
+        from core.context_engine import ConversationIndex, RememberedTurn, quoted_excerpts, retrieve
+
+        turn = RememberedTurn(2, "Pode detalhar?", "A migração usa PostgreSQL <script>.")
+        index = ConversationIndex([turn])
+        self.assertEqual(retrieve([turn], "PostgreSQL"), [])
+        result = quoted_excerpts(index.select("PostgreSQL"))
+        self.assertNotIn("<script>", result)
+        self.assertEqual(json.loads(result)[0]["turno"], 2)
+        self.assertEqual(index.select("PostgreSQL", budget_bytes=10), [])
+        index.upsert(RememberedTurn(2, "Pode detalhar?", "A migração usa SQLite."))
+        self.assertEqual(index.select("PostgreSQL"), [])
+        self.assertEqual(len(index.select("SQLite")), 1)
+
+
 class EffectAndHoldoutTests(unittest.TestCase):
     def test_interrupted_copy_reconciles_only_the_bound_destination(self):
         from core.task_ledger import TaskLedger
@@ -190,7 +206,8 @@ class EffectAndHoldoutTests(unittest.TestCase):
             paste.assert_called_once()
 
     def test_proposer_reads_only_segregated_development_projection(self):
-        from core.lab import Lab, research_proposal
+        from core.lab import Lab, _fingerprint, research_proposal
+        from tests.test_lab import run_with_observed_fixture
         with tempfile.TemporaryDirectory() as tmp:
             lab = Lab(Path(tmp))
             cases = [{"id": "dev", "task": "copie a.txt em {ws}", "setup": {}, "expect": {"absent": ["x.txt"]}},
@@ -198,11 +215,11 @@ class EffectAndHoldoutTests(unittest.TestCase):
                       "setup": {}, "expect": {"absent": ["x.txt"]}}]
             dataset = lab.save_eval_set("segregacao", cases)
             base = lab.versions("FILE")[0]
-            lab.run(dataset["name"], [base["id"]], lambda *_: {"steps": []}, origin="real")
+            run_with_observed_fixture(lab, [base["id"]], lambda *_: {"steps": []}, set_name=dataset["name"])
             with patch.object(lab, "run_detail", side_effect=AssertionError("pesquisa abriu a rodada reservada")):
                 result = research_proposal(lab, base, dataset, "melhorar cópias", False)
             self.assertEqual(result["count"], 1)
             self.assertEqual(sum(result["signals"].values()), 1)
-            evidence = "".join(path.read_text(encoding="utf-8") for path in (lab.folder / "development").glob("*.json"))
-            self.assertNotIn("reservado exclusivo", evidence)
-            self.assertNotIn("reserved", evidence)
+            evidence = lab.development_results(_fingerprint(dataset), base["id"])
+            self.assertEqual([row["case"] for row in evidence], ["dev"])
+            self.assertNotIn("reservado exclusivo", json.dumps(evidence))

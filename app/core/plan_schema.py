@@ -20,6 +20,7 @@ class Subtask(BaseModel):
     agent: StrictStr = ""
     task: StrictStr = ""
     params: dict = Field(default_factory=dict)
+    requires: list[StrictInt] = Field(default_factory=list)
     depends_on: Optional[StrictInt] = None       # posição (1..n) de uma subtarefa anterior
 
 

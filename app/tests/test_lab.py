@@ -47,7 +47,7 @@ def sloppy_planner(version, task):
     return good_planner(version, task)
 
 
-def run_with_observed_fixture(lab, ids, planner):
+def run_with_observed_fixture(lab, ids, planner, *, set_name="arquivos-basico"):
     """Substitui a fronteira oficial de inferência apenas para testar avaliação e publicação offline."""
     def transport_fixture(version, task, *, workspace, context):
         plan = planner(version, task.replace("{ws}", str(workspace)))
@@ -56,7 +56,7 @@ def run_with_observed_fixture(lab, ids, planner):
         return plan
 
     with patch("core.lab.real_planner", transport_fixture):
-        return lab.run("arquivos-basico", ids, transport_fixture, origin="real")
+        return lab.run(set_name, ids, transport_fixture, origin="real")
 
 
 class ExecutedPathIsTheValidatedPath(unittest.TestCase):
@@ -356,8 +356,49 @@ class LabOptimization(unittest.TestCase):
         self.assertFalse(check["ok"])
         self.assertTrue(any("piorou em: copiar" in r for r in check["reasons"]))
 
+    def test_promotion_requires_persisted_rollback_before_activation(self):
+        variant = self.lab.create_variant("FILE", self.base["id"], "Confira o destino antes de copiar.")
+        run_with_observed_fixture(self.lab, [self.base["id"], variant["id"]], self.planner_by_instructions)
+        write = self.lab._write
+
+        def fail_record(name, data):
+            if name.startswith("promotions/"):
+                raise OSError("disco indisponível para o registro")
+            write(name, data)
+
+        with patch.object(self.lab, "_write", side_effect=fail_record), self.assertRaises(OSError):
+            self.lab.promote(variant["id"], self.h)
+        self.assertEqual(self.h.load()["agents"]["FILE"]["instructions"], self.base["instructions"])
+        self.assertTrue(self.lab.promotion_check(variant["id"])["ok"])
+
+    def test_rollback_after_activation_and_failed_versions_write(self):
+        variant = self.lab.create_variant("FILE", self.base["id"], "Confira o destino antes de copiar.")
+        run_with_observed_fixture(self.lab, [self.base["id"], variant["id"]], self.planner_by_instructions)
+        write = self.lab._write
+
+        def fail_mirror(name, data):
+            if name == "versions.json":
+                raise OSError("disco indisponível para o índice")
+            write(name, data)
+
+        with patch.object(self.lab, "_write", side_effect=fail_mirror), self.assertRaises(OSError):
+            self.lab.promote(variant["id"], self.h)
+        self.assertEqual(self.h.load()["agents"]["FILE"]["instructions"], variant["instructions"])
+        restored = Lab(self.dir).rollback("FILE", self.h, expected=variant["id"])
+        self.assertEqual(restored["id"], self.base["id"])
+        self.assertEqual(self.h.load()["agents"]["FILE"]["instructions"], self.base["instructions"])
+
     def test_research_proposes_tests_and_never_publishes(self):
-        self.lab.run("arquivos-basico", [self.base["id"]], sloppy_planner, origin="real")   # falhas conhecidas
+        tagged = self.lab.run("arquivos-basico", [self.base["id"]], sloppy_planner, origin="real")
+        dataset_hash = tagged["dataset_snapshot"]["hash"]
+        self.lab._write("development/legado.json", {
+            "dataset_hash": dataset_hash, "versions": [self.base["id"]],
+            "results": [{"case": "copiar", "version": self.base["id"], "status": "falhou"}],
+        })
+        self.assertEqual(self.lab.development_results(dataset_hash, self.base["id"]), [])
+        run_with_observed_fixture(self.lab, [self.base["id"]], sloppy_planner)
+        self.assertTrue(self.lab.development_results(dataset_hash, self.base["id"]))
+        self.assertEqual(Lab(self.dir).development_results(dataset_hash, self.base["id"]), [])
         seen = {}
 
         def propose(objective, instructions, failures):

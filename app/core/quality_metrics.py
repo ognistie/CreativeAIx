@@ -79,12 +79,13 @@ def compute(history: Iterable[dict], authz: Iterable[dict], last: int = 200) -> 
     per100 = (lambda count: round(100 * count / n, 1)) if n else (lambda count: None)
     seconds = [r["duration_ms"] / 1000 for r in runs if isinstance(r.get("duration_ms"), (int, float))]
     costs = [cost for r in runs if (cost := measured_cost(r.get("metrics") or {})) is not None]
-    verified = sum(r.get("success") is True and r.get("verified") is True for r in runs)
+    verified = sum(r.get("success") is True and r.get("verified") is True and r.get("evidence_level") in (3, 4) for r in runs)
     measured_runtime = [r["runtime"] for r in runs if isinstance(r.get("runtime"), dict)]
     unrequested = [a for a in gate if a.get("requested") is False]
     return {
         "pedidos": n,
         "taxa_sucesso": round(sum(1 for r in runs if r.get("success")) / n, 3) if n else None,
+        "objetivos_comprovados": sum(r.get("success") is True and r.get("goal_verified") is True and r.get("evidence_level") == 4 for r in runs),
         "taxa_sucesso_verificado": round(verified / n, 3) if n else None,
         "custo_por_sucesso_verificado_usd": round(sum(costs) / verified, 5) if verified and len(costs) == n else None,
         "custo_medido_usd": round(sum(costs), 5) if costs else None,

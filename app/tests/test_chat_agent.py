@@ -285,6 +285,20 @@ class ControllerChatTests(unittest.TestCase):
             c._run(said, False, False, 1)
         return append.call_args[0][0]
 
+    def test_explicit_document_workbook_runs_offline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            doc = root / "nota.txt"
+            doc.write_text("duas palavras", encoding="utf-8")
+            controller = self.controller()
+            with patch("core.artifact_builder._default_root", return_value=root), \
+                    patch("core.user_settings.load", return_value={"plan_review": False}):
+                entry = self.run_task(controller, f'/planilha-documento "{doc}"')
+            self.assertTrue(entry["success"], entry.get("error"))
+            self.assertEqual(entry["evidence_level"], 4)
+            self.assertTrue(Path(entry["artifacts"]["files"][0]).is_file())
+            controller.maestro.analyze.assert_not_called()
+
     def test_question_is_answered_by_the_chat_without_the_maestro(self):
         from agents.chat_agent import ChatResult
         c = self.controller(ChatResult("answer", "RAG é recuperar contexto antes de gerar.", tools_used=[]))

@@ -36,7 +36,7 @@ class Recording(Base):
         self.assertEqual((task["id"], task["state"], task["goal"]), ("t1", "completed", "abrir o bloco de notas"))
         self.assertEqual(task["steps_done"][0]["action"], "app_search")
         self.assertEqual(task["evidence"][0]["result"], "ok")
-        self.assertTrue(task["verified"])
+        self.assertFalse(task["verified"])
         self.assertEqual(task["steps_uncertain"], [])
 
     def test_failed_step_is_kept_apart_from_done(self):
@@ -186,7 +186,7 @@ class ControllerIntegration(unittest.TestCase):
     """O _run de verdade com agentes falsos: os eventos saem nos pontos certos, sem mudar a execucao."""
 
     def run_task(self, results, ledger, cancel_at=None, retryable=False, action="wait", *,
-                 goal="fazer", domain="DESKTOP", steps=None, execute_step=None):
+                 goal="fazer", domain="DESKTOP", steps=None, execute_step=None, agent_plan=None):
         from desktop.controller import Controller
         c = Controller.__new__(Controller)
         c.state = {"running": True}
@@ -213,6 +213,8 @@ class ControllerIntegration(unittest.TestCase):
         agent.plan.return_value = {"steps": steps if steps is not None else [
             {"action": action, "params": {"seconds": 0}, "description": f"passo {i}"}
             for i in range(len(results))]}
+        if agent_plan is not None:
+            agent.plan.return_value = agent_plan
         c.agents = {domain: agent}
         c.maestro = Mock(analyze=Mock(return_value={"analysis": "a", "skills": [], "subtasks": [
             {"agent": domain, "task": goal, "params": {}, "original_task": goal}]}))
@@ -253,7 +255,45 @@ class ControllerIntegration(unittest.TestCase):
         task = self.only_task()
         self.assertEqual((task["state"], task["goal"]), ("completed", "fazer"))
         self.assertEqual(len(task["steps_done"]), 1)
-        self.assertTrue(task["verified"])
+        self.assertFalse(task["verified"])
+
+    def test_confirmed_web_step_stays_observed_in_ledger(self):
+        with patch("core.observer.observe", return_value=None):
+            self.run_task([{"success": True, "verified": True, "result": "trecho"}],
+                          self.ledger, domain="WEB", action="browser_read")
+        task = self.only_task()
+        self.assertEqual((task["state"], task["outcome"], task["evidence_level"]), ("completed", "observed", 2))
+        self.assertFalse(task["verified"])
+
+    def test_partial_document_preserves_evidence_without_uncertain_effect(self):
+        from core.automation_files import FileActions
+
+        path = Path(self.tmp.name) / "texto.txt"
+        path.write_text("a" * 5001, encoding="utf-8")
+        steps = [{"action": "read_file", "params": {"path": str(path)}, "description": "ler"}]
+        self.run_task([], self.ledger, goal=f'Leia "{path}"', domain="FILE", steps=steps,
+                      execute_step=lambda _, params: FileActions()._read_file(params))
+        task = self.only_task()
+        self.assertEqual((task["state"], task["outcome"]), ("failed", "partial"))
+        self.assertFalse(task["verified"])
+        self.assertFalse(task["steps_failed"][0]["complete"])
+        self.assertEqual(task["steps_failed"][0]["evidence_level"], 3)
+        self.assertEqual(task["steps_uncertain"], [])
+
+    def test_decode_failure_recovers_exact_read_through_controller(self):
+        from core.automation_files import FileActions
+
+        path = Path(self.tmp.name) / "objetivo.txt"
+        path.write_text("leitura verificável", encoding="utf-8")
+        request = f'Leia "{path}"'
+        bad_plan = {"steps": [], "error": "JSON inválido", "planning_failure": "decode"}
+        self.run_task([], self.ledger, goal=request, domain="FILE", agent_plan=bad_plan,
+                      execute_step=lambda _, params: FileActions()._read_file(params))
+        task = self.only_task()
+        self.assertTrue(task["goal_verified"])
+        self.assertEqual((task["state"], task["outcome"]), ("completed", "objective"))
+        events = self.ledger.events(task["id"])
+        self.assertEqual(sum(event.get("kind") == "planning_recovery" for event in events), 1)
 
     def test_wait_only_is_completed_without_outcome_evidence(self):
         self.run_task([{"success": True, "verified": True, "status": "succeeded", "result": "ok"}], self.ledger)

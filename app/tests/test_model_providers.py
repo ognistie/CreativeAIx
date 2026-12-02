@@ -266,6 +266,27 @@ class ClientRouting(unittest.TestCase):
         with budget_scope(budget), self.assertRaises(RequestLimit):
             self.client(self.reply()).message_with_meta("deepseek:deepseek-chat", "S", "pedido")
 
+    def test_ollama_reserves_before_dispatch_and_settles_persistently(self):
+        from core.budget_journal import BudgetJournal, Quota
+        from core.model_provider import OllamaProvider
+        import threading
+
+        server = Server(json.dumps({"message": {"content": "feito"}, "done": True,
+                                    "prompt_eval_count": 17, "eval_count": 5}) + "\n")
+        client = self.client(server)
+        client._local_provider = OllamaProvider(httpx.MockTransport(server))
+        cfg = Mock(get=lambda key, default=None: 2048 if key == "execution.ollama_context_tokens" else default)
+        with tempfile.TemporaryDirectory() as root:
+            cap = Quota(10, 2, 4000, 10000)
+            db = Path(root) / "budget.sqlite3"
+            budget = Budget(0.01, 5, 2, 4000, threading.Event())
+            budget.journal = BudgetJournal(db, "test", cap, cap)
+            with patch("core.config.get_config", return_value=cfg), budget_scope(budget):
+                result = client.message_with_meta("ollama:test", "S", "pedido", max_tokens=128)
+            self.assertEqual(result["text"], "feito")
+            self.assertEqual(server.payload["options"], {"num_predict": 128, "num_ctx": 2048})
+            self.assertEqual(BudgetJournal(db, "test", cap, cap).usage(), (0, 1, 22, 0, 0))
+
     def test_conversation_with_tools(self):
         server = Server(sse({"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "t1", "function": {
             "name": "listar_pasta", "arguments": '{"caminho": "."}'}}]}, "finish_reason": "tool_calls"}]}))
