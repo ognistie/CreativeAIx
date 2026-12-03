@@ -43,7 +43,26 @@ class FileActions:
         from core.artifact_builder import build_project
         return build_project(p.get('manifest'))
 
+    def _create_document(self, p):
+        from core.document_artifact import build_document
+        return build_document(p.get('manifest'), session=getattr(self, 'effect_session', ''),
+                              run=getattr(self, 'effect_scope', ''),
+                              should_stop=getattr(self, 'should_stop', lambda: False),
+                              fmt=p.get('format') or 'pdf')
+
+    def _create_source_report(self, p):
+        from core.source_report import build_source_report
+        return build_source_report(p.get('source', ''), session=getattr(self, 'effect_session', ''),
+                                   run=getattr(self, 'effect_scope', ''),
+                                   should_stop=getattr(self, 'should_stop', lambda: False),
+                                   fmt=p.get('format') or 'pdf')
+
     def _create_workbook(self, p):
+        from core.document_artifact import build_managed_workbook
+        if getattr(self, 'effect_session', '') and getattr(self, 'effect_scope', ''):
+            return build_managed_workbook(p.get('manifest'), session=getattr(self, 'effect_session', ''),
+                                          run=getattr(self, 'effect_scope', ''),
+                                          should_stop=getattr(self, 'should_stop', lambda: False))
         from core.artifact_builder import build_workbook
         return build_workbook(p.get('manifest'))
 

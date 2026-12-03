@@ -40,6 +40,18 @@ RECALL = "buscar_na_conversa"
 WEB_SEARCH = {"type": "web_search_20260209", "name": "web_search", "max_uses": 5}
 # Leituras locais. Numa mesma mensagem, ler o computador e buscar na web nao se misturam: a consulta da busca sai
 # para a internet e poderia levar o conteudo de um arquivo (exfiltracao induzida por texto lido).
+# O modelo às vezes diz "não tenho acesso aos seus arquivos" mesmo com as ferramentas de leitura oferecidas.
+# A afirmação é confrontada com o inventário REAL desta volta (não com a autodescrição do modelo).
+_FALSE_INCAPACITY = re.compile(
+    r"n[ãa]o\s+(?:tenho|consigo|posso)\s+(?:ter\s+)?acess\w*\s+(?:direto\s+)?(?:a|ao|aos|à|às)?\s*"
+    r"(?:seu|seus|sua|suas|o|os|a|as)?\s*(?:computador|arquivos?|pastas?|sistema\s+de\s+arquivos|disco|m[áa]quina|"
+    r"c[óo]digo(?:-fonte)?|reposit[óo]rio)"
+    r"|(?:sem|n[ãa]o\s+tenho)\s+acesso\s+(?:a|ao|aos|à|às)\s+(?:seu\s+|sua\s+)?(?:computador|arquivos|pastas|"
+    r"sistema\s+de\s+arquivos|m[áa]quina)"
+    r"|n[ãa]o\s+(?:posso|consigo|tenho\s+como)\s+(?:ler|abrir|acessar)\s+(?:os\s+|as\s+|seus\s+|suas\s+)?"
+    r"(?:arquivos|pastas|documentos|o\s+seu\s+computador|o\s+c[óo]digo)"
+    r"|(?:I\s+(?:don't|do\s+not|cannot|can't)\s+(?:have\s+)?access\s+(?:to\s+)?(?:your\s+)?(?:files|computer|file\s*system))",
+    re.I)
 LOCAL_READS = frozenset({"listar_pasta", "ler_arquivo", "buscar_arquivos", "buscar_no_cerebro",
                          "ler_nota_do_cerebro", "tarefas_recentes", RECALL})
 
@@ -437,6 +449,7 @@ class ChatAgent:
                 on_text(piece)
 
         rounds = 0
+        grounded_retry = False                     # já corrigiu uma falsa incapacidade nesta mensagem
         resumed = False                            # volta que continua a anterior (pause_turn): mesmo paragrafo
         while rounds < self.max_rounds:
             rounds += 1
@@ -498,6 +511,23 @@ class ChatAgent:
                 return ChatResult("answer", "".join(shown).strip(), tools_used=tools_used, stop_reason="refusal")
             if not uses:
                 text = "".join(shown).strip()
+                offered = {t.get("name") for t in tools} & LOCAL_READS
+                if (not grounded_retry and offered and resp.stop_reason != "max_tokens" and not searched
+                        and not any(name in LOCAL_READS for name in tools_used)
+                        and _FALSE_INCAPACITY.search("".join(shown[before:]))):
+                    # Falsa incapacidade: descarta o texto desta volta e mostra ao modelo as ferramentas que ele TEM
+                    grounded_retry = True
+                    del shown[checkpoint:]
+                    if on_reset is not None:
+                        on_reset("".join(shown))
+                    messages.append({"role": "assistant", "content": resp.content})
+                    messages.append({"role": "user", "content": (
+                        "<correcao_do_app>Dado do runtime, não da pessoa: nesta conversa você TEM as ferramentas "
+                        + ", ".join(sorted(offered)) + " para ler pastas e arquivos que a pessoa citou ou que o app "
+                        "criou. Use-as agora para atender o pedido. Se a leitura falhar, informe o erro concreto da "
+                        "ferramenta. Não diga que não tem acesso nem entregue tutorial ou modelo no lugar do "
+                        "resultado.</correcao_do_app>")})
+                    continue
                 if resp.stop_reason == "max_tokens":
                     text += "\n\n_(a resposta ficou longa demais e foi cortada; peça para eu continuar)_"
                 return ChatResult("answer", text, tools_used=tools_used, stop_reason=resp.stop_reason or "")

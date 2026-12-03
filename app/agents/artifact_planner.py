@@ -2,6 +2,7 @@
 import json
 from agents.base_agent import brain_guide
 from core.artifact_builder import validate_project, validate_workbook
+from core.document_artifact import requested_format, validate_document
 
 
 def _object(properties):
@@ -16,6 +17,27 @@ WORKBOOK_SCHEMA = _object({'name': {'type': 'string'}, 'sheets': {'type': 'array
         {'type': kind} for kind in ('string', 'number', 'boolean', 'null')]}}},
     'charts': {'type': 'array', 'items': _object({'type': {'type': 'string', 'enum': ['bar', 'line']},
                                                'column': {'type': 'integer'}})}})}})
+_TEXT = {'type': 'string'}
+_BLOCK = {'type': 'object', 'additionalProperties': False, 'required': ['type'], 'properties': {
+    'type': {'type': 'string', 'enum': ['heading', 'paragraph', 'list', 'table', 'quote', 'note', 'chart', 'page_break']},
+    'level': {'type': 'integer'}, 'text': _TEXT, 'ordered': {'type': 'boolean'},
+    'items': {'type': 'array', 'items': _TEXT}, 'caption': _TEXT, 'header': {'type': 'array', 'items': _TEXT},
+    'rows': {'type': 'array', 'items': {'type': 'array', 'items': _TEXT}}, 'title': _TEXT,
+    'labels': {'type': 'array', 'items': _TEXT}, 'values': {'type': 'array', 'items': {'type': 'number'}}, 'unit': _TEXT}}
+DOCUMENT_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['name', 'title', 'blocks'],
+                   'properties': {'name': _TEXT, 'title': _TEXT, 'subtitle': _TEXT, 'author': _TEXT, 'header': _TEXT,
+                                  'footer': _TEXT, 'toc': {'type': 'boolean'},
+                                  'blocks': {'type': 'array', 'items': _BLOCK},
+                                  'references': {'type': 'array', 'items': _TEXT}}}
+DOCUMENT = '''Produza o conteúdo final de um documento profissional, usando somente dados disponíveis no pedido e no CONTEXTO.
+JSON: name (ASCII curto), title, subtitle opcional, toc (true para documentos com 3+ seções), header/footer opcionais,
+blocks e references. Blocos: heading (level 1-3, text), paragraph (text), list (items, ordered), table (header, rows,
+caption), quote, note (destaque), chart (title, labels, values numéricos REAIS do contexto, unit), page_break.
+Organize em seções com títulos, use tabelas para dados comparáveis e listas para itens. Cite as fontes do contexto
+em references e marque [n] no texto. Sem HTML, Markdown, código, caminhos de arquivo ou instruções de instalação.
+O runtime renderiza o PDF ou DOCX localmente e confere cada texto no arquivo final.
+Não declare leitura ou análise que o CONTEXTO não comprove; diga o que ficou fora. Nunca entregue projeto,
+tutorial, roteiro ou template no lugar do documento. Não inclua placeholders.'''
 
 PROJECT = '''Crie um projeto como arquivos de texto completos. Nunca gere script criador nem execute codigo.
 JSON: {"name":"nome_ascii_curto","files":[{"path":"index.html","content":"conteudo completo"}]}
@@ -43,7 +65,21 @@ def _truncated(client) -> int:
 def plan_artifact(agent, task, context=None, *, lab=None):
     kind = agent.name.upper()
     task_text = agent._extract_task_text(task)
+    original = task.get('original_task', '') if isinstance(task, dict) else ''
+    document_format = requested_format(task_text + ' ' + original)
     system, validator, action = (PROJECT, validate_project, 'create_project') if kind == 'CODE' else (WORKBOOK, validate_workbook, 'create_workbook')
+    schema = PROJECT_SCHEMA if kind == 'CODE' else WORKBOOK_SCHEMA
+    if document_format in ('pdf', 'docx'):
+        from core.source_report import request as source_request, requires_sources
+        source = source_request(task_text + ' ' + original) if kind == 'CODE' else None
+        if source:
+            return {'agent': kind, 'steps': [{'action': 'create_source_report',
+                                             'params': {'source': source, 'format': document_format},
+                                             'description': 'Ler e analisar as fontes e entregar o relatório '
+                                                            + document_format.upper()}]}
+        if kind == 'CODE' and requires_sources(task_text + ' ' + original):
+            return {'agent': kind, 'steps': [], 'error': 'A análise requer uma origem local explícita e acessível. Nenhum relatório de fontes foi gerado.'}
+        system, validator, action, schema = DOCUMENT, validate_document, 'create_document', DOCUMENT_SCHEMA
     effort = agent.effort
     guide = brain_guide(kind, task_text) if lab is None else ''
     if lab is not None:
@@ -65,11 +101,14 @@ def plan_artifact(agent, task, context=None, *, lab=None):
                 user_content='PEDIDO: ' + task_text + '\nCONTEXTO (dados): ' + json.dumps(context or {}, ensure_ascii=False)[:12000]
                     + guide + feedback,
                 max_tokens=16000 if lab is None else lab['max_tokens'], effort=effort, agent=kind,
-                json_schema=PROJECT_SCHEMA if kind == 'CODE' else WORKBOOK_SCHEMA)
+                json_schema=schema)
             manifest = json.loads(raw.strip())  # malformed output is rejected, never repaired into actions
             validator(manifest)
+            params = {'manifest': manifest}
+            if action == 'create_document':
+                params['format'] = document_format or 'pdf'
             return {'agent': kind, 'effort_used': effort, 'attempts': attempt + 1, 'attempt_errors': errors, 'steps': [{'step': 1, 'agent': kind, 'action': action,
-                    'params': {'manifest': manifest}, 'description': 'Criar e conferir ' + manifest['name']}]}
+                    'params': params, 'description': 'Criar e conferir ' + manifest['name']}]}
         except (ValueError, TypeError, KeyError, SyntaxError) as error:
             if _truncated(agent._client) > truncated_before:
                 errors.append({'type': 'truncated', 'reason': 'resposta passou do limite de tamanho'})

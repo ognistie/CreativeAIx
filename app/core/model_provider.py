@@ -28,6 +28,7 @@ ANTHROPIC_CAPABILITIES = ModelCapabilities(count_tokens=True, server_tools=True)
 class ModelUsage:
     input_tokens: int
     output_tokens: int
+    known: bool = True
 
 
 @dataclass(frozen=True)
@@ -323,8 +324,10 @@ class OpenAICompatProvider:
         reason = ("max_tokens" if finish == "length" else "tool_use"
                   if any(b.type == "tool_use" for b in blocks) else "end_turn")
         usage = usage or {}
-        return ModelResponse(model, blocks, ModelUsage(int(usage.get("prompt_tokens") or 0),
-                                                       int(usage.get("completion_tokens") or 0)), reason)
+        counts = (usage.get("prompt_tokens"), usage.get("completion_tokens"))
+        known = all(type(value) is int and value >= 0 for value in counts)
+        totals = ModelUsage(*counts) if known else ModelUsage(0, 0, known=False)
+        return ModelResponse(model, blocks, totals, reason)
 
     def list_models(self, *, base_url, api_key, timeout=15) -> list[str]:
         """GET /models (gratuito na maioria dos provedores): confirma a chave e lista os modelos."""

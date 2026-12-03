@@ -114,11 +114,17 @@ export interface Methods {
   youProfile: [args: [], result: unknown];
   youSave: [args: [section: string, text: string], result: unknown];
   /** So no host Qt (desktop/web_host.py). */
+  checkArtifact: [args: [artifact_id: string], result: boolean];
+  /** So no host Qt (desktop/web_host.py). */
+  openArtifact: [args: [artifact_id: string], result: boolean];
+  /** So no host Qt (desktop/web_host.py). */
   openExternal: [args: [url: string], result: boolean];
   /** So no host Qt (desktop/web_host.py). */
   pickFiles: [args: [], result: unknown];
   /** So no host Qt (desktop/web_host.py). */
   pickFolder: [args: [], result: unknown];
+  /** So no host Qt (desktop/web_host.py). */
+  saveArtifact: [args: [artifact_id: string], result: boolean];
   /** So no host Qt (desktop/web_host.py). */
   saveLabFile: [args: [name: string, content: string], result: unknown];
   /** So no host Qt (desktop/web_host.py). */

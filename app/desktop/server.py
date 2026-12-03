@@ -68,9 +68,11 @@ RPC_METHODS = frozenset({
 })
 
 # Metodos que so o host Qt (desktop/web_host.py) implementa, alem do contrato do Bridge: nome -> (args, retorno)
-HOST_METHODS = frozenset({"saveLabFile", "pickFiles", "pickFolder", "openExternal", "windowMinimize", "windowToggleMaximize",
+HOST_METHODS = frozenset({"checkArtifact", "openArtifact", "saveArtifact", "saveLabFile", "pickFiles", "pickFolder", "openExternal", "windowMinimize", "windowToggleMaximize",
                           "windowClose", "windowStartMove", "windowStartResize", "windowState"})
 HOST_SIGNATURES = {"saveLabFile": ([("name", "str"), ("content", "str")], "str"), "pickFiles": ([], "str"), "pickFolder": ([], "str"), "openExternal": ([("url", "str")], "bool"),
+                   "openArtifact": ([("artifact_id", "str")], "bool"), "saveArtifact": ([("artifact_id", "str")], "bool"),
+                   "checkArtifact": ([("artifact_id", "str")], "bool"),
                    # Janela sem moldura: a barra de titulo e da propria interface
                    "windowMinimize": ([], "None"), "windowToggleMaximize": ([], "str"), "windowClose": ([], "None"),
                    "windowStartMove": ([], "None"), "windowStartResize": ([("edge", "str")], "None"),

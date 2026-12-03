@@ -600,7 +600,8 @@ class AIClient:
         cost = _external_cost(model, input_tokens, output_tokens)
         from core.provider_registry import price, provider_of
         target = provider_of(model)
-        cost_known = target.kind == "anthropic" or target.local or price(model) is not None
+        usage_known = getattr(usage, "known", True) is True
+        cost_known = target.local or (usage_known and (target.kind == "anthropic" or price(model) is not None))
         if cost is None:
             cost = estimate_cost(model, input_tokens, output_tokens, cache_read, cache_write)
         # Busca na web (ferramenta do servidor, usada pela conversa): cobrada por busca, fora dos tokens
@@ -618,6 +619,7 @@ class AIClient:
             m["total_cache_read_tokens"] += cache_read
             m["total_cache_write_tokens"] += cache_write
             m["total_cost_usd"] += cost
+            m["unknown_usage_calls"] = m.get("unknown_usage_calls", 0) + int(not usage_known)
             m["unknown_cost_calls"] = m.get("unknown_cost_calls", 0) + int(not cost_known)
             m["total_llm_ms"] = m.get("total_llm_ms", 0) + duration_ms
 
@@ -656,6 +658,7 @@ class AIClient:
             "cost_usd": round(cost, 6),
             "cost_known": cost_known,
             "cost_status": "known" if cost_known else "unknown",
+            "usage_known": usage_known,
             "duration_ms": duration_ms,
             "stop_reason": resp.stop_reason,
         }

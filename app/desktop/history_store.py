@@ -68,13 +68,18 @@ def new_execution(task: str, dry_run: bool = False) -> Dict[str, Any]:
     }
 
 
-def append(entry: Dict[str, Any]) -> None:
-    """Apende registro completo ao arquivo. Thread-safe."""
+def append(entry: Dict[str, Any], *, durable: bool = False) -> None:
+    """Registra conclusão ou, em arquivo separado, um marcador durável de retomada."""
     _ensure_file()
     line = json.dumps(entry, ensure_ascii=False)
     with _lock:
-        with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+        target = HISTORY_FILE.with_suffix(".read-checkpoints.jsonl") if durable else HISTORY_FILE
+        with open(target, "a", encoding="utf-8") as f:
             f.write(line + "\n")
+            if durable:
+                import os
+                f.flush()
+                os.fsync(f.fileno())
 
 
 def list_all(limit: Optional[int] = 100) -> List[Dict[str, Any]]:
@@ -82,18 +87,33 @@ def list_all(limit: Optional[int] = 100) -> List[Dict[str, Any]]:
     _ensure_file()
     out: List[Dict[str, Any]] = []
     with _lock:
-        with open(HISTORY_FILE, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    out.append(json.loads(line))
-                except json.JSONDecodeError:
-                    # linha corrompida — ignora silenciosamente (nao bloqueia)
-                    continue
+        for source in (HISTORY_FILE.with_suffix(".read-checkpoints.jsonl"), HISTORY_FILE):
+            if not source.exists():
+                continue
+            with source.open(encoding="utf-8") as stream:
+                out.extend(_history_rows(stream))
     out.reverse()
-    return out[:limit] if limit else out
+    seen = set()
+    latest = []
+    for entry in out:
+        key = entry.get("id")
+        if isinstance(key, str):
+            if key in seen:
+                continue
+            seen.add(key)
+        latest.append(entry)
+    latest.sort(key=lambda entry: str(entry.get("started_at") or ""), reverse=True)
+    return latest[:limit] if limit else latest
+
+
+def _history_rows(stream):
+    for line in stream:
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            yield value
 
 
 def stats(items: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:

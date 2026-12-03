@@ -9,6 +9,7 @@ export interface Turn {
   resolved: string;
   status: TaskStatus;
   summary: string;
+  artifacts?: Artifacts;
 }
 
 export interface Step {
@@ -31,6 +32,7 @@ export interface Artifacts {
   folder: string;
   files: string[];
   url: string;
+  documents?: Array<{ artifact_id: string; name: string; mime: string; size: number }>;
 }
 
 export interface Review {
@@ -140,7 +142,8 @@ function archive(s: TaskState): Turn[] {
   if (s.status === "idle" || !s.task) return s.turns;
   const lastReply = s.replies.at(-1) ?? "";
   const summary = (s.assistantText || s.reportSummary || s.streamText || s.errorMsg || s.question || lastReply).slice(0, TURN_SUMMARY_MAX);
-  return [...s.turns, { said: s.task, resolved: s.resolvedText, status: s.status, summary }];
+  return [...s.turns, { said: s.task, resolved: s.resolvedText, status: s.status, summary,
+    ...(s.artifacts.documents?.length ? { artifacts: s.artifacts } : {}) }];
 }
 
 function cleared(s: TaskState, turns: Turn[]): TaskState {
@@ -176,6 +179,9 @@ export function taskReducer(s: TaskState, a: TaskAction): TaskState {
         resolved: str(t.resolved),
         status: t.kind === "chat" ? "done" : t.success === false ? "failed" : "done",
         summary: str(t.reply || t.summary).slice(0, TURN_SUMMARY_MAX),
+        ...(t.artifacts && typeof t.artifacts === "object" ? {
+          artifacts: mergeArtifacts(initialTaskState.artifacts, t.artifacts as P),
+        } : {}),
       }));
       return cleared(s, turns);
     }
@@ -339,7 +345,9 @@ function onEvent(s: TaskState, name: string, p: P, now: number): TaskState {
 
 function mergeArtifacts(cur: Artifacts, p: P): Artifacts {
   const files = Array.isArray(p.files) && p.files.length ? (p.files as unknown[]).map(str) : cur.files;
-  return { folder: str(p.folder) || cur.folder, files, url: str(p.url) || cur.url };
+  const documents = Array.isArray(p.documents) ? p.documents as Artifacts["documents"] : cur.documents;
+  return { folder: str(p.folder) || cur.folder, files, url: str(p.url) || cur.url,
+    ...(documents ? { documents } : {}) };
 }
 
 /** Eventos que a tela de tarefa consome. */

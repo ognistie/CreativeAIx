@@ -287,6 +287,13 @@ class ClientRouting(unittest.TestCase):
             self.assertEqual(server.payload["options"], {"num_predict": 128, "num_ctx": 2048})
             self.assertEqual(BudgetJournal(db, "test", cap, cap).usage(), (0, 1, 22, 0, 0))
 
+    def test_priced_endpoint_without_reported_usage_keeps_cost_unknown(self):
+        server = Server(sse({"choices": [{"delta": {"content": "feito"}, "finish_reason": "stop"}]}))
+        with patch("core.provider_registry.price", return_value=(1.0, 2.0)):
+            meta = self.client(server).message_with_meta("deepseek:deepseek-chat", "S", "pedido")
+        self.assertFalse(meta["usage_known"])
+        self.assertFalse(meta["cost_known"])
+
     def test_conversation_with_tools(self):
         server = Server(sse({"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "t1", "function": {
             "name": "listar_pasta", "arguments": '{"caminho": "."}'}}]}, "finish_reason": "tool_calls"}]}))

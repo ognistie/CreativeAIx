@@ -22,6 +22,21 @@ def call(method, params=None, mid=1):
 
 
 class McpProtocolTests(unittest.TestCase):
+    def test_mcp_reserves_shared_actions_before_dispatch_and_after_restart(self):
+        from core.budget_journal import BudgetJournal, Quota
+        from core.lab_budget import Budget, RequestLimit, budget_scope
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "quota.sqlite3"
+            quota = Quota(1, 2, 1000, 0)
+            budget = Budget(0, 10, 2, 1000, lambda: False)
+            budget.journal = BudgetJournal(path, "run", quota, quota)
+            with budget_scope(budget), patch.object(mcp_server, "_call_tool", return_value="ok") as dispatch:
+                self.assertEqual(mcp_server.call_tool("task_status", {}), "ok")
+                budget.journal = BudgetJournal(path, "run", quota, quota)
+                with self.assertRaises(RequestLimit):
+                    mcp_server.call_tool("task_status", {})
+                self.assertEqual(dispatch.call_count, 1)
+
     def test_handshake_list_and_notifications(self):
         r = call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}})
         self.assertEqual(r["result"]["protocolVersion"], "2025-06-18")

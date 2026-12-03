@@ -5,6 +5,16 @@ const ev = (name: string, payload: unknown, now = 1000): TaskAction => ({ type: 
 const run = (actions: TaskAction[], from: TaskState = initialTaskState) => actions.reduce(taskReducer, from);
 
 describe("taskReducer", () => {
+  it("restores artifact references with the saved conversation", () => {
+    const document = { artifact_id: "a".repeat(32), name: "relatorio.pdf", mime: "application/pdf", size: 2048 };
+    const restored = run([{ type: "showConversation", turns: [{
+      said: "Gere um PDF", success: false, reply: "Inventário parcial disponível.",
+      artifacts: { folder: "", files: ["relatorio.pdf"], url: "", documents: [document] },
+    }] }]);
+    expect(restored.turns[0]?.artifacts?.documents).toEqual([document]);
+    expect(restored.turns[0]?.status).toBe("failed");
+    expect(run([{ type: "newConversation" }], restored).turns).toEqual([]);
+  });
   it("reconciles a disconnected run without applying another run's terminal state", () => {
     const active = run([
       { type: "start", text: "copiar relatório", dryRun: false, now: 100 },

@@ -92,7 +92,8 @@ class ContextManager:
     def __init__(self):
         self._store = {}
 
-    def extract(self, subtask_index, agent_name, step_results, engine_workspace, workspace_snapshot):
+    def extract(self, subtask_index, agent_name, step_results, engine_workspace, workspace_snapshot,
+                *, verified_text=()):
         idx = subtask_index + 1
         result = {
             "agent": agent_name, "files": [], "folder": None,
@@ -100,7 +101,8 @@ class ContextManager:
             "text": "", "summary": "", "output": list(step_results),
         }
 
-        all_text = " ".join(str(r) for r in step_results)
+        diagnostic_results = [r for r in step_results if r not in verified_text]
+        all_text = " ".join(str(r) for r in diagnostic_results)
         delta = {k: v for k, v in engine_workspace.items() if k not in workspace_snapshot}
         ws_text = " ".join(str(v.get("result", "")) if isinstance(v, dict) else str(v) for v in delta.values())
         combined = f"{all_text} {ws_text}"
@@ -109,6 +111,8 @@ class ContextManager:
         for value in delta.values():
             artifacts = value.get('artifacts', {}) if isinstance(value, dict) else {}
             if isinstance(artifacts, dict):
+                if isinstance(artifacts.get('documents'), list):
+                    result.setdefault('documents', []).extend(artifacts['documents'])
                 if isinstance(artifacts.get('url'), str):
                     result['url'] = artifacts['url']
                 folder = artifacts.get('folder')
@@ -143,7 +147,7 @@ class ContextManager:
         if urls: result["url"] = urls[-1]
 
         # Texto
-        full_text = _extract_text_content(step_results)
+        full_text = "\n".join(verified_text) if verified_text else _extract_text_content(step_results)
         result["text"] = full_text
         result["summary"] = _make_summary(full_text, 400)
 

@@ -336,6 +336,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         return None
                     return proposed["strategy"]
                 run.graph_replanner = replan_graph
+                from core.objective_replanner import propose_subtask
+                run.pending_replanner = lambda node, pending: propose_subtask(
+                    self._ai_client, config.get_model("maestro"), run.contract.original, node, pending)
             bind_cancel(run.interrupted)
             from core.panorama import ActivityTrace, activity_scope, activity
             trace = ActivityTrace(self._tls.run_id, lambda e: self._emit("cognitive_activity", e))
@@ -439,11 +442,14 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             from core.followup import from_hint, resolve
             # So a origem real conta: um texto digitado igual a uma dica de voz recente pulava a revisao do plano
             from_voice = voice_source
-            from core import document_workbook
+            from core import document_workbook, resumable_reads
+            from core.document_artifact import requested_format
+            artifact_format = requested_format(said) if not from_voice else ""
             document_request = document_workbook.request(said) if not from_voice else None
+            read_request = resumable_reads.parse(said) if not from_voice else None
             if said.lstrip().startswith("/planilha-documento") and not document_request:
                 raise ValueError('Digite /planilha-documento "caminho absoluto do arquivo.txt".')
-            if document_request:
+            if document_request or read_request or artifact_format:
                 res = {"kind": "new", "target": "", "task": said}
             else:
                 res = from_hint(said, self.session, self._voice_hints.pop(said.strip(), None)) \
@@ -469,7 +475,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             # Pergunta que o resolvedor respondeu so com o resumo da conversa: com a conversa ligada, quem
             # responde e ela (historico inteiro + leitura de arquivos). Papo e confirmacao seguem sem modelo.
             chat_on = self._chat_enabled(dry_run, from_voice)
-            if not document_request and self._answer_without_running(res, said, task, target, entry, turn, ledger, task_id, dry_run,
+            if not (document_request or read_request or artifact_format) and self._answer_without_running(res, said, task, target, entry, turn, ledger, task_id, dry_run,
                                             from_voice, chat_on):
                 entry.setdefault("route", "resposta")          # panorama do harness (core/panorama.py)
                 return
@@ -498,13 +504,20 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             # mesmo plano -> executa o plano sem chamar o Maestro (core/learned_plans.py). Validado como um do modelo.
             from core.learned_plans import get_learned
             learnable = kind == "new" and res.get("via") != "pending" and not dry_run
-            plan = (document_workbook.plan() if document_request else None) or vault_plan(route_task) or existing_plan(route_task, self.session) \
-                or ext_plan \
+            from core.source_report import request as source_request
+            source_report_request = artifact_format in ("pdf", "docx") and source_request(said) is not None
+            artifact_plan = ({"analysis": "Produzir o artefato solicitado no formato " + artifact_format.upper(),
+                              "subtasks": [{"agent": "DATA" if artifact_format == "xlsx" else "CODE",
+                                            "task": said, "params": {}, "original_task": said}]}
+                             if artifact_format and (not run.contract.sources or source_report_request) else None)
+            plan = (resumable_reads.plan(read_request[1]) if read_request else None) \
+                or (document_workbook.plan() if document_request else None) or ext_plan or artifact_plan \
+                or vault_plan(route_task) or existing_plan(route_task, self.session) \
                 or continue_plan(route_task, kind, target, self.session) \
                 or (get_learned().plan_for(route_task) if learnable else None)
             # Sem atalho nem plano aprendido: a conversa responde (pergunta, analise, leitura de pastas) ou devolve
             # um pedido de acao para o Maestro. "continue" age no que esta aberto e segue direto para os agentes.
-            if not plan and chat_on and kind in ("new", "question"):
+            if not plan and chat_on and not artifact_format and kind in ("new", "question"):
                 # "abre o bloco de notas", "abre a pasta X", "pesquisa X no Google": sem modelo nenhum
                 from agents.maestro import profile_plan, shortcut_open_plan
                 plan = shortcut_open_plan(route_task, target or "")
@@ -512,7 +525,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 if not plan and kind == "new" and not target:
                     plan = profile_plan(route_task)
             handed_by_chat = False
-            if not plan and chat_on and kind in ("new", "question"):
+            if not plan and chat_on and not artifact_format and kind in ("new", "question"):
                 lap("resolve")
                 # So pedido novo pode virar acao; pergunta/comentario a conversa apenas responde
                 chat = self._run_chat(said, task, entry, spoken=from_voice, allow_actions=kind == "new")
@@ -659,6 +672,23 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             }})
 
             self._ledger_call(ledger.plan, task_id, [f"[{s['agent']}] {s['task']}" for s in subtasks])
+            if read_request:
+                if skipped_steps or dry_run:
+                    entry["error"] = "Leitura retomável requer a aprovação do lote completo."
+                    self._emit("error", {"msg": entry["error"]})
+                    return
+                def read_checkpoint_ready(token):
+                    self._emit("phase", {"msg": f"Para retomar: /retomar-leitura {token} seguido do pedido original.",
+                                         "run_id": self._tls.run_id})
+                    entry["read_resume_token"] = token
+                    history_store.append({**entry, "status": "checkpoint_ready"}, durable=True)
+                answer = resumable_reads.execute(run, ledger, read_request, session=self.session.id,
+                                                 notify=read_checkpoint_ready,
+                                                 per_agent=self._config.get("execution.per_agent_quota", {}))
+                entry["success"] = True
+                turn["summary"] = "Leituras integrais conferidas."
+                self._emit("answer", {"msg": answer, "run_id": self._tls.run_id})
+                return
             if document_request:
                 if skipped_steps or dry_run:
                     entry["error"] = "Planilha não criada: a execução requer as duas etapas aprovadas."
@@ -666,6 +696,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     return
                 source, resume = document_request
                 def checkpoint_ready(token):
+                    entry["document_resume_token"] = token
+                    history_store.append({**entry, "status": "checkpoint_ready"}, durable=True)
                     self._emit("phase", {"msg": f"Checkpoint do documento: {token}", "run_id": self._tls.run_id})
                 report = document_workbook.execute(run, ledger, source, session=self.session.id,
                                                    resume=resume, notify=checkpoint_ready)
@@ -678,33 +710,30 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             ctx_mgr = self._ContextManager()
             cont_target = self.session.target(target)
             cont_used = False
-            from core.task_schedule import Availability
-            schedule = run.make_schedule(subtasks, skipped)
+            from core.composed_runtime import GraphStopped, Stage, StageOutcome, execute_graph
             runtime = run.runtime
             objective_replan = self._config.get("execution.objective_replan", True) is True
             self.engine._target_hwnd = None
-            entry["runtime"] = {}
+            entry["runtime"] = {"coordinator": "execute_graph"}
+            halted = False
 
-            for node, subtask in zip(schedule.nodes, subtasks):
-                si = node.id - 1
-                if not self._alive():
-                    self._emit("cancelled", {"msg": "Cancelado."})
-                    return
-
-                availability = schedule.availability(node)
-                dependency = node.dependency
-                self._ledger_call(ledger.checkpoint, task_id, node.id, dependency, availability.value,
+            def on_node_state(node, state):
+                nonlocal all_success, halted
+                self._ledger_call(ledger.checkpoint, task_id, node.id, node.dependency, state,
                                   predecessors=node.predecessors if len(node.predecessors) > 1 else ())
-                # Passo pulado na revisao (ou que depende de um pulado): nao executa e nao conta como falha
-                if availability is Availability.SKIPPED:
-                    skipped.add(si + 1)
-                    self._log("INFO", "MAESTRO", f"Subtarefa {si + 1} pulada por você.")
-                    continue
-                if availability is Availability.BLOCKED:
+                if state == "skipped":
+                    skipped.add(node.id)
+                    self._log("INFO", "MAESTRO", f"Subtarefa {node.id} pulada pela revisão.")
+                elif state == "blocked":
                     all_success = False
-                    self._log("WARN", "MAESTRO", f"Subtarefa {si + 1} bloqueada: pre-requisito {dependency} falhou.")
-                    continue
-                subtask = ctx_mgr.prepare_subtask(subtask, si)
+                    self._log("WARN", "MAESTRO", f"Subtarefa {node.id} bloqueada por dependência.")
+                elif state == "halted":
+                    halted = True
+
+            def execute_subtask(si):
+                nonlocal all_success, cont_used, step_n
+                node = run.schedule.nodes[si]
+                subtask = ctx_mgr.prepare_subtask(subtasks[si], si)
 
                 agent_name = subtask.get("agent", "").upper()
                 agent = self.agents.get(agent_name)
@@ -712,7 +741,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     all_success = False
                     self._log("WARN", "MAESTRO",
                               f"Agente desconhecido: {agent_name}")
-                    continue
+                    # Sem isto a tarefa falhava com erro vazio e a resposta não dizia o motivo
+                    entry["error"] = entry.get("error") or f"O agente {agent_name or '(vazio)'} não está disponível nesta execução."
+                    return StageOutcome.FAILED
 
                 subtask_params = dict(subtask.get("params", {}) or {})
                 # Continuation capabilities are owned by Session, never supplied by the model.
@@ -771,6 +802,27 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                                "params": subtask_params}
                     agent_plan = agent.plan(payload, context=legacy_ctx)
                 repaired = run.recover_pending_plan(node, agent_name, agent_plan) if objective_replan else None
+                if objective_replan and repaired is None:
+                    def propose_again():
+                        replacement = agent_task
+                        if run.pending_replanner is not None:
+                            proposed = run.pending_replanner(node.id, agent_task)
+                            if (not isinstance(proposed, dict) or set(proposed) != {"node", "task"}
+                                    or type(proposed["node"]) is not int or proposed["node"] != node.id
+                                    or not isinstance(proposed["task"], str)
+                                    or not 1 <= len(proposed["task"].strip()) <= 4000):
+                                return None
+                            replacement = proposed["task"]
+                        context = dict(subtask_params if agent_name == "DESKTOP" and subtask_params.get("app")
+                                       else legacy_ctx or {})
+                        context["planning_observation"] = {
+                            "failure": "decode", "effect_started": False,
+                            "instruction": "Reconstrua o plano do mesmo pedido no formato exigido pelo agente."}
+                        return agent.plan({"task": replacement, "original_task": original_task,
+                                           "params": subtask_params}, context=context)
+                    repaired = run.replan_pending(node, agent_plan, propose_again)
+                    if repaired is not None:
+                        repaired = {**repaired, "recovery_strategy": "semantic_pending_plan"}
                 if repaired:
                     self._ledger_call(ledger.note, task_id, "planning_recovery",
                                       subtask=node.id, strategy=repaired["recovery_strategy"])
@@ -793,7 +845,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     self._log("ERROR", agent_name, f"Plano falhou: {why}")
                     if not entry.get("error"):
                         entry["error"] = f"O agente {agent_name} não montou o plano: {why}"[:300]
-                    continue
+                    return StageOutcome.FAILED
 
                 agent_steps = agent_plan.get("steps", [])
 
@@ -801,6 +853,13 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 # politicas antes de qualquer acao no computador.
                 from core.plan_validator import validate_steps
                 step_check = validate_steps(agent_name, subtask, agent_steps, task)
+                coverage_error = (run.contract.step_coverage_error(agent_name, agent_steps)
+                                  or run.artifact_source_error(agent_name, agent_steps)) if step_check.approved else ""
+                if coverage_error:
+                    all_success = False
+                    entry["error"] = coverage_error
+                    self._emit("error", {"msg": coverage_error})
+                    return StageOutcome.HALTED
                 used_skills = self._brain.last_skills.pop(agent_name, [])
                 if used_skills:
                     self._log("INFO", agent_name, "Skills aplicadas: " + ", ".join(used_skills))
@@ -816,9 +875,10 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         entry["error"] = f"Política recusou os passos ({agent_name}): {step_check.summary()}"[:300]
                     if hasattr(agent, "report_result") and not dry_run:
                         agent.report_result({"task": agent_task}, False)
-                    continue
+                    return StageOutcome.FAILED
 
                 sub_results = []
+                verified_text = []
                 sub_ok = True
                 is_desktop = agent_name == "DESKTOP"
                 ws_snapshot = dict(self.engine.workspace)
@@ -842,7 +902,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 for j, step in enumerate(agent_steps):
                     if not self._alive():
                         self._emit("cancelled", {"msg": "Cancelado."})
-                        return
+                        return StageOutcome.HALTED
                     step_n += 1
                     action = step.get("action", "")
                     params = step.get("params", {})
@@ -858,7 +918,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         "progress": round(si / max(1, len(subtasks)) * 100),
                     })
 
-                    self._ledger_call(ledger.step_started, task_id, step_n, agent_name, action, params, desc)
+                    self._ledger_call(ledger.step_started, task_id, step_n, agent_name, action, params, desc,
+                                      node=node.id)
                     def dispatch(arguments):
                         return self.engine.execute(action, arguments, dry_run=dry_run)
 
@@ -895,12 +956,22 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         self._log("WARN", agent_name, f"Conferência independente divergiu: {action}")
                     self._ledger_call(ledger.step_finished, task_id, step_n, action, result)
 
+                    artifacts = result.get("artifacts")
+                    if isinstance(artifacts, dict) and (result.get("independent_check") or {}).get("ok") is True:
+                        for field in ("folder", "files", "documents", "url"):
+                            if artifacts.get(field):
+                                entry["artifacts"][field] = artifacts[field]
+                        if artifacts.get("documents"):
+                            self.session.remember_files(artifacts.get("files", []))
+                        self._emit("context_extracted", {"subtask": si + 1, "agent": agent_name, **artifacts})
+
                     if result.get("status") in ("needs_confirmation", "action_limit", "timeout", "cancelled",
                                                 "uncertain", "partial", "budget_limit"):
                         entry["error"] = ("Leitura parcial. O arquivo ultrapassa 5.000 caracteres."
-                                          if result.get("complete") is False else result["result"])
+                                          if action == "read_file" and result.get("complete") is False
+                                          else (result.get("independent_check") or {}).get("observed") or result["result"])
                         self._emit("error", {"msg": entry["error"]})
-                        return
+                        return StageOutcome.HALTED
 
                     # frase final do piloto; so vale se ele foi o ULTIMO passo do pedido
                     turn["say"] = getattr(self.engine, "last_say", "") or ""
@@ -923,6 +994,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         pass
 
                     sub_results.append(result.get("result", ""))
+                    if action == "read_file" and result.get("verified") is True and isinstance(result.get("result"), str):
+                        verified_text.append(result["result"])
 
                     cap = None
                     if (self._config.get("privacy.capture_enabled", False)
@@ -952,11 +1025,6 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         break  # subsequent actions may require the failed click/open/type
                     time.sleep(0.05)
                 lap("steps")
-                schedule.finish(node, sub_ok)
-                self._ledger_call(ledger.checkpoint, task_id, node.id, dependency,
-                                  "succeeded" if sub_ok else "failed",
-                                  predecessors=node.predecessors if len(node.predecessors) > 1 else ())
-
                 if not dry_run and hasattr(agent, "report_result"):
                     agent.report_result({"task": agent_task}, sub_ok)
 
@@ -967,6 +1035,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         step_results=sub_results,
                         engine_workspace=self.engine.workspace,
                         workspace_snapshot=ws_snapshot,
+                        verified_text=tuple(verified_text),
                     )
                     if (extracted.get("files") or extracted.get("folder")
                             or extracted.get("url")):
@@ -979,6 +1048,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                             "url": extracted.get("url"),
                         })
                         # Acumula no historico
+                        if extracted.get("documents"):
+                            entry["artifacts"]["documents"] = extracted["documents"]
                         if extracted.get("folder"):
                             entry["artifacts"]["folder"] = extracted.get("folder")
                         if extracted.get("files"):
@@ -987,11 +1058,31 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                             entry["artifacts"]["url"] = extracted.get("url")
                     # O que ficou aberto vira contexto do proximo pedido
                     from core.observer import observe
-                    seen = observe(agent_name, subtask_params, extracted, self.session)
+                    if agent_name == "CODE" and extracted.get("documents"):
+                        self.session.remember_files(extracted.get("files", []))
+                        seen = None
+                    else:
+                        seen = observe(agent_name, subtask_params, extracted, self.session)
                     if seen:
                         self._log("INFO", agent_name, f"Sessao: {seen}")
                     if extracted.get("summary") or extracted.get("text"):
                         turn["summary"] = extracted.get("summary") or extracted.get("text", "")[:400]
+
+                return None if sub_ok else StageOutcome.FAILED
+
+            stages = tuple(Stage((lambda _, index=i: execute_subtask(index),)) for i in range(len(subtasks)))
+            try:
+                execute_graph(run, subtasks, stages, skipped=skipped, on_state=on_node_state,
+                              allow_incomplete=True)
+            except GraphStopped as error:
+                if error.reason == "cancelled":
+                    self._emit("cancelled", {"msg": "Cancelado."})
+                else:
+                    entry.update(status=error.reason, error=str(error))
+                    self._emit("error", {"msg": entry["error"]})
+                return
+            if halted:
+                return
 
             # Restaura browser SO no final
             if getattr(self.engine, "vision", None):
@@ -1085,8 +1176,19 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     idle = getattr(self, "_watchdog_fired", None) == self._tls.run_id
                     entry.update(success=False, status="cancelled",
                                  error="parado: a tarefa ficou sem avançar" if idle else "cancelado pelo usuario")
-                outcome = assess(run, entry.get("success"), skipped=bool(skipped_steps))
+                outcome = assess(run, entry.get("success"), skipped=bool(skipped_steps), stop_reason=entry.get("status"))
                 entry.update(asdict(outcome))
+                if run.contract.intent == "deliver_artifact" and outcome.success:
+                    names = [os.path.basename(path) for path in entry.get("artifacts", {}).get("files", [])]
+                    entry["artifact_delivery_summary"] = "Arquivos gerados e conferidos: " + ", ".join(names)
+                if run.contract.intent == "deliver_artifact" and not outcome.success:
+                    message = ("O objetivo solicitado em " + run.contract.expected.upper()
+                               + " não foi integralmente verificado. " + str(entry.get("error") or "Há requisitos pendentes."))
+                    entry["artifact_delivery_error"] = message
+                    if run.contract.destination and entry.get("artifacts", {}).get("files"):
+                        entry["artifact_delivery_error"] = ("O arquivo está disponível na conversa. A gravação no destino solicitado ainda não foi comprovada. "
+                                                             + str(entry.get("error") or "")).strip()
+                    turn["summary"] = message
                 # Conversa: este pedido vira contexto do proximo (mesmo se falhou) e ja fica gravado
                 reply_target = (None, None)
                 if not turn["recorded"]:

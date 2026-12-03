@@ -39,8 +39,10 @@ class DocumentWorkbookTests(unittest.TestCase):
             self.assertEqual(list(workbook.active.values), [("Linhas", "Palavras"), (2, 4)])
         finally:
             workbook.close()
-        with self.assertRaises(LedgerUnavailable):
-            self.work(resume=token)
+        with patch("core.document_workbook.build_workbook", side_effect=AssertionError):
+            restored = self.work(resume=token)
+        self.assertEqual(restored["artifacts"], result["artifacts"])
+        self.assertEqual(sum(event["type"] == "document_completed" for event in self.ledger.events(token)), 1)
 
     def test_modified_input_blocks_resume(self):
         token = self.interrupt()
@@ -48,6 +50,16 @@ class DocumentWorkbookTests(unittest.TestCase):
         with self.assertRaises(LedgerUnavailable):
             self.work(resume=token)
         self.assertFalse(list(self.root.rglob("*.xlsx")))
+
+    def test_completed_checkpoint_still_rejects_changed_artifact(self):
+        result = self.work()
+        target = Path(result["artifacts"]["files"][0])
+        target.write_bytes(b"alterado depois da conclusao")
+        with patch("core.document_workbook.build_workbook") as builder:
+            with self.assertRaisesRegex(LedgerUnavailable, "incerta"):
+                self.work(resume=result["task_id"])
+        builder.assert_not_called()
+        self.assertEqual(target.read_bytes(), b"alterado depois da conclusao")
 
     def test_restarting_does_not_reset_child_reservations(self):
         token = []
@@ -69,17 +81,41 @@ class DocumentWorkbookTests(unittest.TestCase):
             self.work(resume=token[0])
         self.assertFalse(list(self.root.rglob("*.xlsx")))
 
-    def test_lost_result_never_republishes(self):
+    def interrupt_publication(self, *, link_was_created):
+        import os
         token = []
-        from core.artifact_builder import build_workbook
-        def crash(manifest):
-            build_workbook(manifest)
+        link = os.link
+        def crash(src, dst):
+            if link_was_created:
+                link(src, dst)
             raise InterruptedError
-        with patch("core.document_workbook.build_workbook", side_effect=crash), self.assertRaises(LedgerUnavailable):
+        with patch("core.document_workbook.os.link", side_effect=crash), self.assertRaises(LedgerUnavailable):
             self.work(notify=token.append)
-        with self.assertRaises(LedgerUnavailable):
-            self.work(resume=token[0])
-        self.assertEqual(len(list(self.root.rglob("*.xlsx"))), 1)
+        return token[0]
+
+    def test_lost_result_reconciles_exact_artifact_without_republishing(self):
+        token = self.interrupt_publication(link_was_created=True)
+        with patch("core.document_workbook.build_workbook", side_effect=AssertionError):
+            result = self.work(resume=token)
+        self.assertEqual(result["evidence_level"], 4)
+        self.assertTrue(Path(result["artifacts"]["files"][0]).is_file())
+        self.assertTrue(self.ledger.events(token)[-1]["reconciled"])
+        self.assertEqual(len(list(self.root.glob("ResumoDocumento-*/ResumoDocumento.xlsx"))), 1)
+
+    def test_intent_without_observed_artifact_never_republishes(self):
+        token = self.interrupt_publication(link_was_created=False)
+        with patch("core.document_workbook.build_workbook") as builder, self.assertRaisesRegex(LedgerUnavailable, "incerta"):
+            self.work(resume=token)
+        builder.assert_not_called()
+        self.assertFalse(list(self.root.glob("ResumoDocumento-*/ResumoDocumento.xlsx")))
+
+    def test_altered_artifact_blocks_reconciliation(self):
+        token = self.interrupt_publication(link_was_created=True)
+        path, = self.root.glob("ResumoDocumento-*/ResumoDocumento.xlsx")
+        path.write_bytes(b"alterada")
+        with self.assertRaisesRegex(LedgerUnavailable, "incerta"):
+            self.work(resume=token)
+        self.assertEqual(path.read_bytes(), b"alterada")
 
     def test_cli_uses_real_workbook(self):
         from scripts.document_workbook import main

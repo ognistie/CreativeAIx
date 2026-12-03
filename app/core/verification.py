@@ -95,6 +95,11 @@ def classify(result: dict) -> str:
 VERIFIER_VERSION = "independent-v4"
 
 
+def normalize_manifest(manifest):
+    from core.document_model import normalize
+    return normalize(manifest)
+
+
 def independent_check(action: str, params: dict, result: dict) -> dict | None:
     """-> {action, resource, method, observed, ok, version, at} ou None quando não há verificador para a ação.
     Só leitura, limitada (16 MiB); nunca repete nem desfaz o efeito."""
@@ -108,6 +113,62 @@ def independent_check(action: str, params: dict, result: dict) -> dict | None:
 
     p = params if isinstance(params, dict) else {}
     try:
+        if action == 'create_source_report':
+            # Refaz a análise sobre o código atual: mesmos recibos e manifesto, achados ainda sustentados
+            # (arquivo:linha) e todo texto do manifesto no documento. Cobertura e semântica ficam declaradas.
+            from core.source_analysis import analyze_source, grounding_errors, to_manifest
+            from core.document_artifact import verify_pdf
+            from core.document_model import cell_words, texts, verify_docx
+            evidence = result.get('source_evidence') or {}
+            limits = evidence.get('limits') or {}
+            report = analyze_source(p.get('source', ''), max_files=limits.get('max_files'),
+                                    max_total=limits.get('max_total'))
+            manifest = to_manifest(report)
+            files = (result.get('artifacts') or {}).get('files') or []
+            canonical = normalize_manifest(manifest)
+            expected = texts(canonical)
+            rendered = len(files) == 1 and (verify_docx(files[0], expected) if files[0].lower().endswith('.docx')
+                                            else verify_pdf(files[0], texts(canonical, cells=False) + cell_words(canonical),
+                                                            furniture=(canonical.get('header'), canonical.get('footer'))))
+            ok = (evidence.get('source') == p.get('source') and report['receipts'] == evidence.get('receipts')
+                  and manifest == evidence.get('manifest') and not grounding_errors(report, p.get('source', ''))
+                  and rendered)
+            coverage = report['coverage']
+            observed = ('Análise de fontes conferida; cobertura ' + ('completa' if coverage['complete'] else
+                        f"parcial ({coverage['read']} de {coverage['eligible']} elegíveis)")
+                        + '. A auditoria semântica permanece parcial.') if ok else 'Conteúdo ou fontes divergentes'
+            return {**record(p.get('source', ''), 'source_analysis_grounding_and_document', ok, observed),
+                    'complete': False, 'coverage': coverage}
+        if action == 'create_document':
+            # Camadas separadas: formato válido, integridade dos bytes (recibo), fidelidade ao manifesto e ausência de
+            # marcadores. Nenhuma delas prova veracidade, qualidade ou atendimento integral de uma análise aberta.
+            from core.document_artifact import validate_document, verify_pdf
+            from core.document_model import PLACEHOLDER_MARKER as PLACEHOLDER, read_docx, texts, verify_docx
+            doc = validate_document(p.get('manifest'))
+            files = (result.get('artifacts') or {}).get('files') or []
+            documents = (result.get('artifacts') or {}).get('documents') or []
+            fmt = (p.get('format') or 'pdf')
+            layers = {'format': False, 'integrity': False, 'fidelity': False, 'no_placeholders': False}
+            if len(files) == 1 and files[0].lower().endswith('.' + fmt):
+                expected = texts(doc)
+                layers['format'] = verify_pdf(files[0]) if fmt == 'pdf' else verify_docx(files[0])
+                from core.document_model import cell_words
+                layers['fidelity'] = (verify_pdf(files[0], texts(doc, cells=False) + cell_words(doc),
+                                                 furniture=(doc.get('header'), doc.get('footer')))
+                                      if fmt == 'pdf' else verify_docx(files[0], expected))
+                digest = hashlib.sha256(Path(files[0]).read_bytes()).hexdigest()
+                layers['integrity'] = len(documents) == 1 and documents[0].get('sha256') == digest
+                if fmt == 'docx':
+                    body = read_docx(files[0])
+                else:
+                    from core.document_artifact import read_pdf
+                    body = read_pdf(files[0], 200000)
+                layers['no_placeholders'] = not PLACEHOLDER.search(body)
+            ok = all(layers.values())
+            return {**record(files[0] if files else '', f'{fmt}_format_integrity_fidelity', ok,
+                             f'{fmt.upper()} conferido: formato, bytes e texto do manifesto' if ok else
+                             'Documento divergente: ' + ', '.join(k for k, v in layers.items() if not v)),
+                    'layers': {**layers, 'truthfulness': 'não verificada', 'goal_complete': 'não verificado'}}
         if action == "create_folder":
             path = expand(p.get("path", ""))
             return record(path, "directory_exists", os.path.isdir(path), "pasta presente" if os.path.isdir(path) else "pasta ausente")

@@ -26,7 +26,7 @@ def source_digest():
             if path.is_file() and path.suffix in ('.py', '.ps1'):
                 digest.update(path.relative_to(APP).as_posix().encode())
                 digest.update(path.read_bytes())
-    for path in (REPO / 'config.yaml', APP / 'main.py', APP / 'requirements.txt',
+    for path in (REPO / 'config.yaml', APP / 'main.py', APP / 'mcp_server.py', APP / 'requirements.txt',
                  APP / 'requirements-windows-py311.lock.txt', REPO / 'scripts' / 'setup.ps1',
                  REPO / '.github' / 'workflows' / 'ci.yml'):
         digest.update(path.read_bytes())
@@ -74,7 +74,7 @@ def main():
     report = {'schema': 1, 'python': sys.version.split()[0], 'source_digest': source_digest(), 'checks': []}
     commands = [
         ('dependencies', [sys.executable, '-m', 'pip', 'check']),
-        ('compile', [sys.executable, '-m', 'compileall', '-q', *[str(APP / name) for name in ('agents', 'core', 'desktop', 'scripts', 'tests', 'main.py')]]),
+        ('compile', [sys.executable, '-m', 'compileall', '-q', *[str(APP / name) for name in ('agents', 'core', 'desktop', 'scripts', 'tests', 'main.py', 'mcp_server.py')]]),
         ('regressions', [sys.executable, '-m', 'unittest', 'discover', '-s', str(APP / 'tests'), '-v']),
         ('smoke', [sys.executable, str(APP / 'scripts' / 'smoke_code_agent.py')]),
         ('vault', [sys.executable, str(APP / 'scripts' / 'check_vault.py')]),

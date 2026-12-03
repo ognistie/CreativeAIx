@@ -79,6 +79,7 @@ class Turn:
     # Conteudo LITERAL que o pedido carregou (mensagem, texto ditado, busca, destinatario...).
     # "manda a mesma mensagem" depende disto: antes o contexto cortava o pedido em 160 letras.
     content: str = ""
+    artifacts: dict = field(default_factory=dict)
 
 
 class Session:

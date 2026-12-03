@@ -40,12 +40,15 @@ _KINDS = [
 ]
 def _has(module: str) -> bool:
     import importlib.util
-    return importlib.util.find_spec(module) is not None
+    try:
+        return importlib.util.find_spec(module) is not None
+    except ModuleNotFoundError:
+        return False
 
 
-# PDF e Word so quando a biblioteca existe (sem ela, nao promete leitura: o pedido segue normal)
+# PDF aceita pypdf ou o QtPdf já distribuído com o host. Word exige seu parser instalado.
 READABLE = (".xlsx", ".xlsm", ".csv", ".html", ".htm", ".css", ".js", ".ts", ".py", ".ps1", ".json",
-            ".md", ".txt") + ((".docx",) if _has("docx") else ()) + ((".pdf",) if _has("pypdf") else ())
+            ".md", ".txt", ".docx") + ((".pdf",) if _has("pypdf") or _has("PySide6.QtPdf") else ())
 
 
 def pick_file(task: str, files: list[str]) -> Optional[str]:
@@ -153,6 +156,9 @@ def read_file(path: str) -> str:
         finally:
             wb.close()
     if low.endswith(".pdf"):
+        if not _has("pypdf"):
+            from core.document_artifact import read_pdf
+            return read_pdf(path, MAX_CHARS)
         from pypdf import PdfReader
         out = []
         for page in PdfReader(path).pages[:30]:
@@ -164,8 +170,9 @@ def read_file(path: str) -> str:
         try:
             import docx
             return "\n".join(p.text for p in docx.Document(path).paragraphs if p.text.strip())[:MAX_CHARS]
-        except ImportError:
-            return ""
+        except ImportError:                     # sem python-docx: leitor proprio (core/document_model.read_docx)
+            from core.document_model import read_docx
+            return read_docx(path, MAX_CHARS)
     with open(path, encoding="utf-8", errors="replace") as fh:
         return fh.read(MAX_CHARS)
 

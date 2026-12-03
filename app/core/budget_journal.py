@@ -21,6 +21,13 @@ class Quota:
 
 class BudgetJournal:
     def __init__(self, path, run_id, root, child, *, expires=None):
+        for quota in (root, child):
+            if not isinstance(quota, Quota) or any(type(value) is not int or value < 0 for value in astuple(quota)):
+                raise ValueError("Limites persistentes inválidos.")
+        if any(value > maximum for value, maximum in zip(astuple(child), astuple(root))):
+            raise ValueError("Limites da delegação excedem os da tarefa.")
+        if expires is not None and (type(expires) not in (int, float) or not isfinite(expires)):
+            raise ValueError("Prazo persistente inválido.")
         self.path, self.run_id, self.root, self.child = path, run_id, root, child
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.transaction() as db:
@@ -71,7 +78,7 @@ class BudgetJournal:
             for name, limit in ((None, self.root), (scope, self.child)):
                 used = self._total(db, name)
                 if (charge.calls and used[4]) or any(
-                        amount and prior + amount > cap
+                        prior + amount > cap
                         for prior, amount, cap in zip(used, values, astuple(limit))):
                     raise BudgetDenied("Limite da tarefa ou do agente esgotado.")
             identifier = uuid4().hex
@@ -80,7 +87,7 @@ class BudgetJournal:
         return identifier
 
     def settle(self, identifier, *, tokens, cost_usd):
-        known = isinstance(cost_usd, (int, float)) and isfinite(cost_usd) and cost_usd >= 0
+        known = type(cost_usd) in (int, float) and isfinite(cost_usd) and cost_usd >= 0
         if type(tokens) is not int or tokens < 0:
             raise ValueError("Uso de tokens inválido.")
         with self.transaction() as db:

@@ -92,7 +92,8 @@ def replay(events: Iterable[dict]) -> dict:
         elif kind == "step_started":
             open_steps[event.get("step")] = {"step": event.get("step"), "action": event.get("action", ""),
                                              "description": event.get("description", ""),
-                                             "params": event.get("params", [])}
+                                             "params": event.get("params", []),
+                                             **({"node": event["node"]} if "node" in event else {})}
         elif kind == "step_finished":
             step = open_steps.pop(event.get("step"), {"step": event.get("step"), "action": event.get("action", "")})
             done = {**step, "status": event.get("status", ""), "verified": event.get("verified") is True and event.get("evidence_level") in (3, 4)}
@@ -190,11 +191,11 @@ class TaskLedger:
     def plan(self, task_id: str, steps: list) -> None:
         self._write(task_id, {"type": "plan", "steps": [str(step)[:160] for step in steps]})
 
-    def step_started(self, task_id: str, step: int, agent: str, action: str, params, description: str = "") -> None:
+    def step_started(self, task_id: str, step: int, agent: str, action: str, params, description: str = "", *, node: Optional[int] = None) -> None:
         """Vem ANTES da acao: sem isto, uma queda no meio nao deixaria rastro do que pode ter acontecido."""
         keys = sorted(params) if isinstance(params, dict) else []
         self._write(task_id, {"type": "step_started", "step": step, "agent": agent, "action": action, "params": keys,
-                              "description": str(description)[:160]})
+                              "description": str(description)[:160], **({"node": node} if node is not None else {})})
 
     def step_retry(self, task_id: str, step: int, action: str) -> None:
         self._write(task_id, {"type": "step_retry", "step": step, "action": action})

@@ -9,6 +9,7 @@ e a chamada é recusada sob orçamento estrito.
 from __future__ import annotations
 
 import ipaddress
+from math import isfinite
 import os
 import re
 from dataclasses import dataclass, replace
@@ -175,7 +176,7 @@ def price(model: str) -> Optional[tuple[float, float]]:
     from core.config import get_config
     row = (get_config().get("providers.prices", {}) or {}).get(model)
     if (isinstance(row, (list, tuple)) and len(row) == 2
-            and all(isinstance(v, (int, float)) and v >= 0 for v in row)):
+            and all(type(v) in (int, float) and isfinite(v) and v >= 0 for v in row)):
         return float(row[0]), float(row[1])
     return None
 

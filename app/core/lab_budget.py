@@ -110,9 +110,17 @@ class Budget:
             estimate = self._pending.get(reserved)
             if estimate is None:
                 return
+            fields = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
+            valid_usage = all(type(meta.get(key)) is int and meta[key] >= 0 for key in fields)
+            if meta.get("usage_known", True) is not True or not valid_usage:
+                if self.journal:
+                    self.journal.settle(reserved, tokens=estimate[1], cost_usd=None)
+                self._pending.pop(reserved)
+                self.stop = "uso do provedor desconhecido"
+                return
             cost = meta.get("cost_usd") if meta.get("cost_known", True) else None
-            known = isinstance(cost, (int, float)) and isfinite(cost) and cost >= 0
-            tokens = sum(meta[key] for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"))
+            known = type(cost) in (int, float) and isfinite(cost) and cost >= 0
+            tokens = sum(meta[key] for key in fields)
             if self.journal:
                 self.journal.settle(reserved, tokens=tokens, cost_usd=cost if known else None)
             self._pending.pop(reserved)

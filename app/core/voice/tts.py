@@ -41,9 +41,11 @@ class _Piper:
     def __init__(self, voice: str, rate: float):
         from huggingface_hub import hf_hub_download
         from piper import PiperVoice
+        from core.egress import offline
         base = f"pt/pt_BR/{voice}/medium/pt_BR-{voice}-medium.onnx"
-        model = hf_hub_download(PIPER_REPO, base)
-        hf_hub_download(PIPER_REPO, base + ".json")
+        cached_only = offline()
+        model = hf_hub_download(PIPER_REPO, base, local_files_only=cached_only)
+        hf_hub_download(PIPER_REPO, base + ".json", local_files_only=cached_only)
         self.voice = PiperVoice.load(model)
         self.sr = self.voice.config.sample_rate
         self.rate = rate

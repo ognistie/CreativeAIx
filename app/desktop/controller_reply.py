@@ -6,6 +6,7 @@ Gravar o pedido na conversa, escrever a resposta do assistente em segundo plano,
 from __future__ import annotations
 
 import os
+from copy import deepcopy
 import threading
 import time
 from typing import Optional
@@ -22,6 +23,7 @@ class ReplyMixin:
         with self._session_lock:
             recorded = self.session.add_turn(said, task, turn["kind"], turn["agents"], entry.get("success"),
                                              turn["summary"] or entry.get("error") or "", turn.get("content", ""))
+            recorded.artifacts = deepcopy(entry.get("artifacts") or {})
             session_id = self.session.id
             try:
                 self.session.save()
@@ -58,7 +60,12 @@ class ReplyMixin:
         def work():
             reply, speak = "", False
             try:
-                if kind == "question":
+                if entry.get("artifact_delivery_error") or entry.get("artifact_delivery_summary"):
+                    reply = entry.get("artifact_delivery_error") or entry["artifact_delivery_summary"]
+                    bus.emit("assistant_message", {"said": said, "text": reply, "speak": bool(turn.get("voice")),
+                             "success": bool(entry.get("success")), "run_id": reply_run_id,
+                             "session_id": reply_session_id, "source": "artifact_outcome"})
+                elif kind == "question":
                     reply = turn.get("summary", "")
                 elif err.startswith("clarification"):
                     with self._session_lock:

@@ -27,6 +27,13 @@ def _name(value):
     return value
 
 
+def _file_name(value):
+    _name(value)
+    if re.fullmatch(r'(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])', value, re.I):
+        raise ValueError('Nome reservado pelo sistema de arquivos do Windows.')
+    return value
+
+
 def validate_project(manifest):
     if not isinstance(manifest, dict):
         raise ValueError('Manifesto deve ser um objeto.')
@@ -96,7 +103,7 @@ def _cell(value):
 def validate_workbook(manifest):
     if not isinstance(manifest, dict):
         raise ValueError('Manifesto deve ser objeto.')
-    _name(manifest.get('name'))
+    _file_name(manifest.get('name'))
     sheets = manifest.get('sheets')
     if not isinstance(sheets, list) or not 1 <= len(sheets) <= 6:
         raise ValueError('Planilha deve conter de 1 a 6 abas.')

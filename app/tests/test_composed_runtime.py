@@ -9,7 +9,7 @@ import unittest
 
 from core.artifact_builder import build_project, build_workbook
 from core.automation_files import FileActions
-from core.composed_runtime import Stage, UnavailableBeforeEffect, execute_graph, open_graph
+from core.composed_runtime import PendingOrder, Stage, UnavailableBeforeEffect, execute_graph, open_graph
 from core.run_context import RunContext
 from core.task_ledger import LedgerUnavailable, TaskLedger
 from core.verification import bounded_content
@@ -98,6 +98,47 @@ class ComposedRuntimeTests(unittest.TestCase):
             execute_graph(run, plan, stages, checkpoint=state)
         self.assertEqual(calls, [True])
 
+    def test_pre_effect_write_failure_resumes_approved_alternative(self):
+        plan = [{"agent": "DATA"}]
+        target = self.root / "result.txt"
+        stopped, calls = [False], []
+
+        def unavailable(_):
+            calls.append("unavailable")
+            raise UnavailableBeforeEffect("capability_unavailable")
+
+        def publish(_):
+            calls.append("publish")
+            target.write_text("resultado", encoding="utf-8")
+            return str(target)
+
+        def reconcile(value, _):
+            return value if Path(value).read_text(encoding="utf-8") == "resultado" else None
+
+        stages = (Stage((unavailable, publish), receipt=str, reconcile=reconcile,
+                        strategies=("primary", "fallback")),)
+        run = RunContext("gerar resultado", lambda: stopped[0])
+        with open_graph(run, self.ledger, "flow", plan, stages, scope="fixture") as checkpoint:
+            with self.assertRaises(LedgerUnavailable):
+                execute_graph(run, plan, stages, checkpoint=checkpoint,
+                              on_replan=lambda *_: stopped.__setitem__(0, True))
+        self.assertFalse(target.exists())
+        result = self.execute(RunContext(run.goal, lambda: False), plan, stages, resume=True, scope="fixture")
+        self.assertEqual(result, {1: str(target)})
+        self.assertEqual(calls, ["unavailable", "publish"])
+        self.execute(RunContext(run.goal, lambda: False), plan, stages, resume=True, scope="fixture")
+        self.assertEqual(calls, ["unavailable", "publish"])
+
+    def test_pending_order_cannot_move_effects_or_cross_dependencies(self):
+        calls = []
+        read = Stage((lambda _: calls.append("read"),), True)
+        effect = Stage((lambda _: calls.append("effect"),))
+        plan = [{"agent": "FILE"}, {"agent": "DATA", "depends_on": 1}]
+        for stages in ((read, effect), (read, read)):
+            with self.assertRaises(LedgerUnavailable):
+                execute_graph(RunContext("compor", lambda: False), plan, stages, pending_order=PendingOrder((2, 1)))
+        self.assertEqual(calls, [])
+
     def test_semantic_selection_uses_only_approved_unstarted_alternatives(self):
         def unavailable(_):
             raise UnavailableBeforeEffect("view_empty")
@@ -137,6 +178,31 @@ class ComposedRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(LedgerUnavailable, "incerto"):
             self.execute(RunContext("publicar", lambda: False), plan, (stage,), resume=True)
         self.assertEqual(effects, ["efeito iniciado"])
+
+    def test_registered_observer_recovers_effect_without_repeating_write(self):
+        plan = [{"agent": "FILE"}]
+        target = self.root / "copied.txt"
+        expected = sha256(b"conteudo").hexdigest()
+        calls = []
+        def write(_):
+            calls.append("write")
+            target.write_bytes(b"conteudo")
+            raise RuntimeError("queda apos efeito")
+        def observe(_):
+            calls.append("observe")
+            return str(target) if target.exists() else None
+        def reconcile(receipt, _):
+            return receipt if bounded_content(receipt) == expected else None
+        stage = Stage((write,), receipt=str, reconcile=reconcile, recover=observe)
+        with self.assertRaises(RuntimeError):
+            self.execute(RunContext("copiar", lambda: False), plan, (stage,))
+        result = self.execute(RunContext("copiar", lambda: False), plan, (stage,), resume=True)
+        self.assertEqual(result, {1: str(target)})
+        self.assertEqual(calls, ["write", "observe"])
+        target.write_bytes(b"adulterado")
+        with self.assertRaises(LedgerUnavailable):
+            self.execute(RunContext("copiar", lambda: False), plan, (stage,), resume=True)
+        self.assertEqual(calls, ["write", "observe"])
 
     def test_web_data_recovers_read_strategy_and_creates_real_workbook(self):
         body = b"Produto,Saldo\nFita,7\n"

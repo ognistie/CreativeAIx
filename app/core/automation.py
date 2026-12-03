@@ -519,6 +519,8 @@ class AutomationEngine(FileActions, WebActions):
             "edit_project":self._edit_project,"revert_project":self._revert_project,
             "blank_document":self._blank_document,"app_task":self._app_task,"open_path":self._open_path,
             "create_project":self._create_project,"create_workbook":self._create_workbook,
+            "create_document":self._create_document,
+            "create_source_report":self._create_source_report,
             "open_url":self._open_url,
         }
         handler = MAP.get(action)

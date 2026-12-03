@@ -13,6 +13,8 @@ interface Entry {
   id: string;
   task: string;
   success: boolean;
+  read_resume_token?: string;
+  document_resume_token?: string;
   goal_verified?: boolean;
   evidence_level?: number;
   outcome?: string;
@@ -54,7 +56,7 @@ function entryAgents(entry: Entry): string[] {
   return [...new Set(entry.agents ?? entry.subtasks?.flatMap(({ agent }) => agent ? [agent] : []) ?? [])];
 }
 
-export function HistoryView() {
+export function HistoryView({ onResume, busy }: { onResume: (command: string) => void; busy: boolean }) {
   const [items, setItems] = useState<Entry[] | null>(null);
   const [stats, setStats] = useState<Stats>({});
   const [filter, setFilter] = useState<Filter>("todos");
@@ -151,6 +153,26 @@ export function HistoryView() {
                   </span>
                 </button>
                 {open === e.id && <DetailView entry={e} />}
+                {open === e.id && !e.success && /^read-[a-f0-9]{32}$/.test(e.read_resume_token || "")
+                  && !items.some((row) => row.success && row.read_resume_token === e.read_resume_token) && (
+                  <button type="button" disabled={busy}
+                    className="m-3 rounded-r2 border border-edge px-3 py-1.5 text-sm text-fg disabled:opacity-50"
+                    onClick={() => onResume(`/retomar-leitura ${e.read_resume_token} ${e.task.replace(/^\/retomar-leitura read-[a-f0-9]{32} /, "")}`)}>
+                    Retomar leitura nesta conversa
+                  </button>
+                )}
+                {open === e.id && !e.success && /^doc-[a-f0-9]{32}$/.test(e.document_resume_token || "")
+                  && /^([^"]*)"[^"]+\.txt"/i.test(e.task)
+                  && !items.some((row) => row.success && row.document_resume_token === e.document_resume_token) && (
+                  <button type="button" disabled={busy}
+                    className="m-3 rounded-r2 border border-edge px-3 py-1.5 text-sm text-fg disabled:opacity-50"
+                    onClick={() => {
+                      const source = e.task.match(/"([^"]+\.txt)"/i)?.[1];
+                      if (source) onResume(`/planilha-documento "${source}" --retomar ${e.document_resume_token}`);
+                    }}>
+                    Conferir ou retomar planilha nesta conversa
+                  </button>
+                )}
               </div>
             </li>
           ))}

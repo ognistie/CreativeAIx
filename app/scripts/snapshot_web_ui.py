@@ -33,6 +33,9 @@ def main() -> int:
     if "--screens" in sys.argv:
         screens = sys.argv[sys.argv.index("--screens") + 1].split(",")
     out.mkdir(parents=True, exist_ok=True)
+    read_resume_probe = "--read-resume" in sys.argv
+    workbook_probe = "--workbook-recovery" in sys.argv
+    artifact_probe = "--artifact-delivery" in sys.argv
 
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
@@ -105,10 +108,21 @@ def main() -> int:
                 QTimer.singleShot(450, check_connected)
                 return
             report["core"] = state
-            next_screen()
+            if artifact_probe:
+                from scripts.native_artifact_probe import start
+                start(main_view, out.parent, report, next_screen)
+            elif read_resume_probe or workbook_probe:
+                from scripts.native_read_resume_probe import start
+                start(main_view, out.parent, report, next_screen, workbook=workbook_probe)
+            else:
+                next_screen()
 
         def finish():
-            report["ok"] = bool(report["shots"]) and not report["missing"] and report.get("core") == "open"
+            report["ok"] = (bool(report["shots"]) and not report["missing"] and report.get("core") == "open"
+                            and (not (read_resume_probe and not workbook_probe) or report.get("read_resume") == "completed")
+                            and (not workbook_probe or report.get("workbook_recovery") == "completed")
+                            and (not artifact_probe or report.get("artifact_delivery") == "completed"))
+            (out / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf8")
             print(json.dumps(report, ensure_ascii=False, indent=2))
             app.quit()
 

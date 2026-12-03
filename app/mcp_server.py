@@ -66,6 +66,27 @@ def _brain():
 
 
 def call_tool(name: str, args: dict) -> str:
+    from core.lab_budget import current, RequestLimit
+    from core.budget_journal import BudgetDenied, Quota
+    import sqlite3
+    budget = current.get()
+    if budget is not None:
+        budget.time_left()
+        if budget.stop:
+            budget.reject(budget.stop)
+        if budget.journal is None:
+            raise RequestLimit("MCP sem orçamento persistente vinculado à tarefa.")
+        try:
+            budget.journal.reserve("MCP", Quota(1, 0, 0, 0))
+        except (BudgetDenied, sqlite3.Error) as error:
+            raise RequestLimit("Orçamento MCP indisponível ou esgotado.") from error
+    result = _call_tool(name, args)
+    if budget is not None:
+        budget.time_left()
+    return result
+
+
+def _call_tool(name: str, args: dict) -> str:
     args = args if isinstance(args, dict) else {}
     if name == "brain_search":
         query = str(args.get("query") or "").strip()

@@ -48,10 +48,13 @@ class RunContext:
     ledger: object = None
     task_id: str = ""
     recovery_count: int = field(default=0, init=False)
+    verified_read_batch: bool = field(default=False, init=False)
     journal: object = field(default=None, init=False)
     document_goal: object = field(default=None, init=False)
+    document_reconciled: bool = field(default=False, init=False)
     read_replanner: Callable | None = None
     graph_replanner: Callable | None = None
+    pending_replanner: Callable | None = None
     runtime: StepRuntime = field(init=False)
     _original_goal: str = field(init=False, repr=False)
 
@@ -124,6 +127,35 @@ class RunContext:
         return {"steps": [{"action": action, "params": params,
                            "description": "Ler o recurso indicado no pedido"}],
                 "recovery_strategy": "requested_" + action}
+
+    def artifact_source_error(self, agent, steps):
+        """Artefatos derivados de caminhos explícitos exigem leitura real antes da composição."""
+        if self.contract.intent != 'deliver_artifact' or agent not in ('CODE', 'DATA'):
+            return ''
+        if any(step.get('action') == 'create_source_report' for step in steps):
+            return ''
+        for source in self.contract.sources:
+            proven = any(row.get('action') == 'read_file' and row.get('verified') is True
+                         and (row.get('independent_check') or {}).get('complete') is True
+                         and (row.get('independent_check') or {}).get('identity') == file_identity(source)
+                         for row in self.evidence)
+            if not proven:
+                return 'A origem indicada ainda não foi integralmente lida e conferida. O artefato não será composto com dados presumidos.'
+        return ''
+
+    def replan_pending(self, node, failed_plan, planner):
+        """Solicita outro plano antes do despacho, sob o objetivo e os limites originais."""
+        from core.task_schedule import Availability
+        if (self.dry_run or self.interrupted() or self.runtime.stop_reason()
+                or self.recovery_count >= 2 or (self.budget and self.budget.stop)
+                or self.schedule is None or self.schedule.availability(node) is not Availability.READY
+                or failed_plan.get("steps") or failed_plan.get("planning_failure") != "decode"):
+            return None
+        self.recovery_count += 1
+        proposal = planner()
+        if self.interrupted() or (self.budget and self.budget.stop):
+            return None
+        return proposal if isinstance(proposal, dict) else None
 
     def execute_step(self, agent, action, params, dispatch, *, authorize_patch, allow_directory,
                      adaptive=True, phase_iv=False, retry=False, before_retry=lambda: None,

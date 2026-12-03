@@ -222,6 +222,7 @@ function TurnView({ turn }: { turn: Turn }) {
           <Answer markdown={turn.summary} />
         </Assistant>
       )}
+      {turn.artifacts?.documents?.map((document) => <DocumentCard key={document.artifact_id} document={document} />)}
     </div>
   );
 }
@@ -369,7 +370,7 @@ function Outcome({ s }: { s: TaskState }) {
       </div>
     );
   }
-  if (s.status === "failed") {
+  if (s.status === "failed" && !s.artifacts.documents?.length) {
     return (
       <div className="rounded-r3 border border-bad/30 bg-bad/10 p-3.5">
         <p className="flex items-center gap-2 text-md font-medium text-bad-ink">
@@ -382,16 +383,20 @@ function Outcome({ s }: { s: TaskState }) {
   if (s.status === "cancelled") return <p className="text-md text-fg-muted">Execução interrompida.</p>;
   const answer = s.assistantText || s.reportSummary || s.streamText;
   const files = s.artifacts.files;
-  if (s.status !== "done" && !answer) return null;
+  if (s.status !== "done" && !answer && !s.artifacts.documents?.length) return null;
   return (
     <div className="flex flex-col gap-2.5">
+      {s.status === "failed" && <p role="status" className="text-md text-fg-muted">Entrega parcial. {s.errorMsg}</p>}
       {answer && <Answer markdown={answer} />}
       {(files.length > 0 || s.artifacts.url) && (
         <div className="flex flex-wrap gap-2">
-          {files.slice(0, 6).map((f) => (
+          {files.filter((f) => !s.artifacts.documents?.some((document) => f.split(/[\\/]/).pop() === document.name)).slice(0, 6).map((f) => (
             <span key={f} className="inline-flex items-center gap-1.5 rounded-full bg-chip px-3 py-1 text-[13px] text-fg" title={s.artifacts.folder ? `${s.artifacts.folder}\\${f}` : f}>
-              <Icon name="file" size={13} /> {f}
+              <Icon name="file" size={13} /> {f.split(/[\\/]/).pop() || f}
             </span>
+          ))}
+          {s.artifacts.documents?.map((document) => (
+            <DocumentCard key={document.artifact_id} document={document} />
           ))}
           {s.artifacts.url && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-3 py-1 text-[13px] text-fg">
@@ -402,4 +407,43 @@ function Outcome({ s }: { s: TaskState }) {
       )}
     </div>
   );
+}
+
+function DocumentCard({ document }: { document: { artifact_id: string; name: string; mime: string; size: number } }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [available, setAvailable] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    setAvailable(null);
+    void core().call("checkArtifact", document.artifact_id).then(
+      (valid) => { if (active) setAvailable(valid); },
+      () => { if (active) setAvailable(false); });
+    return () => { active = false; };
+  }, [document.artifact_id]);
+  const act = async (method: "openArtifact" | "saveArtifact") => {
+    setBusy(true);
+    setError("");
+    try {
+      if (!await core().call(method, document.artifact_id)) setError("A operação não foi concluída.");
+    } catch {
+      void core().call("checkArtifact", document.artifact_id).then(setAvailable, () => setAvailable(false));
+      setError("Não foi possível concluir a operação. Confira o destino ou a disponibilidade do arquivo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <div className="rounded-r2 border border-edge p-3 text-sm">
+    <p className="font-medium">{document.name}</p>
+    <p className="text-fg-muted">
+      {document.name.split(".").pop()?.toUpperCase()} · {Math.ceil(document.size / 1024)} KB
+      {" · "}{available === null ? "conferindo…" : available ? "arquivo conferido" : "indisponível"}
+    </p>
+    <div className="mt-2 flex gap-3">
+      <button type="button" aria-label={"Abrir " + document.name} disabled={busy || available !== true} onClick={() => void act("openArtifact")}>Abrir</button>
+      <button type="button" aria-label={"Salvar cópia de " + document.name} disabled={busy || available !== true} onClick={() => void act("saveArtifact")}>Salvar cópia</button>
+    </div>
+    {error && <p role="status">{error}</p>}
+    {available === false && <p role="status">Documento indisponível nesta conversa.</p>}
+  </div>;
 }

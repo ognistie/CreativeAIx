@@ -328,6 +328,51 @@ class WebBridge(Bridge):
         self._on_gui(lambda: QDesktopServices.openUrl(QUrl(url)))
         return True
 
+    def openArtifact(self, artifact_id: str) -> bool:
+        def open_document():
+            from core.document_artifact import resolve_artifact
+            session = self._controller.session.id
+            path = resolve_artifact(artifact_id, session)
+            if self._controller.session.id != session:
+                return False
+            return QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+        return bool(self._on_gui(open_document, wait=True))
+
+    def checkArtifact(self, artifact_id: str) -> bool:
+        def check_document():
+            from core.document_artifact import resolve_artifact
+            try:
+                resolve_artifact(artifact_id, self._controller.session.id)
+                return True
+            except (OSError, ValueError, KeyError):
+                return False
+        return bool(self._on_gui(check_document, wait=True))
+
+    def saveArtifact(self, artifact_id: str) -> bool:
+        def save_document():
+            import hashlib
+            from core.document_artifact import resolve_artifact
+            session = self._controller.session.id
+            source = resolve_artifact(artifact_id, session)
+            content = source.read_bytes()
+            if (resolve_artifact(artifact_id, self._controller.session.id) != source
+                    or hashlib.sha256(content).digest() != hashlib.sha256(source.read_bytes()).digest()):
+                return False
+            extension = source.suffix.lower()
+            destination, _ = QFileDialog.getSaveFileName(self._main_view, "Salvar cópia do documento", source.name,
+                                                        "Documento (*" + extension + ")")
+            if not destination or Path(destination).suffix.lower() != extension:
+                return False
+            if self._controller.session.id != session or resolve_artifact(artifact_id, session) != source:
+                return False
+            # Criação exclusiva preserva arquivos preexistentes no destino escolhido.
+            with open(destination, "xb") as stream:
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            return hashlib.sha256(Path(destination).read_bytes()).digest() == hashlib.sha256(content).digest()
+        return bool(self._on_gui(save_document, wait=True, timeout=300))
+
 
 def _wallpaper_file() -> Callable[[str], Optional[Path]]:
     """Papel de parede pelo id. Nao depende do Bridge: a abertura ja mostra o fundo escolhido enquanto o nucleo

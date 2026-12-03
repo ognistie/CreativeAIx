@@ -117,6 +117,11 @@ class CodeAgent(BaseAgent):
         self._config = get_config()
 
     def plan(self, task, context=None):
+        from core.document_artifact import requested_format
+        said = f"{self._extract_original_task(task) or ''} {self._extract_task_text(task)}"
+        if requested_format(said) in ('pdf', 'docx'):
+            from agents.artifact_planner import plan_artifact
+            return plan_artifact(self, task, context)
         params = task.get('params', {}) if isinstance(task, dict) else {}
         target = params.get('continue') or {}
         editing = target.get('type') == 'code' and target.get('folder')

@@ -186,7 +186,8 @@ class ControllerIntegration(unittest.TestCase):
     """O _run de verdade com agentes falsos: os eventos saem nos pontos certos, sem mudar a execucao."""
 
     def run_task(self, results, ledger, cancel_at=None, retryable=False, action="wait", *,
-                 goal="fazer", domain="DESKTOP", steps=None, execute_step=None, agent_plan=None):
+                 goal="fazer", domain="DESKTOP", steps=None, execute_step=None, agent_plan=None,
+                 subtasks=None, agents=None, context_factory=None, session_id=None):
         from desktop.controller import Controller
         c = Controller.__new__(Controller)
         c.state = {"running": True}
@@ -197,6 +198,7 @@ class ControllerIntegration(unittest.TestCase):
         c._plan_gate = threading.Event()
         c._plan_ok, c._plan_token = False, ""
         c._voice_hints = {}
+        c._start_watchdog = Mock()
         c._ai_client = Mock(metrics={})
         c._config = Mock(get=lambda key, default=None: default)
         c._brain = Mock(last_skills={}, write_plan=Mock(return_value=None), context_for=Mock(return_value=""))
@@ -205,9 +207,13 @@ class ControllerIntegration(unittest.TestCase):
         c.narrator = Mock()
         from core.session import Session
         c.session = Session()
+        if session_id:
+            c.session.id = session_id
         c.session.save = lambda *a, **k: None
-        c._ContextManager = lambda: Mock(prepare_subtask=lambda s, i: s, extract_from_results=Mock(return_value={}),
+        c._ContextManager = lambda: Mock(prepare_subtask=lambda s, i: s, extract=Mock(return_value={}), extract_from_results=Mock(return_value={}),
                                          after_subtask=Mock(), has_folder=False)
+        if context_factory:
+            c._ContextManager = context_factory
         action = "vision_click" if retryable else action
         agent = Mock(spec=["plan"])
         agent.plan.return_value = {"steps": steps if steps is not None else [
@@ -215,8 +221,8 @@ class ControllerIntegration(unittest.TestCase):
             for i in range(len(results))]}
         if agent_plan is not None:
             agent.plan.return_value = agent_plan
-        c.agents = {domain: agent}
-        c.maestro = Mock(analyze=Mock(return_value={"analysis": "a", "skills": [], "subtasks": [
+        c.agents = agents or {domain: agent}
+        c.maestro = Mock(analyze=Mock(return_value={"analysis": "a", "skills": [], "subtasks": subtasks or [
             {"agent": domain, "task": goal, "params": {}, "original_task": goal}]}))
         sequence = iter(results)
 
@@ -224,13 +230,16 @@ class ControllerIntegration(unittest.TestCase):
             result = execute_step(a, p) if execute_step else next(sequence)
             if cancel_at == "during":
                 c._cancel_event.set()
-            return {"action": a, "params": p, **result}
+            record = {"action": a, "params": p, **result}
+            c.engine.workspace[f"step_{len(c.engine.workspace) + 1}"] = record
+            return record
         c.engine = Mock(execute=Mock(side_effect=execute), workspace={}, last_say="")
         c.engine.vision = Mock()
         c._after_turn = Mock()
         c._metrics_delta = lambda before, after: {}
         c._emit_usage = lambda: None
         with patch("core.task_ledger.get_ledger", return_value=ledger), patch("desktop.controller.history_store.append"), \
+                patch("core.observer.observe", return_value=None), \
                 patch("core.plan_validator.validate_steps", return_value=Mock(approved=True)), \
                 patch("core.followup.resolve", return_value={"task": goal, "kind": "new", "target": None}), \
                 patch("core.followup.from_hint", return_value=None), \
@@ -248,6 +257,225 @@ class ControllerIntegration(unittest.TestCase):
         ids = self.ledger.task_ids()
         self.assertEqual(len(ids), 1)
         return self.ledger.load(ids[0])
+
+    def test_conventional_requests_run_three_graphs_through_shared_coordinator(self):
+        from core.artifact_builder import build_workbook
+        from core.automation_files import FileActions
+        from core.composed_runtime import execute_graph
+        from core.context_manager import ContextManager
+        from openpyxl import load_workbook
+
+        root = Path(self.tmp.name)
+        sources = [root / "primeira.txt", root / "segunda.txt"]
+        sources[0].write_text("12", encoding="utf-8")
+        sources[1].write_text("30", encoding="utf-8")
+        file_agent, data_agent = Mock(spec=["plan"]), Mock(spec=["plan"])
+        file_agent.plan.side_effect = lambda payload, **_: {"steps": [
+            {"action": "read_file", "params": {"path": payload["params"]["path"]}}]}
+
+        def plan_data(payload, **_):
+            total = sum(map(int, payload["params"]["values"].split(",")))
+            return {"steps": [{"action": "create_workbook", "params": {"manifest": {
+                "name": "Soma", "sheets": [{"title": "Resultado", "rows": [["Total"], [total]]}]}}}]}
+
+        data_agent.plan.side_effect = plan_data
+        agents = {"FILE": file_agent, "DATA": data_agent}
+        files = FileActions()
+        def dispatch(action, params):
+            if action == "read_file":
+                return files._read_file(params)
+            return build_workbook(params["manifest"], root=root)
+
+        for count in (0, 1, 2):
+            with self.subTest(predecessors=count):
+                plan = [{"agent": "FILE", "task": "Ler a quantidade",
+                         "params": {"path": str(source)}} for source in sources[:max(1, count)]]
+                if count:
+                    node = {"agent": "DATA", "task": "Somar quantidades", "depends_on": 1,
+                            "params": {"values": ",".join(f"{{output_text_{i+1}}}" for i in range(count))}}
+                    if count > 1:
+                        node["requires"] = [2]
+                    plan.append(node)
+                ledger = TaskLedger(root / f"ledger-{count}")
+                previous = set(root.glob("Soma-*/Soma.xlsx"))
+                with patch("core.composed_runtime.execute_graph", wraps=execute_graph) as shared, \
+                     patch("core.observer.observe", return_value=None):
+                    self.run_task([], ledger, goal=f'Leia "{sources[0]}"' if not count else
+                                  "Some os valores dos arquivos indicados e monte uma planilha",
+                                  subtasks=plan, agents=agents, context_factory=ContextManager,
+                                  execute_step=dispatch)
+                shared.assert_called_once()
+                task = ledger.load(ledger.task_ids()[0])
+                self.assertEqual(task["state"], "completed", task.get("error"))
+                self.assertTrue(task["verified"])
+                self.assertEqual([row["node"] for row in task["steps_done"]], list(range(1, len(plan) + 1)))
+                self.assertEqual(task["goal_verified"], count == 0)
+                if count:
+                    output_path, = set(root.glob("Soma-*/Soma.xlsx")) - previous
+                    book = load_workbook(output_path, read_only=True)
+                    try:
+                        self.assertEqual(book.active["A2"].value, sum((12, 30)[:count]))
+                    finally:
+                        book.close()
+
+    def test_chat_command_resumes_durable_read_under_same_session(self):
+        from core.automation_files import FileActions
+
+        base = Path(self.tmp.name).resolve()
+        first, second = base / "a.txt", base / "b.txt"
+        second.write_text("curto", encoding="utf-8")
+        goal = f'Leia "{first}" e "{second}"'
+        controller = self.run_task([], self.ledger, goal=goal, session_id="sessao-fixture")
+        controller.maestro.analyze.assert_not_called()
+        token, = [key for key in self.ledger.task_ids() if key.startswith("read-")]
+        first.write_text("anterior", encoding="utf-8")
+        calls = []
+        original = FileActions._read_file
+
+        def observed(engine, params):
+            calls.append(params["path"])
+            return original(engine, params)
+
+        with patch.object(FileActions, "_read_file", observed):
+            self.run_task([], TaskLedger(self.ledger.root), goal=f"/retomar-leitura {token} {goal}",
+                          session_id="sessao-fixture")
+        self.assertEqual(calls, [str(first)])
+        finished = [e for key in self.ledger.task_ids() if not key.startswith("read-")
+                    for e in self.ledger.events(key) if e["type"] == "finished"]
+        self.assertEqual(sum(e.get("goal_verified") is True for e in finished), 1)
+
+    def test_explicit_read_refuses_wrong_target_before_dispatch(self):
+        source = Path(self.tmp.name) / "original.txt"
+        other = source.with_name("errado.txt")
+        source.write_text("original", encoding="utf-8")
+        other.write_text("errado", encoding="utf-8")
+        for index, step in enumerate((
+            {"action": "read_file", "params": {"path": str(other)}},
+            {"action": "list_files", "params": {"path": str(source.parent)}},
+        )):
+            ledger = TaskLedger(Path(self.tmp.name) / f"reject-{index}")
+            controller = self.run_task([], ledger, goal=f'Leia "{source}"', domain="FILE", steps=[step])
+            controller.engine.execute.assert_not_called()
+            task = ledger.load(ledger.task_ids()[0])
+            self.assertFalse(task["goal_verified"])
+            self.assertIn("não cobre", task["error"])
+
+    def test_original_incident_manifest_cannot_fulfil_pdf_goal(self):
+        fixture = Path(__file__).parent / 'fixtures' / 'artifact_incident'
+        manifest = {'name': 'relatorio', 'files': [{'path': p.name, 'content': p.read_text(encoding='utf8')}
+                                                for p in sorted(fixture.glob('*.md'))]}
+        from core.artifact_builder import build_project
+        baseline = TaskLedger(Path(self.tmp.name) / 'baseline')
+        with patch('core.document_artifact.requested_format', return_value=''), \
+                patch('core.artifact_builder._default_root', return_value=Path(self.tmp.name).resolve() / 'old-output'):
+            self.run_task([], baseline, goal='Gere um relatório PDF e entregue na conversa', domain='CODE',
+                          steps=[{'action': 'create_project', 'params': {'manifest': manifest}}],
+                          execute_step=lambda _, params: build_project(params['manifest'], root=Path(self.tmp.name).resolve() / 'old-output'))
+        self.assertEqual(baseline.load(baseline.task_ids()[0])['state'], 'completed')
+        self.assertFalse(list((Path(self.tmp.name) / 'old-output').rglob('*.pdf')))
+        controller = self.run_task([], self.ledger, goal='Gere um relatório PDF e entregue na conversa',
+                                   domain='CODE', steps=[{'action': 'create_project', 'params': {'manifest': manifest}}])
+        controller.engine.execute.assert_not_called()
+        task = self.only_task()
+        self.assertEqual(task['state'], 'failed')
+        self.assertFalse(task['goal_verified'])
+        self.assertIn('formato solicitado', task['error'])
+
+    def test_pdf_source_report_is_delivered_as_partial_with_real_registry(self):
+        from core.source_report import build_source_report
+        from core.document_artifact import resolve_artifact
+        from core.context_manager import ContextManager
+        root = Path(self.tmp.name).resolve()
+        source = root / 'source'
+        source.mkdir()
+        (source / 'agent.py').write_text('def execute():\n    return 42\n', encoding='utf8')
+        output = root / 'output'
+        goal = f'Analise o código da pasta "{source}" e gere um PDF na conversa'
+        def execute(action, params):
+            return build_source_report(params['source'], session='fixture', run=self.ledger.task_ids()[0], root=output)
+        controller = self.run_task([], self.ledger, goal=goal, domain='CODE', session_id='fixture',
+                                   steps=[{'action': 'create_source_report', 'params': {'source': str(source)}}],
+                                   execute_step=execute, context_factory=ContextManager)
+        entry = controller._after_turn.call_args.args[3]
+        record, = entry['artifacts']['documents']
+        path = resolve_artifact(record['artifact_id'], 'fixture', root=output)
+        self.assertTrue(path.is_file())
+        self.assertFalse(entry['success'])
+        self.assertEqual(entry['outcome'], 'partial')
+        self.assertIn('PDF', entry['artifact_delivery_error'])
+
+    def test_docx_request_is_rendered_verified_and_delivered_through_controller(self):
+        # Entrega A: pedido convencional de DOCX -> plano create_document(format=docx) -> arquivo real gerenciado
+        # -> verificação em camadas -> cartão na conversa (registro por sessão), sem chamada a modelo
+        from core.document_artifact import build_document, resolve_artifact
+        from core.document_model import read_docx
+        from core.context_manager import ContextManager
+        output = Path(self.tmp.name).resolve() / 'managed'
+        manifest = {'name': 'resumo', 'title': 'Resumo do projeto', 'toc': True,
+                    'blocks': [{'type': 'heading', 'level': 1, 'text': 'Contexto'},
+                               {'type': 'paragraph', 'text': 'O projeto tem dois módulos.'},
+                               {'type': 'table', 'header': ['Módulo', 'Função'], 'rows': [['a.py', 'leitura']]}]}
+        goal = 'Gere um documento Word com o resumo do projeto e entregue na conversa'
+
+        def execute(action, params):
+            return build_document(params['manifest'], session='fixture', run=self.ledger.task_ids()[0],
+                                  root=output, fmt=params['format'])
+        controller = self.run_task([], self.ledger, goal=goal, domain='CODE', session_id='fixture',
+                                   steps=[{'action': 'create_document',
+                                           'params': {'manifest': manifest, 'format': 'docx'}}],
+                                   execute_step=execute, context_factory=ContextManager)
+        entry = controller._after_turn.call_args.args[3]
+        record, = entry['artifacts']['documents']
+        path = resolve_artifact(record['artifact_id'], 'fixture', root=output)
+        self.assertEqual(path.suffix, '.docx')
+        self.assertIn('O projeto tem dois módulos.', read_docx(path))
+        task = self.only_task()
+        self.assertTrue(task['verified'], task.get('error'))
+        with self.assertRaises(ValueError):
+            resolve_artifact(record['artifact_id'], 'outra-sessao', root=output)
+
+    def test_source_analysis_beyond_limit_is_delivered_as_partial_docx(self):
+        # Entrega B, cenários 1/2/15: análise real de fontes pelo Controller, mais arquivos que o limite,
+        # DOCX entregue e verificado, objetivo NÃO declarado integral
+        from core.source_report import build_source_report
+        from core.document_artifact import resolve_artifact
+        from core.document_model import read_docx
+        from core.context_manager import ContextManager
+        root = Path(self.tmp.name).resolve()
+        source = root / 'repo'
+        source.mkdir()
+        for i in range(6):
+            (source / f'mod_{i}.py').write_text(f'"""Módulo {i}."""\ndef f{i}():\n    return {i}\n', encoding='utf8')
+        output = root / 'output'
+        goal = f'Analise o código da pasta "{source}" e gere um documento Word na conversa'
+
+        def execute(action, params):
+            with patch('core.source_analysis.MAX_FILES', 4):
+                return build_source_report(params['source'], session='fixture', run=self.ledger.task_ids()[0],
+                                           root=output, fmt=params['format'])
+        controller = self.run_task([], self.ledger, goal=goal, domain='CODE', session_id='fixture',
+                                   steps=[{'action': 'create_source_report',
+                                           'params': {'source': str(source), 'format': 'docx'}}],
+                                   execute_step=execute, context_factory=ContextManager)
+        entry = controller._after_turn.call_args.args[3]
+        record, = entry['artifacts']['documents']
+        path = resolve_artifact(record['artifact_id'], 'fixture', root=output)
+        self.assertEqual(path.suffix, '.docx')
+        self.assertIn('Cobertura PARCIAL', read_docx(path))
+        self.assertFalse(entry['success'])
+        self.assertEqual(entry['outcome'], 'partial')
+
+    def test_missing_agent_reports_the_reason(self):
+        controller = self.run_task([], self.ledger, goal='Gere um documento Word com o resumo', domain='DATA')
+        controller.engine.execute.assert_not_called()
+        self.assertIn('CODE', controller._after_turn.call_args.args[3]['error'])
+
+    def test_pdf_goal_refuses_docx_plan_before_dispatch(self):
+        manifest = {'name': 'r', 'title': 'T', 'blocks': [{'type': 'paragraph', 'text': 'x'}]}
+        controller = self.run_task([], self.ledger, goal='Gere um relatório PDF e entregue na conversa', domain='CODE',
+                                   steps=[{'action': 'create_document', 'params': {'manifest': manifest, 'format': 'docx'}}])
+        controller.engine.execute.assert_not_called()
+        self.assertIn('formato solicitado', self.only_task()['error'])
 
     def test_successful_task_is_recorded_from_start_to_end(self):
         self.run_task([{"success": True, "verified": True, "status": "succeeded", "result": "ok"}],
@@ -294,6 +522,39 @@ class ControllerIntegration(unittest.TestCase):
         self.assertEqual((task["state"], task["outcome"]), ("completed", "objective"))
         events = self.ledger.events(task["id"])
         self.assertEqual(sum(event.get("kind") == "planning_recovery" for event in events), 1)
+
+    def test_semantic_replanning_uses_same_agent_before_effect(self):
+        agent = Mock(spec=["plan"])
+        agent.plan.side_effect = [
+            {"steps": [], "planning_failure": "decode", "error": "formato inválido"},
+            {"steps": [{"action": "wait", "params": {"seconds": 0}, "description": "aguardar"}]}]
+        self.run_task([{"success": True, "result": "ok"}], self.ledger,
+                      goal="aguarde", domain="CODE", agents={"CODE": agent})
+        self.assertEqual(agent.plan.call_count, 2)
+        first, second = agent.plan.call_args_list
+        self.assertEqual(first.args[0], second.args[0])
+        self.assertFalse(second.kwargs["context"]["planning_observation"]["effect_started"])
+        events = self.ledger.events(self.only_task()["id"])
+        self.assertEqual(sum(e.get("kind") == "planning_recovery" for e in events), 1)
+
+    def test_pending_subtask_replacement_preserves_original_request(self):
+        from core.run_context import RunContext
+        initialize = RunContext.__post_init__
+        proposed = Mock(return_value={"node": 1, "task": "aguarde um instante"})
+        def configure(run):
+            initialize(run)
+            run.pending_replanner = proposed
+        agent = Mock(spec=["plan"])
+        agent.plan.side_effect = [
+            {"steps": [], "planning_failure": "decode"},
+            {"steps": [{"action": "wait", "params": {"seconds": 0}, "description": "aguardar"}]}]
+        with patch.object(RunContext, "__post_init__", configure):
+            self.run_task([{"success": True, "result": "ok"}], self.ledger,
+                          goal="aguarde", domain="CODE", agents={"CODE": agent})
+        proposed.assert_called_once_with(1, "aguarde")
+        payload = agent.plan.call_args.args[0]
+        self.assertEqual(payload["task"], "aguarde um instante")
+        self.assertEqual(payload["original_task"], "aguarde")
 
     def test_wait_only_is_completed_without_outcome_evidence(self):
         self.run_task([{"success": True, "verified": True, "status": "succeeded", "result": "ok"}], self.ledger)

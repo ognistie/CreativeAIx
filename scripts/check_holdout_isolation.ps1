@@ -26,12 +26,19 @@ $marker = Join-Path $rootPath '.holdout-boundary'
 $payload = 'creative-aix-holdout-acl-v1'
 if ($Operation -eq 'ProbeAuthor') {
     if ($here -ne $author) { throw 'A sondagem requer a identidade autora.' }
+    $readDenied = $false
+    $writeDenied = $false
     try { $null = [IO.File]::ReadAllText($marker) }
-    catch [UnauthorizedAccessException] {
-        '{"role":"author","read_denied":true}'
-        return
+    catch [UnauthorizedAccessException] { $readDenied = $true }
+    try {
+        $stream = [IO.File]::Open($marker, 'Open', 'Write', 'ReadWrite')
+        $stream.Dispose()
+    } catch [UnauthorizedAccessException] { $writeDenied = $true }
+    if (-not ($readDenied -and $writeDenied)) {
+        throw 'O autor obteve acesso de leitura ou escrita ao marcador.'
     }
-    throw 'O autor conseguiu ler o marcador.'
+    '{"role":"author","read_denied":true,"write_denied":true}'
+    return
 }
 if ($here -ne $evaluator) { throw 'Execute a operação com a identidade avaliadora.' }
 if ($Operation -eq 'Provision') {

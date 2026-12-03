@@ -2,8 +2,8 @@
 from core.file_contracts import FIELDS, request_roots, validate
 
 TOOLS = {
-    'CODE': {'create_project', 'edit_project', 'revert_project', 'wait'},
-    'DATA': {'create_workbook', 'wait'},
+    'CODE': {'create_project', 'create_document', 'create_source_report', 'edit_project', 'revert_project', 'wait'},
+    'DATA': {'create_workbook', 'create_document', 'wait'},
     'FILE': set(FIELDS) | {'wait'},
     'WEB': {'open_url', 'browser_task', 'browser_click', 'browser_read', 'web_goto', 'web_new_tab',
             'web_click', 'web_type', 'web_key', 'web_read', 'wait', 'wait_for_window', 'focus_window'},
@@ -30,6 +30,13 @@ def blocked_hotkey(keys) -> bool:
 def authorize(agent, task, action, params, *, file_scope=None):
     if action not in TOOLS.get(agent, set()):
         return f'Ferramenta {action} nao autorizada para {agent or "contexto ausente"}.'
+    if action == 'create_source_report':
+        from core.source_report import request
+        source = request(task)
+        if source is None or (params or {}).get('source') != source:
+            return 'A origem do relatório deve corresponder ao caminho explícito do pedido.'
+    if action in ('create_document', 'create_source_report') and (params or {}).get('format', 'pdf') not in ('pdf', 'docx'):
+        return 'Formato de documento não suportado pelo renderizador local.'
     from core.egress import offline
     if offline() and (agent == "EXTCODE" or (agent == "WEB" and action not in {"browser_read", "wait"})
                       or (agent == "DESKTOP" and action not in {"wait", "wait_for_window", "wait_for_element"})

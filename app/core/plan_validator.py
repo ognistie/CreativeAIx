@@ -194,7 +194,7 @@ def validate_steps(agent: str, subtask: dict, steps: list, task: str) -> Validat
         v.add("POL-000", shape)
         return v
     if agent in ('CODE', 'DATA'):
-        allowed = {'create_project', 'edit_project', 'revert_project'} if agent == 'CODE' else {'create_workbook'}
+        allowed = {'create_project', 'create_document', 'create_source_report', 'edit_project', 'revert_project'} if agent == 'CODE' else {'create_workbook', 'create_document'}
         if any(step.get('action') not in allowed for step in steps):
             v.add('POL-008', 'CODE/DATA aceitam apenas artefatos declarativos')
         return v

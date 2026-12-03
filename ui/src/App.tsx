@@ -377,6 +377,15 @@ export function App() {
   );
 }
 
+function ResumeHistory({ onOpenTask }: { onOpenTask: () => void }) {
+  const task = useTask();
+  return <HistoryView busy={task.busy} onResume={(command) => {
+    if (task.busy) return;
+    startTask(command, { dryRun: false, report: false });
+    onOpenTask();
+  }} />;
+}
+
 function PageView({
   page,
   go,
@@ -396,7 +405,7 @@ function PageView({
     case "task":
       return <TaskView dev={harness?.dev} />;
     case "history":
-      return <HistoryView />;
+      return <ResumeHistory onOpenTask={() => go("task")} />;
     case "activity":
       return <ActivityView onAnswer={() => go("task")} />;
     case "library":
