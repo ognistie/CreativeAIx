@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "python": "3.11.9",
+  "source_digest": "e60ff3900cc4099fc65c370b0cae04972c79eb1d597d188018584b29c8f62735",
+  "checks": [
+    {
+      "name": "dependencies",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.81
+    },
+    {
+      "name": "compile",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.36
+    },
+    {
+      "name": "regressions",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 273.64
+    },
+    {
+      "name": "smoke",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 20.42
+    },
+    {
+      "name": "vault",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.22
+    },
+    {
+      "name": "whitespace",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.14
+    }
+  ],
+  "vault_deletions": 0,
+  "curation_errors": [],
+  "reviewed_vault_deletions": 0,
+  "pending_vault_deletions": 0,
+  "suspected_secret_files": [],
+  "source_unchanged": true,
+  "code_ready": true,
+  "main_ready": true,
+  "production_ready": false,
+  "production_pending": [
+    "representative native-app end-to-end coverage",
+    "human audio and interruption evaluation",
+    "consequential GUI effect authorization",
+    "historical credential revocation confirmation",
+    "release scope and data review"
+  ]
+}

@@ -84,6 +84,8 @@ A integração entre conversa, visão, resultados e seus limites está em [voice
 | Segundo cérebro | `vault/` (fábrica) + `Documentos/AI Farm Agent` (pessoal) | `core/brain_store.py`; escrita só na camada pessoal |
 | Planos aprendidos | `memory/learned_plans.json` | `core/learned_plans.py`: um tipo de pedido com 3 sucessos seguidos e o mesmo plano passa a rodar sem chamar o Maestro; uma falha rebaixa o molde e duas o bloqueiam; políticas e porta de efeitos valem sempre; `learning.autopilot` desliga |
 | Preferências e Harness | `core/user_settings.py`, `core/harness.py` | validados por esquema |
+| Documentos entregues (PDF, DOCX, XLSX) | `%LOCALAPPDATA%/CreativeAIx/artifacts/<sessão>/<execução>/<id>/` | `core/document_model.py` (manifesto v2 e renderizadores), `core/document_artifact.py` (registro com recibo SHA-256, acesso só por id e sessão); ver [Entrega A](entrega-a-artifact-engineering.md) |
+| Análise de fontes | leitura local, nada enviado nem executado | `core/source_analysis.py` (mapa, módulos, relações, riscos com arquivo:linha, cobertura), `core/source_report.py`; ver [Entrega B](entrega-b-source-intelligence.md) |
 | Aparência | `app/design/theme.json` → `ui/src/styles/tokens.css` | contraste AA conferido no gate |
 | Papéis de parede gerativos | `ui/src/lib/scenes.ts`, `lib/wallpaper/` | cena → buffer → estilo; ver [wallpapers.md](wallpapers.md) |
 | Panorama do harness (3D, ao vivo) | `core/panorama.py` (`harnessPanorama`), `ui/src/lib/panorama.ts`, `views/lab/HarnessPanorama.tsx` | roteamento (tráfego do histórico, campo `route`), memória dos agentes e evolução (planos aprendidos, hipóteses do Lab); sinais de eventos observados (`cognitiveActivity`), inspeção e replay sem reexecutar efeitos |

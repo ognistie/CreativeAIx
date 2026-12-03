@@ -1,0 +1,11 @@
+# Integração de leitura convencional ao runtime durável
+
+O Controller reconhece agora `Leia "a.txt" e "b.txt"` com caminhos absolutos locais pelo contrato existente de `resumable_reads`. O usuário pode retomar pelo Histórico após uma interrupção sem ter solicitado previamente a expressão `com retomada`.
+
+A implementação reutiliza TaskSchedule, execute_graph, GraphCheckpoint, RunContext, reservas SQLite, políticas FILE e o botão existente do Histórico. Preserva a leitura já conferida, exige a mesma conversa e pedido original e reconcilia identidade e conteúdo antes de reutilizar o resultado. O reconhecimento é restrito a dois a cinco TXT locais, com arquivos existentes de até 4.999 bytes. A rota anterior continua atendendo os formatos e tamanhos restantes. Pedidos explícitos antigos e tokens persistidos mantêm compatibilidade.
+
+O teste `test_conventional_multiple_reads_use_same_durable_protocol` interrompe o pedido convencional, reabre o ledger e verifica dois resultados únicos. `test_conventional_unsupported_read_preserves_existing_route` cobre o encaminhamento dos casos restantes. `test_chat_command_resumes_durable_read_under_same_session` exercita Controller, início interrompido e retomada do pedido convencional, confirmando que o único novo despacho lê o arquivo pendente e que o objetivo é verificado.
+
+Este incremento remove a exigência de sintaxe especial nesse contrato de leitura. A retomada de planos abertos com efeitos de WEB, DESKTOP e delegação depende de recibos e observadores próprios. A substituição semântica de nós pendentes permanece pendente. A ausência confirmada de VM, duas contas independentes e cadeia de assinatura bloqueia os gates externos de holdout e produção. A validação offline não substitui esses gates.
+
+Oito testes focados passaram, incluindo o caminho do Controller. O gate completo aprovou regressões em 231,86 s, smoke em 18,91 s, dependências, compilação, vault e whitespace. `CODE_READY` e `MAIN_READY` aprovados. O [resultado sanitizado](conventional-read-gate.json) registra o digest e a estabilidade das fontes. `PRODUCTION_READY` permanece falso. Os resultados desta rodada comprovam o contrato de engenharia delimitado, com transporte de planejamento substituído nas fixtures do Controller.

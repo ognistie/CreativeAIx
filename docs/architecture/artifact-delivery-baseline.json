@@ -1,0 +1,14 @@
+{
+  "head": "a26dd2cfc5f8aa134504f557e97c896b0bf04942",
+  "python": "3.11.9",
+  "files": {
+    "app/agents/artifact_planner.py": "5c808a6bc0da4901f0c908d4beefb8ca86df0b2a63f67bb3070461e9aabe68ff",
+    "app/core/goal.py": "72f076f4e4a21f279870e7887be2346fbe99d5b769bc7aff06d0074d2cf3067f",
+    "app/core/verification.py": "bfaed8b519a0ca4f6ba450f2d9b65875fe65a27ad08843e62bbc7eb5e8c16375",
+    "app/desktop/controller.py": "3e5d642718db903fbbce1fd184b85c90c207f113c0385a78d70841d1e847e660",
+    "app/desktop/controller_reply.py": "b6c0d02e521d7ac14b8f9ad782a341248838ef32b17f816d471ba5032891bfa2",
+    "app/core/artifact_builder.py": "e5557ffa8d6c449dad10fe62172297fff8b7e30e617559ab14283a45da6c84ac",
+    "ui/package-lock.json": "e848cb8574a9a48591cf7bd2bd94a4511470b37345b0cb111fa689a4135a9343",
+    "app/requirements-windows-py311.lock.txt": "82b631ddbfe86f38cc8b1814ac49dc046765f5142007ee8766220b02adb8e2f1"
+  }
+}

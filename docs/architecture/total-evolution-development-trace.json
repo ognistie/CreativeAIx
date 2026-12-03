@@ -1,0 +1,148 @@
+[
+  {
+    "fixture": "ledger-0",
+    "state": "completed",
+    "goal_verified": true,
+    "evidence_level": 4,
+    "steps": [
+      {
+        "step": 1,
+        "node": 1,
+        "action": "read_file",
+        "evidence_level": 3
+      }
+    ],
+    "transitions": [
+      {
+        "schema": 1,
+        "subtask": 1,
+        "dependency": null,
+        "state": "ready"
+      },
+      {
+        "schema": 1,
+        "subtask": 1,
+        "dependency": null,
+        "state": "succeeded"
+      }
+    ]
+  },
+  {
+    "fixture": "ledger-1",
+    "state": "completed",
+    "goal_verified": false,
+    "evidence_level": 3,
+    "steps": [
+      {
+        "step": 1,
+        "node": 1,
+        "action": "read_file",
+        "evidence_level": 3
+      },
+      {
+        "step": 2,
+        "node": 2,
+        "action": "create_workbook",
+        "evidence_level": 3
+      }
+    ],
+    "transitions": [
+      {
+        "schema": 1,
+        "subtask": 1,
+        "dependency": null,
+        "state": "ready"
+      },
+      {
+        "schema": 1,
+        "subtask": 1,
+        "dependency": null,
+        "state": "succeeded"
+      },
+      {
+        "schema": 1,
+        "subtask": 2,
+        "dependency": 1,
+        "state": "ready"
+      },
+      {
+        "schema": 1,
+        "subtask": 2,
+        "dependency": 1,
+        "state": "succeeded"
+      }
+    ]
+  },
+  {
+    "fixture": "ledger-2",
+    "state": "completed",
+    "goal_verified": false,
+    "evidence_level": 3,
+    "steps": [
+      {
+        "step": 1,
+        "node": 1,
+        "action": "read_file",
+        "evidence_level": 3
+      },
+      {
+        "step": 2,
+        "node": 2,
+        "action": "read_file",
+        "evidence_level": 3
+      },
+      {
+        "step": 3,
+        "node": 3,
+        "action": "create_workbook",
+        "evidence_level": 3
+      }
+    ],
+    "transitions": [
+      {
+        "schema": 1,
+        "subtask": 1,
+        "dependency": null,
+        "state": "ready"
+      },
+      {
+        "schema": 1,
+        "subtask": 1,
+        "dependency": null,
+        "state": "succeeded"
+      },
+      {
+        "schema": 1,
+        "subtask": 2,
+        "dependency": null,
+        "state": "ready"
+      },
+      {
+        "schema": 1,
+        "subtask": 2,
+        "dependency": null,
+        "state": "succeeded"
+      },
+      {
+        "schema": 1,
+        "subtask": 3,
+        "dependency": 1,
+        "state": "ready",
+        "predecessors": [
+          1,
+          2
+        ]
+      },
+      {
+        "schema": 1,
+        "subtask": 3,
+        "dependency": 1,
+        "state": "succeeded",
+        "predecessors": [
+          1,
+          2
+        ]
+      }
+    ]
+  }
+]
