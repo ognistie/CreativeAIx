@@ -173,6 +173,21 @@ a pedido do usuário — rode o gate de novo e confirme):
    vigia novo `_start_watchdog` (`while True: time.sleep(2)`) virava espera ocupada que prendia o GIL. Corrigido:
    o vigia espera em `self._cancel_event.wait(2)`. O arquivo passa 25/25 em 15 s.
 
+**Gate relançado depois dessas correções: `CODE_READY False`.** A suíte agora termina (1.296 testes em 474 s).
+Os passos dependencies, compile, vault, ui_build, ui_contract e whitespace passaram. Restam:
+
+- `smoke` falhava em "contexto do agente traz o bloco de skills": a mesma causa (conhecimento citado deslocando
+  material curado). Corrigido no commit seguinte: o pacote de conhecimento entra por ÚLTIMO no ContextPacket.
+  O smoke passou inteiro depois disso (0 falhas); o gate completo NÃO foi rodado de novo.
+- 3 erros de ambiente: `test_distribution_integration`, `test_independent_attestation` e `test_production_acceptance`
+  exigem PowerShell 7.4+ (`pwsh`), ausente nesta máquina. Decidir: instalar o pwsh (autorização do dono) ou marcar
+  esses testes como dependentes de ambiente com motivo explícito — sem fingir a prova RSA-PSS.
+- 4 regressões ligadas às mudanças do Chat da rodada cognitiva (não corrigidas; a intenção precisa ser confirmada):
+  - `test_chat_findings.ChatPowerTests` (2 testes): `web_search` não é mais oferecido na primeira chamada do Chat.
+  - `test_chat_findings.ClaudeDesktopConnectorTests.test_bundle_has_a_valid_manifest_and_launcher`.
+  - `test_phase_four_completion.ContextTests...compacts_to_token_limit`: a 2ª linha da memória contextual não é mais
+    uma lista JSON com `origem` (KeyError: 0); o formato mudou com o pacote de conhecimento.
+
 UI nesta branch: `npm run typecheck` ok e `vitest` 77/77. `npm run build` não foi rodado depois das últimas
 mudanças de `ui/src`; o `ui/dist` versionado é o do checkpoint da rodada cognitiva — confira com o passo `ui_build`
 do gate.
