@@ -33,6 +33,7 @@ _trace = ContextVar("cognitive_trace", default=None)
 class ActivityTrace:
     def __init__(self, run_id, publish=lambda event: None):
         self.run_id, self.publish = run_id, publish
+        self.task_id = ""                      # id do ledger/histórico, quando já existe
         self.started, self.events, self.dropped = monotonic(), [], 0
         self._lock = RLock()
 
@@ -52,7 +53,7 @@ class ActivityTrace:
                  "action": str(action)[:64]}
         self.events.append(event)
         try:
-            self.publish({**event, "run_id": self.run_id})
+            self.publish({**event, "run_id": self.run_id, "task_id": self.task_id})
         except Exception:
             pass  # A falha do observatorio nao altera a execucao da tarefa.
 

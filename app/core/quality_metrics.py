@@ -19,8 +19,9 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 APP = Path(__file__).resolve().parents[1]
-HISTORY = APP / "desktop" / "data" / "history.jsonl"
-AUTHZ = APP / "memory" / "authorization.jsonl"
+from core.runtime_paths import state_path
+HISTORY = state_path('desktop/history.jsonl', APP / "desktop" / "data" / "history.jsonl")
+AUTHZ = state_path('memory/authorization.jsonl', APP / "memory" / "authorization.jsonl")
 STALL = "parado: a tarefa ficou sem avançar"
 
 

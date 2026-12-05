@@ -157,6 +157,11 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
         except Exception as e:
             self.interrupted_tasks = []
             print(f"  [tarefas] recuperacao falhou (nao critico): {type(e).__name__}")
+        try:                # documentos: só restos de publicação interrompida; retenção só se configurada
+            from core.document_artifact import cleanup
+            cleanup(retention_days=max(0, int(get_config().get("documents.retention_days", 0) or 0)))
+        except Exception as e:
+            print(f"  [documentos] limpeza falhou (nao critico): {type(e).__name__}")
 
         self.state = {"running": False}
         self._cancel_event = threading.Event()
@@ -211,8 +216,11 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             bus.emit("voice_command", {"text": task, "heard": heard, "executing": True,
                                        "run_id": run_id, "session_id": self.session.id})
 
+        queued_at = time.perf_counter()
+
         def run():
             self._tls.voice = source == "voice"
+            self._tls.queued_at = queued_at          # C6: tempo de fila até a thread começar
             self._run(task, dry_run, generate_report, run_id)
 
         threading.Thread(target=run, daemon=True).start()
@@ -312,6 +320,14 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
         self._touch()
         self._start_watchdog(self._tls.run_id)
         try:
+            self._tls.resume = None
+            from core.conventional_resume import analyze as analyze_resume, parse as parse_resume
+            resume_id = parse_resume(task) if not getattr(self._tls, "voice", False) else None
+            if resume_id:
+                from core.task_ledger import get_ledger
+                self._tls.resume = analyze_resume(get_ledger(), resume_id, session=self.session.id)
+                if self._tls.resume.resumable:
+                    task = self._tls.resume.goal       # contrato e políticas valem para o pedido ORIGINAL
             config = getattr(self, "_config", {})
             usd = float(config.get("execution.model_budget_usd", 0))
             timeout = float(config.get("execution.run_limit_s", 0))
@@ -323,6 +339,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             from core.file_contracts import conversation_roots
             run = RunContext(task, cancelled, deadline, budget, dry_run=dry_run,
                              file_roots=tuple(conversation_roots(self.session)))
+            from core.effect_observation import EffectObserver
+            run.effect_observer = EffectObserver(self.engine)
             from core.egress import offline
             if budget is not None and deadline is not None and config.get("execution.model_replan", False) is True and not offline():
                 from core.objective_replanner import choose_read_strategy, choose_strategy
@@ -339,11 +357,27 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 from core.objective_replanner import propose_subtask
                 run.pending_replanner = lambda node, pending: propose_subtask(
                     self._ai_client, config.get_model("maestro"), run.contract.original, node, pending)
+                if config.get("execution.graph_patch", False) is True:
+                    from core.objective_replanner import propose_graph_patch
+
+                    def patch_graph(state):
+                        try:
+                            with budget_scope(budget):
+                                return propose_graph_patch(self._ai_client, config.get_model("maestro"),
+                                                           run.contract.original, state, set(self.agents))
+                        except (RuntimeError, ValueError):
+                            return None
+                    run.graph_patcher = patch_graph
             bind_cancel(run.interrupted)
             from core.panorama import ActivityTrace, activity_scope, activity
             trace = ActivityTrace(self._tls.run_id, lambda e: self._emit("cognitive_activity", e))
             self._tls.cognitive_trace = trace
-            with budget_scope(run.budget), activity_scope(trace):
+            from core.phase_timing import PhaseClock, scope as phase_scope
+            clock = PhaseClock(getattr(self._tls, "queued_at", None))
+            self._tls.queued_at, self._tls.phase_clock = None, clock
+            from core.memory_types import access_scope
+            with budget_scope(run.budget), activity_scope(trace), phase_scope(clock), access_scope(
+                    self.session.id, allow_personal=config.get('memory.allow_personal_retrieval', False) is True):
                 self._run_inner(task, dry_run, gen_report, run_id, run=run)
         except Exception as error:
             # Falha antes do try interno (registro, metricas): a tarefa termina com erro em vez de deixar o app
@@ -372,7 +406,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
 
         def watch():
             while True:
-                time.sleep(2)
+                # Espera no evento (não em time.sleep): cancelar acorda o vigia na hora, e o laço nunca vira espera
+                # ocupada se o relógio estiver substituído (testes que trocam time.sleep).
+                self._cancel_event.wait(2)
                 with self._lock:
                     if not self.state.get("running") or self._run_id != run_id or self._cancel_event.is_set():
                         return
@@ -406,6 +442,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
         from core.task_ledger import get_ledger
         run.ledger, run.task_id = get_ledger(), entry["id"]
         ledger, task_id = run.ledger, run.task_id
+        trace = getattr(self._tls, "cognitive_trace", None)
+        if trace is not None:
+            trace.task_id = task_id            # G0: eventos da tela, histórico e ledger com o mesmo id
         voice_source = getattr(self._tls, "voice", False) is True
         self._ledger_call(ledger.begin, task_id, task, source="voz" if voice_source or task.strip() in self._voice_hints else "texto",
                           dry_run=dry_run, session_id=self.session.id)
@@ -449,7 +488,29 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             read_request = resumable_reads.parse(said) if not from_voice else None
             if said.lstrip().startswith("/planilha-documento") and not document_request:
                 raise ValueError('Digite /planilha-documento "caminho absoluto do arquivo.txt".')
-            if document_request or read_request or artifact_format:
+            resume = getattr(self._tls, "resume", None)
+            self._tls.resume = None
+            if resume is not None and not resume.resumable:
+                entry["error"] = "Retomada recusada: " + resume.reason
+                self._emit("error", {"msg": entry["error"]})
+                self._log("WARN", "MAESTRO", entry["error"])
+                turn["recorded"] = True
+                return
+            if resume is not None and getattr(run, "journal", None) is not None:
+                # Orçamento: o que a tarefa interrompida gastou conta contra a retomada (reinício não devolve saldo)
+                from core.budget_journal import BudgetDenied
+                try:
+                    run.journal.inherit(resume.task_id)
+                except BudgetDenied as denied:
+                    entry["error"] = "Retomada recusada: " + str(denied)
+                    self._emit("error", {"msg": entry["error"]})
+                    turn["recorded"] = True
+                    return
+            if resume is not None:
+                self._ledger_call(ledger.note, task_id, "resumes", source=resume.task_id,
+                                  done=sorted(resume.done), rerun=sorted(resume.rerun))
+                self._log("INFO", "MAESTRO", f"Retomando {resume.task_id}: {resume.summary()}")
+            if document_request or read_request or artifact_format or resume:
                 res = {"kind": "new", "target": "", "task": said}
             else:
                 res = from_hint(said, self.session, self._voice_hints.pop(said.strip(), None)) \
@@ -503,14 +564,17 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             # Planos aprendidos: pedido novo, sem depender da conversa, cujo molde ja deu certo varias vezes com o
             # mesmo plano -> executa o plano sem chamar o Maestro (core/learned_plans.py). Validado como um do modelo.
             from core.learned_plans import get_learned
-            learnable = kind == "new" and res.get("via") != "pending" and not dry_run
+            learnable = kind == "new" and res.get("via") != "pending" and not dry_run and resume is None
             from core.source_report import request as source_request
             source_report_request = artifact_format in ("pdf", "docx") and source_request(said) is not None
             artifact_plan = ({"analysis": "Produzir o artefato solicitado no formato " + artifact_format.upper(),
                               "subtasks": [{"agent": "DATA" if artifact_format == "xlsx" else "CODE",
                                             "task": said, "params": {}, "original_task": said}]}
                              if artifact_format and (not run.contract.sources or source_report_request) else None)
-            plan = (resumable_reads.plan(read_request[1]) if read_request else None) \
+            resume_plan = ({"analysis": "Retomada de " + resume.task_id + ": " + resume.summary(),
+                            "subtasks": [dict(sub) for sub in resume.subtasks], "fast_path": "retomada"}
+                           if resume is not None else None)
+            plan = resume_plan or (resumable_reads.plan(read_request[1]) if read_request else None) \
                 or (document_workbook.plan() if document_request else None) or ext_plan or artifact_plan \
                 or vault_plan(route_task) or existing_plan(route_task, self.session) \
                 or continue_plan(route_task, kind, target, self.session) \
@@ -630,7 +694,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     "summary": plan.get("analysis", ""),
                     "steps": [f"[{s.get('agent', '')}] {s.get('task', '')}" for s in plan.get("subtasks", [])]}})
                 self._log("INFO", "MAESTRO", "Aguardando aprovação do plano")
-                approved = self._plan_gate.wait(180) and self._plan_ok
+                from core.phase_timing import measure
+                with measure("user_wait"):
+                    approved = self._plan_gate.wait(180) and self._plan_ok
                 with self._lock:
                     self._plan_token = ""
                     skipped_steps = {n for n in self._plan_skip if n <= len(plan.get("subtasks", []))}
@@ -672,6 +738,11 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             }})
 
             self._ledger_call(ledger.plan, task_id, [f"[{s['agent']}] {s['task']}" for s in subtasks])
+            from core.conventional_resume import record_graph
+            self._ledger_call(record_graph, ledger, task_id, subtasks)
+            if resume is not None:
+                skipped |= set(resume.skipped)
+                skipped_steps |= set(resume.skipped)
             if read_request:
                 if skipped_steps or dry_run:
                     entry["error"] = "Leitura retomável requer a aprovação do lote completo."
@@ -721,7 +792,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 nonlocal all_success, halted
                 self._ledger_call(ledger.checkpoint, task_id, node.id, node.dependency, state,
                                   predecessors=node.predecessors if len(node.predecessors) > 1 else ())
-                if state == "skipped":
+                if state == "skipped" and subtasks[node.id - 1].get("removed"):
+                    self._log("INFO", "MAESTRO", f"Subtarefa {node.id} removida pelo ajuste do plano.")
+                elif state == "skipped":
                     skipped.add(node.id)
                     self._log("INFO", "MAESTRO", f"Subtarefa {node.id} pulada pela revisão.")
                 elif state == "blocked":
@@ -786,6 +859,15 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                             }
                     except (ValueError, TypeError):
                         pass
+
+                if agent_name == "CODE" and document_parent:
+                    # Revisão de documento: a versão anterior entra como DADO de contexto, nunca como instrução
+                    try:
+                        from core.document_artifact import load_manifest
+                        legacy_ctx = {**(legacy_ctx or {}), "documento_anterior": load_manifest(
+                            document_parent, self.session.id)}
+                    except (ValueError, OSError):
+                        document_parent_missing.append(document_parent)
 
                 # Plano do agente
                 if agent_name == "DESKTOP" and subtask_params.get("app"):
@@ -888,6 +970,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 self.engine.authorized_task = said
                 self.engine.effect_scope = task_id      # cada efeito no maximo uma vez nesta tarefa
                 self.engine.effect_session = self.session.id
+                self.engine.document_parent = document_parent if not document_parent_missing else None
                 self.engine.confirm_effect = lambda question: self._wait_effect(question, from_voice)
                 def copy_probe(source, destination):
                     if not dry_run:
@@ -899,6 +982,19 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     self._ledger_call(ledger.progress, task_id, step_n, msg)
                 self.engine.on_progress = on_progress
 
+                from core.node_progress import record_contract, record_receipt, restore_step, steps_digest
+                from core.task_ledger import LedgerUnavailable
+                prefix = resume.prefixes.get(node.id) if resume else None
+                if prefix and steps_digest(agent_steps) != prefix['digest']:
+                    raise LedgerUnavailable('O plano do agente mudou; retomada do prefixo bloqueada.')
+                checkpoint_steps = (not dry_run and ledger.enabled and agent_name == 'FILE'
+                                    and any(step.get('action') in ('create_folder', 'copy_file', 'move_file')
+                                            for step in agent_steps))
+                if checkpoint_steps:
+                    record_contract(ledger, task_id, node.id, agent_steps, self.session.id, agent_name)
+                if not dry_run and ledger.enabled and any(step.get('action') in ('uia_type', 'close_app') for step in agent_steps):
+                    ledger._write(task_id, {'type': 'note', 'kind': 'node_action_contract', 'node': node.id,
+                        'actions': [step.get('action', '') for step in agent_steps]}, required=True)
                 for j, step in enumerate(agent_steps):
                     if not self._alive():
                         self._emit("cancelled", {"msg": "Cancelado."})
@@ -921,6 +1017,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     self._ledger_call(ledger.step_started, task_id, step_n, agent_name, action, params, desc,
                                       node=node.id)
                     def dispatch(arguments):
+                        if prefix and j < len(prefix['receipts']):
+                            return restore_step(prefix, agent_steps, j + 1)
                         return self.engine.execute(action, arguments, dry_run=dry_run)
 
                     from core.action_policy import authorize
@@ -933,7 +1031,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                             return review_step({**step, "params": effective}, observed)
                         return observed
 
-                    result = run.execute_step(
+                    from core.phase_timing import timed
+                    run.observation_cursor = (step_n, node.id, self.session.id)
+                    result = timed("tool")(run.execute_step)(
                         agent_name, action, params, dispatch, retry=action in RETRY_ACTIONS,
                         adaptive=objective_replan, phase_iv=not objective_replan,
                         authorize_patch=lambda updated: not authorize(agent_name, said, action, updated),
@@ -945,6 +1045,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     entry["runtime"].update(actions=runtime.actions, retries=runtime.retries,
                                             recovered=runtime.recovered, replans=runtime.replans)
                     from core.panorama import activity
+                    result["graph_node"] = node.id     # fora do recibo; permite separar falha substituída por patch
                     all_records.append(result)
                     outcome = result["outcome"]
                     activity("verification", agent=agent_name, action=action,
@@ -954,6 +1055,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     if result.get("false_success"):
                         entry["runtime"]["false_successes"] = entry["runtime"].get("false_successes", 0) + 1
                         self._log("WARN", agent_name, f"Conferência independente divergiu: {action}")
+                    if checkpoint_steps:
+                        record_receipt(ledger, task_id, node.id, j + 1, step_n, agent_steps, result)
                     self._ledger_call(ledger.step_finished, task_id, step_n, action, result)
 
                     artifacts = result.get("artifacts")
@@ -1068,12 +1171,57 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     if extracted.get("summary") or extracted.get("text"):
                         turn["summary"] = extracted.get("summary") or extracted.get("text", "")[:400]
 
+                    if sub_ok and not dry_run:
+                        ctx_mgr.persist_output(ledger, task_id, node.id, session=self.session.id)
+
                 return None if sub_ok else StageOutcome.FAILED
 
-            stages = tuple(Stage((lambda _, index=i: execute_subtask(index),)) for i in range(len(subtasks)))
+            stage_for = lambda i: Stage((lambda _, index=i: execute_subtask(index),))
+            # Versões (G7): revisão em continuação vira versão N+1 do último documento do mesmo formato
+            from core.document_artifact import revision_parent
+            document_parent = (revision_parent(said, self.session, run.contract.expected)
+                               if run.contract.intent == "deliver_artifact" and not dry_run else None)
+            document_parent_missing = []
+            if document_parent:
+                entry["document_parent"] = document_parent
+                self._log("INFO", "CODE", "Revisão do documento anterior: nova versão")
+            stages = [stage_for(i) for i in range(len(subtasks))]
+            patcher = getattr(run, "graph_patcher", None)
+            run.allowed_agents = set(self.agents)
+            superseded = set()                       # falhas que um patch aceito substituiu por alternativa
+
+            def on_patch(patch, removed):
+                # Patch aceito ou recusado fica no ledger com razão; o plano exibido acompanha a versão nova
+                if patch is None:
+                    self._ledger_call(ledger.note, task_id, "graph_patch_rejected", reason=str(removed)[:300])
+                    self._log("WARN", "MAESTRO", "Mudança de plano recusada: " + str(removed)[:200])
+                    return
+                superseded.update(run.schedule.finished - run.schedule.succeeded)
+                from core.conventional_resume import record_graph
+                self._ledger_call(record_graph, ledger, task_id, subtasks)
+                self._ledger_call(ledger.note, task_id, "graph_patch", reason=patch.reason[:300],
+                                  evidence=patch.evidence[:300], ops=patch.ops, removed=removed,
+                                  nodes=len(subtasks))
+                entry["subtasks"] = [{"agent": s.get("agent"), "task": s.get("task"),
+                                      **({"removed": True} if s.get("removed") else {})} for s in subtasks]
+                entry["runtime"]["graph_patches"] = entry["runtime"].get("graph_patches", 0) + 1
+                self._emit("plan_patched", {"reason": patch.reason, "ops": patch.ops, "run_id": self._tls.run_id})
+                self._log("INFO", "MAESTRO", "Plano ajustado: " + patch.reason[:200])
             try:
-                execute_graph(run, subtasks, stages, skipped=skipped, on_state=on_node_state,
-                              allow_incomplete=True)
+                if not isinstance(subtasks, list):
+                    subtasks = list(subtasks)
+                from contextlib import nullcontext
+                from core.conventional_resume import claim
+                with (claim(ledger, resume, task_id) if resume is not None else nullcontext()) as fence:
+                    if fence is not None:
+                        run.prior_done, run.fence = set(resume.done), fence.check
+                        for event in ledger.events(resume.task_id, strict=True):
+                            if (event.get('type') == 'note' and event.get('kind') == 'node_output'
+                                    and (event.get('payload') or {}).get('node') in resume.done):
+                                ctx_mgr.restore_output(event, session=self.session.id, rehydrate=True)
+                    execute_graph(run, subtasks, stages, skipped=skipped, on_state=on_node_state,
+                                  allow_incomplete=True, patcher=patcher if not skipped else None,
+                                  stage_for=stage_for, on_patch=on_patch)
             except GraphStopped as error:
                 if error.reason == "cancelled":
                     self._emit("cancelled", {"msg": "Cancelado."})
@@ -1083,6 +1231,30 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 return
             if halted:
                 return
+            if (run.contract.intent == "deliver_artifact" and run.contract.destination and not dry_run
+                    and entry.get("artifacts", {}).get("documents") and not run.interrupted()):
+                # Entrega no destino pedido: efeito próprio, com intenção durável e prova por SHA-256
+                from core.artifact_export import deliver
+                try:
+                    run.exported = deliver(run, entry["artifacts"], ledger=ledger, task_id=task_id,
+                                           should_stop=lambda: not self._alive())
+                    if run.exported:
+                        entry["artifacts"]["exported"] = run.exported
+                        self._log("INFO", "CODE", "Entregue em " + ", ".join(p["path"] for p in run.exported))
+                except Exception as export_error:      # recusa ou falha: o arquivo segue na conversa
+                    entry["export_error"] = str(export_error)[:300]
+                    self._log("WARN", "CODE", "Entrega no destino não comprovada: " + entry["export_error"])
+            if not all_success and superseded and run.schedule is not None:
+                # Recuperação por patch: só vale se TODO nó vivo (não removido, não substituído) terminou bem.
+                # Bloqueio, falha nova ou nó pulado mantêm a falha. A verificação do objetivo continua decidindo.
+                live = [i for i, sub in enumerate(subtasks, 1) if not sub.get("removed") and i not in superseded]
+                if live and set(live) <= run.schedule.succeeded and not skipped:
+                    all_success = True
+                    entry["recovered_by_patch"] = sorted(superseded)
+                    run.superseded = set(superseded)
+                    entry["recovered_error"] = entry.pop("error", None)
+                    self._ledger_call(ledger.note, task_id, "graph_recovered", superseded=sorted(superseded))
+                    self._log("INFO", "MAESTRO", "Falha contornada pelo plano ajustado.")
 
             # Restaura browser SO no final
             if getattr(self.engine, "vision", None):
@@ -1187,7 +1359,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     entry["artifact_delivery_error"] = message
                     if run.contract.destination and entry.get("artifacts", {}).get("files"):
                         entry["artifact_delivery_error"] = ("O arquivo está disponível na conversa. A gravação no destino solicitado ainda não foi comprovada. "
-                                                             + str(entry.get("error") or "")).strip()
+                                                             + str(entry.get("export_error") or entry.get("error") or "")).strip()
                     turn["summary"] = message
                 # Conversa: este pedido vira contexto do proximo (mesmo se falhou) e ja fica gravado
                 reply_target = (None, None)
@@ -1198,6 +1370,16 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         print(f"  [Sessao] Falhou ao registrar: {sess_err}")
                 entry["ended_at"] = datetime.now().isoformat(timespec="seconds")
                 entry["duration_ms"] = int((time.time() - task_start) * 1000)
+                clock = getattr(self._tls, "phase_clock", None)
+                if clock is not None:
+                    # C6: onde o tempo foi (exclusivo por fase), no histórico e no ledger
+                    entry["phases_ms"] = clock.snapshot()
+                    self._ledger_call(ledger.note, task_id, "phase_timing", **entry["phases_ms"])
+                try:
+                    from core.run_telemetry import summarize
+                    entry.update(summarize(run))     # G1: requisito -> nó -> evidência; recusas por categoria
+                except Exception:
+                    pass
                 self._ledger_call(ledger.finish, task_id,
                                   "cancelled" if entry.get("status") == "cancelled"
                                   else "completed" if entry.get("success") else "failed",

@@ -20,7 +20,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
-PATH = Path(__file__).resolve().parent.parent / "desktop" / "data" / "settings.json"
+from core.runtime_paths import state_path
+PATH = state_path("desktop/settings.json", Path(__file__).resolve().parent.parent / "desktop" / "data" / "settings.json")
 INSTRUCTIONS_MAX = 1500
 DEFAULTS: dict[str, Any] = {"instructions": "", "plan_review": False, "barge_in": True, "earcon": True,
                             "live_conversation": True, "splash": True, "mini_chat": True,

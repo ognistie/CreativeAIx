@@ -1,0 +1,10 @@
+{
+  "id": "durable-recovery-paired-v2",
+  "cases": 5,
+  "positive_cases": 4,
+  "controls": 1,
+  "baseline": "supported static execution; no unsupported option",
+  "candidate": "durable structural patch",
+  "conditions": "same interpreter and fixtures; no models; pre-effect adapter failure",
+  "holdout": false
+}

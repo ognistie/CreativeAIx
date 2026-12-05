@@ -18,11 +18,13 @@ Conteudo das notas e DADO: nada aqui amplia permissoes de agente.
 from __future__ import annotations
 
 import json
+import hashlib
 import logging
 import os
 import re
 import shutil
 import sqlite3
+import stat
 import threading
 import time
 import unicodedata
@@ -68,7 +70,8 @@ def default_personal_path() -> Path:
         docs = Path(known_folder("Documents"))
     except Exception:
         docs = Path.home() / "Documents"
-    return docs / "AI Farm Agent" / "Cérebro"
+    from core.runtime_paths import state_path
+    return state_path('knowledge', docs / "AI Farm Agent" / "Cérebro")
 
 
 def links_in(text: str) -> list[str]:
@@ -200,12 +203,54 @@ class BrainStore:
                     yield rel, f
 
     def read(self, rel: str) -> str:
+        from core.memory_retrieval import reading_memory
+        if reading_memory():
+            return self.read_memory(rel)
         p = self.resolve(rel)
         if not p:
             return ""
         try:
             return p.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
+            return ""
+
+    def read_memory(self, rel: str) -> str:
+        """Leitura para agentes, distinta da leitura do editor; revalida os bytes atuais."""
+        from core.memory_retrieval import note_eligible, prompt_text
+        from core.resumable_reads import _plain_source
+        from core.verification import file_identity
+        try:
+            rel = clean_rel(rel)
+            # Verifica os caminhos antes de resolve() apagar a evidência de links/junções.
+            if not _plain_source(self.base) or (self.personal and not _plain_source(self.personal)):
+                return ""
+            candidate = self.base / rel
+            if self.personal and (self.personal / rel).is_file():
+                candidate = self.personal / rel
+            if not _plain_source(candidate):
+                return ""
+            path = self.resolve(rel)
+            if path is None or path != candidate:
+                return ""
+            before = file_identity(str(path))
+            if before is None or not stat.S_ISREG(before[3]) or before[4] > 4 * MAX_NOTE_CHARS:
+                return ""
+            with path.open('rb') as stream:
+                opened = os.fstat(stream.fileno())
+                if (opened.st_dev, opened.st_ino) != before[1:3]:
+                    return ""
+                raw = stream.read(before[4] + 1)
+            if (len(raw) != before[4] or file_identity(str(path)) != before
+                    or not _plain_source(candidate) or self.resolve(rel) != path):
+                return ""
+            text = raw.decode("utf-8")
+            personal = self.personal is not None and path.is_relative_to(self.personal)
+            receipt = self._retrieval_receipt(rel, raw) if personal else None
+            if not note_eligible(rel, text, personal=personal, approved=receipt is not None,
+                                 origin_session=receipt.get('session') if receipt else None):
+                return ""
+            return prompt_text(text)
+        except (OSError, ValueError, UnicodeDecodeError):
             return ""
 
     # ── listagem para a interface ─────────────────────────────────────
@@ -296,13 +341,77 @@ class BrainStore:
         with self._lock:
             p.parent.mkdir(parents=True, exist_ok=True)
             tmp = p.with_name(p.name + ".tmp")
-            tmp.write_text(text or "", encoding="utf-8")
+            tmp.write_text(text or "", encoding="utf-8", newline="")
             _replace(tmp, p)
+            # A API de escrita é usada pelo editor e pelas aprovações humanas. A autorização
+            # acompanha estes bytes, não o caminho para sempre nem um campo dentro da nota.
+            if rel.startswith(('10 Agentes/', '30 Tarefas de referencia/', '60 Aprendizados/')):
+                self._grant_retrieval(rel, text or '')
             removed = set(self.removed())
             if rel in removed:
                 removed.discard(rel)
                 self._set_removed(removed)
         return rel
+
+    def _grant_retrieval(self, rel: str, text: str) -> None:
+        meta = self._need_personal() / META
+        from core.resumable_reads import _plain_source
+        if not _plain_source(meta):
+            raise PermissionError('Metadados de recuperação redirecionados.')
+        meta.mkdir(parents=True, exist_ok=True)
+        path = meta / 'recuperacao-aprovada.json'
+        if not _plain_source(path):
+            raise PermissionError('Registro de recuperação redirecionado.')
+        try:
+            data = json.loads(path.read_text(encoding='utf-8')) if path.stat().st_size <= 1024 * 1024 else {}
+        except (OSError, ValueError):
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        from core.memory_types import current_access
+        session, _ = current_access()
+        data[rel] = {'sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(), 'session': session}
+        temporary = path.with_suffix('.tmp')
+        if not _plain_source(temporary):
+            raise PermissionError('Preparação de recuperação redirecionada.')
+        with temporary.open('w', encoding='utf-8') as stream:
+            json.dump(data, stream, ensure_ascii=True)
+            stream.flush()
+            os.fsync(stream.fileno())
+        _replace(temporary, path)
+
+    def retrieval_allowed(self, rel: str) -> bool:
+        """Consentimento local por conteúdo, externo ao Markdown não confiável."""
+        if self.personal is None:
+            return False
+        source = self._inside(self.personal, rel)
+        try:
+            from core.resumable_reads import _plain_source
+            if source is None or not _plain_source(source) or source.stat().st_size > 4 * MAX_NOTE_CHARS:
+                return False
+            return self._retrieval_receipt(rel, source.read_bytes()) is not None
+        except (OSError, ValueError):
+            return False
+
+    def _retrieval_receipt(self, rel: str, raw: bytes):
+        """Consentimento e sessão vinculados aos mesmos bytes que serão selecionados."""
+        if self.personal is None:
+            return None
+        from core.resumable_reads import _plain_source
+        path = self.personal / META / 'recuperacao-aprovada.json'
+        try:
+            if not _plain_source(path) or path.stat().st_size > 1024 * 1024:
+                return None
+            data = json.loads(path.read_text(encoding='utf-8'))
+            receipt = data.get(rel) if isinstance(data, dict) else None
+            # Recibos legados preservam consentimento; não inventam uma sessão de origem.
+            if isinstance(receipt, str):
+                receipt = {'sha256': receipt, 'session': None}
+            if isinstance(receipt, dict) and receipt.get('sha256') == hashlib.sha256(raw).hexdigest():
+                return receipt
+        except (OSError, ValueError):
+            pass
+        return None
 
     def create(self, rel: str, text: str = "") -> str:
         rel = clean_rel(rel)
@@ -452,6 +561,9 @@ class BrainStore:
             return changed
 
     def search(self, query: str, limit: int = 30) -> list[dict]:
+        from core.memory_retrieval import reading_memory
+        if reading_memory():
+            return self.search_memory(query, limit)
         with self._lock:
             owned = self._db is None
             try:
@@ -460,32 +572,64 @@ class BrainStore:
                 if owned:
                     self.close()
 
+    def search_memory(self, query: str, limit: int = 30, *, accept=None) -> list[dict]:
+        """Mesmo FTS/BM25, com corpus elegível por chamada e sem cache entre sessões.
+
+        O índice da interface contém notas privadas e não pode determinar nem o bônus
+        nem o limite da recuperação. O índice transitório não grava conteúdo em disco.
+        """
+        if limit <= 0 or not any(len(word) >= 2 for word in re.findall(r"\w+", _fold(query))):
+            return []
+        db = sqlite3.connect(':memory:')
+        try:
+            try:
+                db.execute("CREATE VIRTUAL TABLE notas USING fts5(rel UNINDEXED, titulo, corpo, "
+                           "tokenize='unicode61 remove_diacritics 2')")
+                fts = True
+            except sqlite3.OperationalError:
+                db.execute("CREATE TABLE notas (rel TEXT, titulo TEXT, corpo TEXT)")
+                fts = False
+            for rel, _ in self.files():
+                text = self.read_memory(rel)
+                if text and (accept is None or accept(rel, text)):
+                    from core.memory_retrieval import prompt_text
+                    db.execute("INSERT INTO notas VALUES (?, ?, ?)",
+                               (rel, prompt_text(_title_of(rel)), text))
+            return self._query_index(db, query, limit, fts)
+        finally:
+            db.close()
+
     def _search(self, query: str, limit: int) -> list[dict]:
         words = [w for w in re.findall(r"\w+", _fold(query)) if len(w) >= 2][:8]
         if not words:
             return []
         self.refresh_index()
         with self._lock:
-            db = self._conn()
-            if not self._fts:
-                rows = db.execute("SELECT rel, titulo, substr(corpo, 1, 160) FROM notas").fetchall()
-                hits = [r for r in rows if all(w in _fold(r[1] + " " + r[2]) for w in words)]
-                return [{"rel": r[0], "title": r[1], "snippet": r[2], "layer": self.layer_of(r[0])}
-                        for r in hits[:limit]]
-            out = []
-            for joiner in (" ", " OR "):
-                q = joiner.join(f'"{w}"*' for w in words)
-                try:
-                    rows = db.execute(
-                        "SELECT rel, titulo, snippet(notas, 2, '«', '»', '…', 14) FROM notas "
-                        "WHERE notas MATCH ? ORDER BY bm25(notas, 0.0, 6.0, 1.0) LIMIT ?", (q, limit)).fetchall()
-                except sqlite3.OperationalError:
-                    rows = []
-                if rows:
-                    out = [{"rel": r[0], "title": r[1], "snippet": re.sub(r"\s+", " ", r[2]).strip(),
-                            "layer": self.layer_of(r[0])} for r in rows]
-                    break
-            return out
+            return self._query_index(self._conn(), query, limit, self._fts)
+
+    def _query_index(self, db, query, limit, fts):
+        words = [w for w in re.findall(r"\w+", _fold(query)) if len(w) >= 2][:8]
+        if not words or limit <= 0:
+            return []
+        if not fts:
+            rows = db.execute("SELECT rel, titulo, substr(corpo, 1, 160) FROM notas").fetchall()
+            hits = [r for r in rows if all(w in _fold(r[1] + " " + r[2]) for w in words)]
+            return [{"rel": r[0], "title": r[1], "snippet": r[2], "layer": self.layer_of(r[0])}
+                    for r in hits[:limit]]
+        out = []
+        for joiner in (" ", " OR "):
+            q = joiner.join(f'"{w}"*' for w in words)
+            try:
+                rows = db.execute(
+                    "SELECT rel, titulo, snippet(notas, 2, '«', '»', '…', 14) FROM notas "
+                    "WHERE notas MATCH ? ORDER BY bm25(notas, 0.0, 6.0, 1.0) LIMIT ?", (q, limit)).fetchall()
+            except sqlite3.OperationalError:
+                rows = []
+            if rows:
+                out = [{"rel": r[0], "title": r[1], "snippet": re.sub(r"\s+", " ", r[2]).strip(),
+                        "layer": self.layer_of(r[0])} for r in rows]
+                break
+        return out
 
     def close(self) -> None:
         with self._lock:

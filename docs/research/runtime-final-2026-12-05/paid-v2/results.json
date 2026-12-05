@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "budget_usd": 1.5,
+  "admitted_calls": 7,
+  "tokens": 19865,
+  "cost_usd": 0.03773099999999993,
+  "unsettled_reservations": 0,
+  "reserved_or_settled_usd": 0.03773099999999993,
+  "results": [
+    {
+      "case": 1,
+      "verified": true,
+      "error": null,
+      "seconds": 8.625
+    },
+    {
+      "case": 2,
+      "verified": true,
+      "error": null,
+      "seconds": 10.094
+    },
+    {
+      "case": 3,
+      "verified": true,
+      "error": null,
+      "seconds": 7.484
+    }
+  ],
+  "passed": true,
+  "independent": false,
+  "production_ready": false
+}

@@ -63,7 +63,7 @@ class Manifest(unittest.TestCase):
     def test_format_recognition(self):
         self.assertEqual(requested_format("Gere um documento Word com o resumo"), "docx")
         self.assertEqual(requested_format("Crie um DOCX com a análise"), "docx")
-        self.assertEqual(requested_format("Crie um PDF e um DOCX com a análise"), "")     # múltiplos: pergunta
+        self.assertEqual(requested_format("Crie um PDF e um DOCX com a análise"), "pdf+docx")  # G7: um arquivo por formato
         self.assertEqual(requested_format("Quantas palavras tem esse texto? word count"), "")
 
 

@@ -1,0 +1,14 @@
+{
+  "authorized_cap_usd": 3,
+  "recorded_cost_sum_usd": "0.123062",
+  "approximately": true,
+  "precision_note": "voice runner reports cost rounded to four decimals",
+  "admitted_calls": 25,
+  "records": [
+    "paid-v2/results.json",
+    "paid-final/accounting-recovered.json",
+    "paid-qualified/results.json",
+    "voice-model.json"
+  ],
+  "paid_tests_finished": true
+}

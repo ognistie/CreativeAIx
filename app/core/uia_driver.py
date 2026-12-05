@@ -81,11 +81,11 @@ class UIADriver:
 
             def click(el, method):
                 nonlocal dispatched
-                from core.browser_uia import element_state
                 wrapper = el.wrapper_object()
                 def identity():
-                    state = element_state(wrapper.element_info.element)
-                    return (window.handle, state) if state is not None else None
+                    from core.target_state import from_uia
+                    state = from_uia(window, wrapper.element_info.element)
+                    return state.key() if state is not None and state.element is not None else None
 
                 reason = authorize(wrapper.window_text(), identity)
                 if reason:

@@ -19,27 +19,7 @@ REPO = APP.parent
 sys.path.insert(0, str(APP))
 
 
-def source_digest():
-    digest = hashlib.sha256()
-    for base in ('agents', 'core', 'desktop', 'scripts', 'tests'):
-        for path in sorted((APP / base).rglob('*')):
-            if path.is_file() and path.suffix in ('.py', '.ps1'):
-                digest.update(path.relative_to(APP).as_posix().encode())
-                digest.update(path.read_bytes())
-    for path in (REPO / 'config.yaml', APP / 'main.py', APP / 'mcp_server.py', APP / 'requirements.txt',
-                 APP / 'requirements-windows-py311.lock.txt', REPO / 'scripts' / 'setup.ps1',
-                 REPO / '.github' / 'workflows' / 'ci.yml'):
-        digest.update(path.read_bytes())
-    vault = REPO / 'vault'
-    for base in ('00 Maestro', '05 Inbox', '10 Agentes', '20 Politicas', '30 Skills',
-                 '30 Tarefas de referencia', '60 Aprendizados', '70 Dicionario', '90 Sistema'):
-        for path in sorted((vault / base).rglob('*.md')):
-            digest.update(path.relative_to(REPO).as_posix().encode())
-            digest.update(path.read_bytes())
-    curation = REPO / 'docs' / 'research' / 'vault-curation.json'
-    if curation.exists():
-        digest.update(curation.read_bytes())
-    return digest.hexdigest()
+from core.source_revision import source_digest
 
 
 def failure_excerpt(path, limit=120):
@@ -71,13 +51,16 @@ def main():
     env = {**os.environ, 'TMP': str(tmp), 'TEMP': str(tmp), 'PYTHONIOENCODING': 'utf-8',
            # registro de acoes dos testes fora do logs/actions.jsonl real (core/action_logger.py)
            'CREATIVE_AIX_ACTION_LOG': str(tmp / 'actions.jsonl')}
-    report = {'schema': 1, 'python': sys.version.split()[0], 'source_digest': source_digest(), 'checks': []}
+    report = {'schema': 1, 'python': sys.version.split()[0], 'source_digest_schema': 2,
+              'source_digest': source_digest(), 'checks': []}
     commands = [
         ('dependencies', [sys.executable, '-m', 'pip', 'check']),
         ('compile', [sys.executable, '-m', 'compileall', '-q', *[str(APP / name) for name in ('agents', 'core', 'desktop', 'scripts', 'tests', 'main.py', 'mcp_server.py')]]),
         ('regressions', [sys.executable, '-m', 'unittest', 'discover', '-s', str(APP / 'tests'), '-v']),
         ('smoke', [sys.executable, str(APP / 'scripts' / 'smoke_code_agent.py')]),
         ('vault', [sys.executable, str(APP / 'scripts' / 'check_vault.py')]),
+        ('ui_build', ['node', str(REPO / 'ui' / 'scripts' / 'stamp.mjs'), 'check']),
+        ('ui_contract', [sys.executable, str(APP / 'scripts' / 'export_ui_contract.py'), '--check']),
         ('whitespace', ['git', 'diff', '--check']),
     ]
     for name, command in commands:

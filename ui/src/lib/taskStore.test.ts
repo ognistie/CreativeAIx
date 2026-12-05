@@ -38,6 +38,16 @@ describe("taskReducer", () => {
     })], active)).toMatchObject({ busy: false, status: "cancelled" });
   });
 
+  it("shows the reason of a plan patch only for the active run", () => {
+    const active = run([
+      { type: "start", text: "relatório", dryRun: false, now: 0 },
+      ev("phaseChanged", { run_id: 3 }),
+    ]);
+    expect(run([ev("planPatched", { run_id: 3, reason: "a fonte pedida não existe" })], active).phaseMsg)
+      .toBe("Plano ajustado: a fonte pedida não existe");
+    expect(run([ev("planPatched", { run_id: 4, reason: "outra" })], active)).toBe(active);
+  });
+
   it("follows a successful task from request to history entry", () => {
     const s = run([
       { type: "start", text: "abre o excel", dryRun: false, now: 0 },

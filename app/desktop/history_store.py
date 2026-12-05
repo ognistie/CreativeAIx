@@ -38,7 +38,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
-HISTORY_FILE = Path(__file__).parent / "data" / "history.jsonl"
+from core.runtime_paths import state_path
+HISTORY_FILE = state_path("desktop/history.jsonl", Path(__file__).parent / "data" / "history.jsonl")
 _lock = threading.Lock()
 
 

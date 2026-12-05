@@ -12,7 +12,10 @@ class RequestLimit(Exception):
 
 
 class Budget:
-    def __init__(self, usd, seconds, calls, tokens, cancel):
+    def __init__(self, usd, seconds, calls, tokens, cancel, *, parent_journal=None):
+        from core.budget_journal import BudgetJournal
+        if parent_journal is not None and not isinstance(parent_journal, BudgetJournal):
+            raise ValueError('Orçamento pai deve ser um journal persistente do host.')
         self.usd, self.deadline = usd, monotonic() + seconds if seconds else None
         self.calls_limit, self.tokens_limit = calls, tokens
         self.cancel = cancel
@@ -22,6 +25,8 @@ class Budget:
         self._accounting = Lock()
         self.journal = None
         self._pending = {}
+        self._parent_journal = parent_journal
+        self._admission_receipts = {}
 
     def reject(self, reason):
         self.stop = reason
@@ -81,6 +86,14 @@ class Budget:
         with self._accounting:
             return self._admit(agent, context_limit + output_limit, 0.0)
 
+    def start_gateway(self, agent, reservation):
+        """Gateway compatível com OpenAI (C5): reserva o pior caso calculado em core/gateway_conformance."""
+        tokens, usd = getattr(reservation, "tokens", None), getattr(reservation, "usd", None)
+        if type(tokens) is not int or tokens < 1 or type(usd) is not float or not isfinite(usd) or usd < 0:
+            raise RequestLimit("Reserva de gateway inválida.")
+        with self._accounting:
+            return self._admit(agent, tokens, usd)
+
     def _admit(self, agent, reserve_tokens, reserve_usd):
         self.time_left()
         if self.stop:
@@ -93,13 +106,19 @@ class Budget:
             self.reject("orçamento insuficiente para a próxima chamada")
         from core.budget_journal import BudgetDenied, Quota
         import sqlite3
+        same_journal = bool(self.journal and self._parent_journal and
+            self.journal.path.resolve() == self._parent_journal.path.resolve() and
+            self.journal.run_id == self._parent_journal.run_id)
         try:
-            identifier = (self.journal.reserve(agent or "MAESTRO",
+            parent_id = (self._parent_journal.reserve(agent or 'MAESTRO',
+                Quota(0, 1, reserve_tokens, ceil(reserve_usd * 1_000_000))) if self._parent_journal else None)
+            identifier = parent_id if same_journal else (self.journal.reserve(agent or "MAESTRO",
                                                Quota(0, 1, reserve_tokens, ceil(reserve_usd * 1_000_000)))
                           if self.journal else uuid4().hex)
         except (BudgetDenied, sqlite3.Error):
             self.reject("reserva persistente do modelo indisponível ou esgotada")
         self._pending[identifier] = (reserve_usd, reserve_tokens)
+        self._admission_receipts[identifier] = (None if same_journal else self.journal, parent_id)
         self.calls += 1
         self.spent += reserve_usd
         self.tokens += reserve_tokens
@@ -110,20 +129,26 @@ class Budget:
             estimate = self._pending.get(reserved)
             if estimate is None:
                 return
+            local_journal, parent_id = self._admission_receipts.get(reserved, (self.journal, None))
+            def settle_journals(tokens, cost):
+                if local_journal:
+                    local_journal.settle(reserved, tokens=tokens, cost_usd=cost)
+                if parent_id:
+                    self._parent_journal.settle(parent_id, tokens=tokens, cost_usd=cost)
             fields = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
             valid_usage = all(type(meta.get(key)) is int and meta[key] >= 0 for key in fields)
             if meta.get("usage_known", True) is not True or not valid_usage:
-                if self.journal:
-                    self.journal.settle(reserved, tokens=estimate[1], cost_usd=None)
+                settle_journals(estimate[1], None)
                 self._pending.pop(reserved)
+                self._admission_receipts.pop(reserved, None)
                 self.stop = "uso do provedor desconhecido"
                 return
             cost = meta.get("cost_usd") if meta.get("cost_known", True) else None
             known = type(cost) in (int, float) and isfinite(cost) and cost >= 0
             tokens = sum(meta[key] for key in fields)
-            if self.journal:
-                self.journal.settle(reserved, tokens=tokens, cost_usd=cost if known else None)
+            settle_journals(tokens, cost if known else None)
             self._pending.pop(reserved)
+            self._admission_receipts.pop(reserved, None)
             if not known:
                 self.stop = "custo do provedor desconhecido"
             else:

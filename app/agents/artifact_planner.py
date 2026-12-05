@@ -69,9 +69,11 @@ def plan_artifact(agent, task, context=None, *, lab=None):
     document_format = requested_format(task_text + ' ' + original)
     system, validator, action = (PROJECT, validate_project, 'create_project') if kind == 'CODE' else (WORKBOOK, validate_workbook, 'create_workbook')
     schema = PROJECT_SCHEMA if kind == 'CODE' else WORKBOOK_SCHEMA
-    if document_format in ('pdf', 'docx'):
+    from core.document_artifact import formats_of, is_document
+    if is_document(document_format):
         from core.source_report import request as source_request, requires_sources
-        source = source_request(task_text + ' ' + original) if kind == 'CODE' else None
+        source = (source_request(task_text + ' ' + original)
+                  if kind == 'CODE' and document_format in ('pdf', 'docx') else None)
         if source:
             return {'agent': kind, 'steps': [{'action': 'create_source_report',
                                              'params': {'source': source, 'format': document_format},
@@ -104,11 +106,17 @@ def plan_artifact(agent, task, context=None, *, lab=None):
                 json_schema=schema)
             manifest = json.loads(raw.strip())  # malformed output is rejected, never repaired into actions
             validator(manifest)
-            params = {'manifest': manifest}
             if action == 'create_document':
-                params['format'] = document_format or 'pdf'
-            return {'agent': kind, 'effort_used': effort, 'attempts': attempt + 1, 'attempt_errors': errors, 'steps': [{'step': 1, 'agent': kind, 'action': action,
-                    'params': params, 'description': 'Criar e conferir ' + manifest['name']}]}
+                # Um manifesto, um arquivo conferido por formato pedido ("PDF e Word" = dois passos)
+                steps = [{'step': n, 'agent': kind, 'action': action,
+                          'params': {'manifest': manifest, 'format': fmt},
+                          'description': f'Criar e conferir {manifest["name"]}.{fmt}'}
+                         for n, fmt in enumerate(formats_of(document_format) or ['pdf'], 1)]
+            else:
+                steps = [{'step': 1, 'agent': kind, 'action': action, 'params': {'manifest': manifest},
+                          'description': 'Criar e conferir ' + manifest['name']}]
+            return {'agent': kind, 'effort_used': effort, 'attempts': attempt + 1, 'attempt_errors': errors,
+                    'steps': steps}
         except (ValueError, TypeError, KeyError, SyntaxError) as error:
             if _truncated(agent._client) > truncated_before:
                 errors.append({'type': 'truncated', 'reason': 'resposta passou do limite de tamanho'})

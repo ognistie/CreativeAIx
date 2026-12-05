@@ -590,6 +590,39 @@ class BridgeCore:
         except Exception as e:
             return _to_json({"ok": False, "error": f"Registro indisponível: {type(e).__name__}"})
 
+    def artifactPreview(self, artifact_id: str) -> str:
+        """Pré-visualização local de um documento DESTA conversa (PDF: 1ª página em PNG; outros: texto)."""
+        try:
+            from core.document_artifact import preview
+            return _to_json({"ok": True, **preview(str(artifact_id or ""), self._controller.session.id)})
+        except Exception as e:
+            return _to_json({"ok": False, "error": "Pré-visualização indisponível."
+                             if not isinstance(e, ValueError) else str(e)[:200]})
+
+    def interruptedTasks(self) -> str:
+        """Pedidos convencionais interrompidos (o app caiu): o que a retomada faria, sem executar nada."""
+        try:
+            import mcp_server
+            from core.conventional_resume import analyze, command
+            from core.task_ledger import get_ledger
+            ledger = get_ledger()
+            rows = []
+            for task_id in reversed(ledger.task_ids()):
+                if len(rows) >= 10:
+                    break
+                task = ledger.load(task_id)
+                if task.get("state") != "interrupted" or task.get("dry_run"):
+                    continue
+                plan = analyze(ledger, task_id)
+                if plan.reason.startswith("Esta tarefa já foi retomada"):
+                    continue
+                rows.append({"id": task_id, "goal": mcp_server._clean(str(task.get("goal") or ""))[:200],
+                             "resumable": plan.resumable, "summary": plan.summary()[:300],
+                             "command": command(task_id) if plan.resumable else ""})
+            return _to_json({"ok": True, "items": rows})
+        except Exception as e:
+            return _to_json({"ok": False, "items": [], "error": f"Registro indisponível: {type(e).__name__}"})
+
     # ── AI Research Lab (core/lab.py) ──
     LAB_BUDGET_MAX = 5.0          # maior limite de custo estimado que a pessoa pode indicar
     _lab_jobs_lock = threading.Lock()
@@ -1058,6 +1091,7 @@ class BridgeCore:
         m = {
             "phase":              self._on_phase,
             "plan_ready":         lambda p: self._emit("planReady", _to_json(p)),
+            "plan_patched":       lambda p: self._emit("planPatched", _to_json(p)),
             "cognitive_activity": lambda p: self._emit("cognitiveActivity", _to_json(p)),
             "step_start":         lambda p: self._emit("stepStart", _to_json(p)),
             "step_done":          lambda p: self._emit("stepDone", _to_json(p)),

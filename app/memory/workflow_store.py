@@ -30,7 +30,8 @@ import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
-WORKFLOWS_DIR = Path(__file__).resolve().parent / "workflows"
+from core.runtime_paths import state_path
+WORKFLOWS_DIR = state_path('memory/workflows', Path(__file__).resolve().parent / "workflows")
 QUARANTINE_DIR = WORKFLOWS_DIR / ".corrupted"
 
 # v6: formato de rota. Arquivos com versao menor sao ignorados no lookup

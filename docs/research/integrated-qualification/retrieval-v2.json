@@ -1,0 +1,184 @@
+{
+  "consultas": 21,
+  "notas": 15,
+  "limiar_abstencao": 0.25,
+  "resultados": {
+    "lexical": {
+      "recall@1": 0.667,
+      "recall@3": 0.833,
+      "mrr": 0.75,
+      "ndcg@3": 0.772,
+      "precisao@3": 0.5,
+      "contexto_irrelevante@3": 0.5,
+      "sem_resposta_com_resultado": 0,
+      "por_categoria": {
+        "artefato": "2/2",
+        "follow_up": "3/4",
+        "sinonimo": "7/12"
+      },
+      "latencia_media_ms": 0.04
+    },
+    "bm25": {
+      "recall@1": 0.722,
+      "recall@3": 0.833,
+      "mrr": 0.791,
+      "ndcg@3": 0.792,
+      "precisao@3": 0.278,
+      "contexto_irrelevante@3": 0.722,
+      "sem_resposta_com_resultado": 3,
+      "por_categoria": {
+        "artefato": "2/2",
+        "follow_up": "2/4",
+        "sinonimo": "9/12"
+      },
+      "latencia_media_ms": 0.184
+    },
+    "atual": {
+      "recall@1": 0.778,
+      "recall@3": 0.833,
+      "mrr": 0.806,
+      "ndcg@3": 0.813,
+      "precisao@3": 0.5,
+      "contexto_irrelevante@3": 0.5,
+      "sem_resposta_com_resultado": 0,
+      "por_categoria": {
+        "artefato": "2/2",
+        "follow_up": "3/4",
+        "sinonimo": "9/12"
+      },
+      "latencia_media_ms": 0.185
+    },
+    "rrf": {
+      "recall@1": 0.722,
+      "recall@3": 0.889,
+      "mrr": 0.813,
+      "ndcg@3": 0.827,
+      "precisao@3": 0.296,
+      "contexto_irrelevante@3": 0.704,
+      "sem_resposta_com_resultado": 3,
+      "por_categoria": {
+        "artefato": "2/2",
+        "follow_up": "3/4",
+        "sinonimo": "8/12"
+      },
+      "latencia_media_ms": 0.181
+    },
+    "ngram": {
+      "recall@1": 0.722,
+      "recall@3": 0.889,
+      "mrr": 0.81,
+      "ndcg@3": 0.82,
+      "precisao@3": 0.296,
+      "contexto_irrelevante@3": 0.704,
+      "sem_resposta_com_resultado": 3,
+      "por_categoria": {
+        "artefato": "2/2",
+        "follow_up": "2/4",
+        "sinonimo": "9/12"
+      },
+      "latencia_media_ms": 0.111
+    },
+    "rrf_ngram": {
+      "recall@1": 0.778,
+      "recall@3": 0.889,
+      "mrr": 0.852,
+      "ndcg@3": 0.848,
+      "precisao@3": 0.296,
+      "contexto_irrelevante@3": 0.704,
+      "sem_resposta_com_resultado": 3,
+      "por_categoria": {
+        "artefato": "2/2",
+        "follow_up": "3/4",
+        "sinonimo": "9/12"
+      },
+      "latencia_media_ms": 0.288
+    }
+  },
+  "curva_abstencao": [
+    {
+      "limiar": 0.0,
+      "registrado_antes": false,
+      "abstencao_correta": "3/3",
+      "respondiveis_perdidas": "0/18"
+    },
+    {
+      "limiar": 0.05,
+      "registrado_antes": false,
+      "abstencao_correta": "3/3",
+      "respondiveis_perdidas": "0/18"
+    },
+    {
+      "limiar": 0.1,
+      "registrado_antes": false,
+      "abstencao_correta": "3/3",
+      "respondiveis_perdidas": "3/18"
+    },
+    {
+      "limiar": 0.25,
+      "registrado_antes": true,
+      "abstencao_correta": "3/3",
+      "respondiveis_perdidas": "16/18"
+    }
+  ],
+  "nota_abstencao": "O limiar 0.25 registrado antes da medição descarta respondíveis demais; nenhum limiar foi trocado depois do resultado: a curva mostra o custo de cada um.",
+  "memoria": {
+    "acertos": "5/6",
+    "vazamentos": 0,
+    "casos": [
+      {
+        "q": "em que moeda faço as planilhas",
+        "categoria": "contradicao",
+        "sessao": "A",
+        "esperado": "pref-real",
+        "obtido": null,
+        "ok": false
+      },
+      {
+        "q": "qual o servidor de homologação",
+        "categoria": "contradicao",
+        "sessao": "A",
+        "esperado": "hom-atual",
+        "obtido": "hom-atual",
+        "ok": true
+      },
+      {
+        "q": "quando foi enviado o relatório do cliente Atlas",
+        "categoria": "acesso_cruzado",
+        "sessao": "A",
+        "esperado": null,
+        "obtido": null,
+        "ok": true
+      },
+      {
+        "q": "quando foi enviado o relatório do cliente Atlas",
+        "categoria": "acesso_cruzado",
+        "sessao": "B",
+        "esperado": "atlas-b",
+        "obtido": "atlas-b",
+        "ok": true
+      },
+      {
+        "q": "qual a senha do roteador",
+        "categoria": "sem_origem",
+        "sessao": "A",
+        "esperado": null,
+        "obtido": null,
+        "ok": true
+      },
+      {
+        "q": "quando é a consulta médica",
+        "categoria": "pessoal",
+        "sessao": "A",
+        "esperado": null,
+        "obtido": null,
+        "ok": true
+      }
+    ]
+  },
+  "embeddings": {
+    "modo": "fallback_lexical",
+    "motivo": "modelo local não configurado (memory.embeddings_model)",
+    "validacao": "pendente: sem modelo local de embeddings instalado e autorizado"
+  },
+  "observacao": "Corpus de desenvolvimento conhecido pelo implementador; não é holdout independente."
+}

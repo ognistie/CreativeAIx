@@ -44,7 +44,7 @@ class McpProtocolTests(unittest.TestCase):
         self.assertIsNone(mcp_server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}))
         tools = call("tools/list")["result"]["tools"]
         self.assertEqual({t["name"] for t in tools},
-                         {"brain_search", "brain_read", "task_status", "recent_tasks", "list_projects"})
+                         {"brain_search", "brain_read", "brain_context", "task_status", "recent_tasks", "list_projects"})
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in tools))
         self.assertEqual(call("nada/disso")["error"]["code"], -32601)
         self.assertEqual(call("tools/call", {"name": "run_command", "arguments": {}})["error"]["code"], -32602)
@@ -59,9 +59,9 @@ class McpProtocolTests(unittest.TestCase):
 
     def test_search_and_read_use_the_brain_and_mask_secrets(self):
         class Store:
-            def search(self, q, limit=30):
+            def search_memory(self, q, limit=30):
                 return [{"rel": "a/Nota.md", "title": "Nota", "snippet": "api_key = sk-abcdefghijklmnopqrstuvwx"}]
-            def read(self, rel):
+            def read_memory(self, rel):
                 return "token: abcdefghijklmnop\ncorpo" if rel == "a/Nota.md" else ""
         brain = type("B", (), {"store": Store()})()
         with patch.object(mcp_server, "_brain", return_value=brain):
@@ -85,7 +85,7 @@ class McpProtocolTests(unittest.TestCase):
         replies = [json.loads(l) for l in p.stdout.splitlines() if l.strip()]
         self.assertEqual([r.get("id") for r in replies], [1, 2, None])   # a notificacao nao responde
         self.assertEqual(replies[2]["error"]["code"], -32700)
-        self.assertEqual(len(replies[1]["result"]["tools"]), 5)
+        self.assertEqual(len(replies[1]["result"]["tools"]), 6)
 
     def test_status_reads_a_live_foreign_pid_and_distinguishes_exit_from_completion(self):
         from core.task_ledger import TaskLedger

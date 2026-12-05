@@ -18,7 +18,10 @@ def conversation_roots(session) -> list:
     (projeto, pasta aberta, arquivos criados). Nunca o que um modelo descobriu lendo arquivos."""
     from core.paths import existing_prefix, extract_path, is_network_path
     found = []
-    turns = getattr(session, 'turns', None)
+    from core.context_engine import session_allowed, session_turns
+    if not session_allowed(session):
+        return []
+    turns = session_turns(session)
     for turn in turns if isinstance(turns, (list, tuple)) else []:
         cited = extract_path(getattr(turn, 'said', '') or '')
         path = existing_prefix(cited) if cited else None
@@ -41,6 +44,11 @@ def request_roots(task):
     explicit = extract_path(task)
     if explicit:
         roots.append(explicit)
+    # Lote explícito de leitura: cada arquivo citado concede somente seu próprio caminho.
+    from core.resumable_reads import parse as parse_reads
+    batch = parse_reads(task)
+    if batch and batch[2] is None:
+        roots.extend(batch[1])
     roots.extend(CONVERSATION_ROOTS.get())
     return sorted({os.path.realpath(p) for p in roots if p})
 

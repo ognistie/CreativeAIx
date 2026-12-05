@@ -117,6 +117,64 @@ class Analysis(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+class FalseFindingsAndFocus(unittest.TestCase):
+    """Achados falsos (padrão dentro de string/comentário), natureza, identidade, foco e cobertura de termos."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.repo = Path(temporary.name).resolve() / "repo"
+        (self.repo / "billing").mkdir(parents=True)
+        (self.repo / "admin").mkdir()
+        (self.repo / "admin" / "docs.py").write_text(
+            '"""Nunca use eval( nem os.system( aqui; verify=False é proibido."""\n'
+            'AVISO = "pickle.loads( é perigoso"  # comentário com eval(x)\n'
+            'texto = "# TODO isto é string, não pendência"\n'
+            'def ok():\n    return 1  # TODO revisar de verdade\n', encoding="utf-8")
+        (self.repo / "billing" / "invoice.py").write_text(
+            '"""Faturas."""\nclass InvoiceBuilder:\n    def total(self):\n        return eval("1+1")\n',
+            encoding="utf-8")
+        (self.repo / "admin" / "broken.py").write_text("def x(:\n    pass\n", encoding="utf-8")
+
+    def test_patterns_inside_strings_and_comments_are_not_findings(self):
+        report = analyze_source(str(self.repo))
+        found = {(f["file"], f["line"], f["kind"]) for f in report["findings"]}
+        self.assertIn(("billing/invoice.py", 4, "execução dinâmica de código"), found)
+        self.assertIn(("admin/docs.py", 5, "pendência registrada no código (TODO/FIXME)"), found)
+        self.assertFalse([f for f in found if f[0] == "admin/docs.py" and f[1] in (1, 2, 3)], found)
+        natures = {f["kind"]: f["nature"] for f in report["findings"]}
+        self.assertEqual(natures["arquivo Python com erro de sintaxe"], "comprovado")
+        self.assertEqual(natures["execução dinâmica de código"], "heurístico")
+        sha = {r["relative"]: r["sha256"] for r in report["receipts"]}
+        self.assertTrue(all(f["file_sha256"] == sha[f["file"]] for f in report["findings"]))
+        self.assertEqual(grounding_errors(report, str(self.repo)), [])
+
+    def test_focus_reads_matching_files_first_within_the_same_limit(self):
+        from core.source_analysis import focus_terms
+        focus = focus_terms('Analise o código de billing em "C:\\x" e gere o relatório')
+        self.assertEqual(focus, ("billing",))
+        report = analyze_source(str(self.repo), max_files=1, focus=focus)
+        self.assertEqual([r["relative"] for r in report["receipts"]], ["billing/invoice.py"])
+        self.assertFalse(report["coverage"]["complete"])
+        plain = analyze_source(str(self.repo), max_files=1)
+        self.assertNotEqual([r["relative"] for r in plain["receipts"]], ["billing/invoice.py"])
+
+    def test_requirements_coverage_and_hierarchy(self):
+        from core.source_analysis import requirements_coverage
+        report = analyze_source(str(self.repo))
+        rows = {r["term"]: r for r in requirements_coverage(report, str(self.repo), ("invoice", "pagamento"))}
+        self.assertEqual(rows["invoice"]["status"], "com evidência")
+        self.assertIn({"file": "billing/invoice.py", "line": 2, "name": "InvoiceBuilder"}, rows["invoice"]["evidence"])
+        self.assertEqual(rows["pagamento"]["status"], "sem evidência no código lido")
+        folders = {r["folder"]: r for r in report["hierarchy"]}
+        self.assertEqual(folders["billing"]["findings"], 1)
+        report["requirements"] = list(rows.values())
+        manifest = to_manifest(report)
+        captions = [b.get("caption", "") for b in manifest["blocks"] if b["type"] == "table"]
+        self.assertTrue(any("termos do pedido" in c for c in captions))
+        self.assertTrue(any("por pasta" in c for c in captions))
+
+
 class Delivery(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -145,6 +203,19 @@ class Delivery(unittest.TestCase):
         (self.repo / "app" / "agents" / "worker.py").write_text('"""Executa passos."""\n', encoding="utf-8")
         check = independent_check("create_source_report", {"source": str(self.repo)}, result)
         self.assertFalse(check["ok"])
+
+    def test_report_verification_uses_original_request_focus_and_requirements(self):
+        from core.source_report import build_source_report
+        from core.verification import independent_check
+        request = 'Analise invoice e segurança, relatando os termos ausentes.'
+        result = build_source_report(str(self.repo), session='s', run='focused', root=self.root / 'out',
+                                     fmt='docx', request=request)
+        params = {'source': str(self.repo), '_source_request': request}
+        check = independent_check('create_source_report', params, result)
+        self.assertTrue(check['ok'], check)
+        self.assertFalse(check['complete'])
+        wrong = independent_check('create_source_report', {**params, '_source_request': 'Audite desempenho'}, result)
+        self.assertFalse(wrong['ok'])
 
     def test_policy_refuses_unknown_report_format(self):
         from core.action_policy import authorize

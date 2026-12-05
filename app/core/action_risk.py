@@ -23,7 +23,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
-LOG = Path(__file__).resolve().parents[1] / "memory" / "authorization.jsonl"
+from core.runtime_paths import state_path
+LOG = state_path("memory/authorization.jsonl", Path(__file__).resolve().parents[1] / "memory" / "authorization.jsonl")
 MODES = ("off", "shadow", "enforce")
 _lock = threading.Lock()
 

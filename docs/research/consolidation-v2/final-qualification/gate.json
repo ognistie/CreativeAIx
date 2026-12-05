@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "python": "3.11.9",
+  "source_digest_schema": 2,
+  "source_digest": "ca934d2b562fcd77d13e020a28890d2f27f00bf9566a96de81f70fcf01b80999",
+  "checks": [
+    {
+      "name": "dependencies",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.51
+    },
+    {
+      "name": "compile",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.19
+    },
+    {
+      "name": "regressions",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 251.17
+    },
+    {
+      "name": "smoke",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 21.88
+    },
+    {
+      "name": "vault",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.17
+    },
+    {
+      "name": "ui_build",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.12
+    },
+    {
+      "name": "ui_contract",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "name": "whitespace",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 0.14
+    }
+  ],
+  "vault_deletions": 0,
+  "curation_errors": [],
+  "reviewed_vault_deletions": 0,
+  "pending_vault_deletions": 0,
+  "suspected_secret_files": [],
+  "source_unchanged": false,
+  "code_ready": false,
+  "main_ready": false,
+  "production_ready": false,
+  "production_pending": [
+    "representative native-app end-to-end coverage",
+    "human audio and interruption evaluation",
+    "consequential GUI effect authorization",
+    "historical credential revocation confirmation",
+    "release scope and data review"
+  ]
+}

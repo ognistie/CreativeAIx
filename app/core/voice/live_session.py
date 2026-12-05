@@ -34,7 +34,8 @@ from core.voice.recorder import BARGE_BLOCKS, BARGE_MIN, is_speech
 from core.voice.tts import clean_for_speech
 
 log = logging.getLogger("voice")
-STATS_PATH = Path(__file__).resolve().parents[2] / "memory" / "voice_conversation.jsonl"
+from core.runtime_paths import state_path
+STATS_PATH = state_path("memory/voice_conversation.jsonl", Path(__file__).resolve().parents[2] / "memory" / "voice_conversation.jsonl")
 
 BLOCK = 720                   # 30 ms a 24 kHz
 RESERVE_S = 60.0              # a reserva cresce em fatias enquanto a sessao esta aberta

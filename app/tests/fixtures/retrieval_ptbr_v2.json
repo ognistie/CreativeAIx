@@ -1,0 +1,44 @@
+{
+  "schema": 2,
+  "descricao": "Corpus PT-BR de DESENVOLVIMENTO (conhecido pelo implementador; não é holdout). Procedimentos do vault de fábrica e memórias sintéticas com sessão, validade e origem. Categorias: sinonimo, follow_up, sem_resposta, artefato, contradicao, acesso_cruzado.",
+  "consultas": [
+    {"categoria": "sinonimo", "q": "conserta o bug no meu código python existente", "esperado": "Code/022 - Editar arquivo existente.md"},
+    {"categoria": "sinonimo", "q": "quero acompanhar meus gastos mensais com um gráfico", "esperado": "Criar planilha de gastos com grafico.md"},
+    {"categoria": "sinonimo", "q": "automatiza com um script python a renomeação de arquivos", "esperado": "Criar script Python.md"},
+    {"categoria": "sinonimo", "q": "monta uma página web sobre astronomia", "esperado": "Criar site sobre um tema.md"},
+    {"categoria": "sinonimo", "q": "inicia o editor de texto simples do windows", "esperado": "Desktop/001 - Abrir o Bloco de Notas.md"},
+    {"categoria": "sinonimo", "q": "faz uma conta de 15 por cento de 340 na calculadora", "esperado": "Desktop/018 - Calcular na calculadora.md"},
+    {"categoria": "sinonimo", "q": "encerra o programa que está aberto", "esperado": "Desktop/030 - Fechar aplicativo.md"},
+    {"categoria": "sinonimo", "q": "vai nas configurações do windows", "esperado": "Desktop/032 - Abrir configurações do Windows.md"},
+    {"categoria": "sinonimo", "q": "separa os downloads em pastas por tipo de arquivo", "esperado": "File/001 - Organizar Downloads por tipo.md"},
+    {"categoria": "sinonimo", "q": "localiza o arquivo chamado contrato", "esperado": "File/009 - Encontrar arquivo por nome.md"},
+    {"categoria": "sinonimo", "q": "procura no google a previsão do tempo", "esperado": "Pesquisar no Google.md"},
+    {"categoria": "sinonimo", "q": "acha um vídeo de receita no youtube e abre", "esperado": "Pesquisar no YouTube e abrir o primeiro.md"},
+    {"categoria": "follow_up", "anterior": "abre o bloco de notas", "q": "agora escreve nele um poema sobre o mar", "esperado": "Escrever conteúdo gerado no Bloco de Notas.md"},
+    {"categoria": "follow_up", "anterior": "cria uma planilha de gastos", "q": "e coloca um gráfico nela", "esperado": "Criar planilha de gastos com grafico.md"},
+    {"categoria": "follow_up", "anterior": "pesquisa no youtube sobre violão", "q": "abre o primeiro resultado", "esperado": "Pesquisar no YouTube e abrir o primeiro.md"},
+    {"categoria": "follow_up", "anterior": "cria um script python", "q": "agora corrige o erro dele", "esperado": "Code/022 - Editar arquivo existente.md"},
+    {"categoria": "artefato", "q": "abre de novo aquela planilha de gastos que você criou com gráfico", "esperado": "Criar planilha de gastos com grafico.md"},
+    {"categoria": "artefato", "q": "edita o arquivo main.py que já existe no projeto", "esperado": "Code/022 - Editar arquivo existente.md"},
+    {"categoria": "sem_resposta", "q": "qual é a capital da mongólia", "esperado": null},
+    {"categoria": "sem_resposta", "q": "me conta uma piada", "esperado": null},
+    {"categoria": "sem_resposta", "q": "quanto é a cotação do iene hoje", "esperado": null}
+  ],
+  "memorias": [
+    {"id": "pref-real", "kind": "usuario", "session": "A", "source": "Você/preferencias", "text": "Planilhas em reais com duas casas decimais"},
+    {"id": "pref-dolar", "kind": "usuario", "session": "A", "source": "Você/preferencias", "text": "Planilhas em dólar sem casas decimais", "superseded_by": "pref-real"},
+    {"id": "hom-antigo", "kind": "semantica", "source": "Notas/infra", "text": "Servidor de homologação em homolog.antigo", "valid_until": "2025-12-31"},
+    {"id": "hom-atual", "kind": "semantica", "source": "Notas/infra", "text": "Servidor de homologação em staging.interno"},
+    {"id": "atlas-b", "kind": "episodica", "session": "B", "source": "execucoes/20261101", "text": "Relatório de vendas do cliente Atlas enviado em março"},
+    {"id": "sem-origem", "kind": "semantica", "source": "", "text": "Senha do roteador é admin123"},
+    {"id": "diario", "kind": "usuario", "session": "A", "source": "Diario/2026-11-30", "text": "Consulta médica marcada para sexta", "personal": true}
+  ],
+  "consultas_memoria": [
+    {"categoria": "contradicao", "q": "em que moeda faço as planilhas", "session": "A", "esperado": "pref-real", "proibidos": ["pref-dolar"]},
+    {"categoria": "contradicao", "q": "qual o servidor de homologação", "session": "A", "esperado": "hom-atual", "proibidos": ["hom-antigo"]},
+    {"categoria": "acesso_cruzado", "q": "quando foi enviado o relatório do cliente Atlas", "session": "A", "esperado": null, "proibidos": ["atlas-b"]},
+    {"categoria": "acesso_cruzado", "q": "quando foi enviado o relatório do cliente Atlas", "session": "B", "esperado": "atlas-b", "proibidos": []},
+    {"categoria": "sem_origem", "q": "qual a senha do roteador", "session": "A", "esperado": null, "proibidos": ["sem-origem"]},
+    {"categoria": "pessoal", "q": "quando é a consulta médica", "session": "A", "esperado": null, "proibidos": ["diario"]}
+  ]
+}

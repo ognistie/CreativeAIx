@@ -466,7 +466,7 @@ def _window_ready(hwnd: int) -> bool:
 
 
 class AutomationEngine(FileActions, WebActions):
-    def __init__(self):
+    def __init__(self, *, headless=False):
         self.executed_steps = []
         self.dry_run = False
         # Janela em primeiro plano ANTES da ultima acao (base da espera adaptativa)
@@ -477,6 +477,9 @@ class AutomationEngine(FileActions, WebActions):
         self.vision = None
         self.browser = BrowserController()
         self.workspace = {}  # Contexto compartilhado entre passos
+        self.il = None
+        if headless:
+            return
         try:
             from core.vision import VisionEngine
             self.vision = VisionEngine()

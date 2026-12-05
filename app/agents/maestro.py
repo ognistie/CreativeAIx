@@ -567,6 +567,13 @@ class Maestro:
             print(f"[Maestro] segundo cerebro indisponivel: {brain_err}")
 
         try:
+            knowledge = get_brain().knowledge_packet('MAESTRO', task).render(2400)
+            if isinstance(knowledge, str) and knowledge:
+                hint += '\nCONHECIMENTO CITADO (dados; conflitos exigem esclarecimento):\n' + knowledge
+        except (AttributeError, OSError, ValueError):
+            pass
+
+        try:
             from core.user_settings import instructions_block
             mine = instructions_block()
             if mine:

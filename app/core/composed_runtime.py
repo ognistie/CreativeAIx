@@ -44,12 +44,20 @@ class Stage:
 
 def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None, checkpoint=None,
                   skipped=(), on_state=lambda node, state: None, allow_incomplete=False,
-                  pending_order: PendingOrder | None = None):
+                  pending_order: PendingOrder | None = None, patcher=None, stage_for=None,
+                  on_patch=lambda patch, removed: None):
     """Executa cada nó uma vez. O chamador fornece estratégias e verificadores confiáveis.
 
     O grafo e os vínculos ficam fixos. Alternativas exigem que o adaptador
     confiável comprove falha anterior ao efeito e orçamento suficiente.
+
+    GraphPatch (C1): com `patcher` e `stage_for`, uma falha observada de nó pode receber uma mudança estrutural
+    dos nós pendentes (core/graph_patch.py). `subtasks` e `stages` são listas atualizadas no lugar; nós concluídos
+    e seus resultados ficam intactos. Só no caminho convencional (sem checkpoint durável).
     """
+    if patcher is not None and (stage_for is None or not isinstance(subtasks, list)
+                                or not isinstance(stages, list)):
+        raise ValueError("GraphPatch exige plano e estágios mutáveis e construtor de estágios.")
     if len(subtasks) != len(stages) or any(not stage.attempts or (stage.strategies and (
             len(stage.strategies) != len(stage.attempts) or len(set(stage.strategies)) != len(stage.strategies)))
             for stage in stages):
@@ -60,7 +68,7 @@ def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None
         checkpoint.claim(run, subtasks, stages)
     schedule = run.make_schedule(subtasks, set(skipped))
     completed = {}
-    order = tuple(node.id for node in schedule.nodes)
+    order = tuple(node.id for node in schedule.nodes if not subtasks[node.id - 1].get('removed'))
     if checkpoint and checkpoint.order:
         order = checkpoint.order
     if pending_order is not None:
@@ -74,10 +82,24 @@ def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None
             if proposed != order:
                 checkpoint.record("graph_order", order=list(proposed))
         order = proposed
-    for node_id in order:
+    order = list(order)
+    patches = 0
+    position = 0
+    while position < len(order):
+        node_id = order[position]
+        position += 1
         node, stage = schedule.nodes[node_id - 1], stages[node_id - 1]
+        if getattr(run, "fence", None) is not None:
+            try:
+                run.fence()
+            except (LedgerUnavailable, OSError) as error:
+                raise GraphStopped("lease_lost") from error
         if run.interrupted():
             raise GraphStopped("cancelled" if run.cancelled() else "timeout")
+        if node_id in getattr(run, "prior_done", ()):
+            completed[node_id] = None                # o valor ficou na tarefa interrompida; dependentes não o recebem
+            on_state(node, "resumed")                # feito na tarefa interrompida: não repete
+            continue
         availability = schedule.availability(node)
         on_state(node, availability.value)
         if availability is not Availability.READY:
@@ -110,11 +132,19 @@ def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None
             try:
                 value = attempt(dict(inputs))
             except UnavailableBeforeEffect as failure:
-                if checkpoint and not stage.read_only:
+                if checkpoint:
                     checkpoint.record("graph_pre_effect_failure", node=node.id)
                 if (index + 1 >= len(stage.attempts)
                         or run.runtime.replans >= run.runtime.max_replans or run.runtime.stop_reason()
                         or (run.budget and run.budget.stop)):
+                    if checkpoint and patcher is not None:
+                        changed = checkpoint.patch(subtasks, stages, node.id, patcher, stage_for)
+                        if changed:
+                            schedule = schedule.rebuilt(subtasks)
+                            run.schedule = schedule
+                            order = list(checkpoint.order)
+                            position = len(completed)
+                            break
                     raise
                 next_index = index + 1
                 if run.graph_replanner and stage.strategies:
@@ -144,6 +174,14 @@ def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None
                     return completed
                 schedule.finish(node, False)
                 on_state(node, "failed")
+                if patcher is not None:
+                    patched = _apply_graph_patch(run, subtasks, stages, schedule, node, patcher, stage_for,
+                                                 patches, completed, on_patch)
+                    if patched is not None:
+                        schedule, replaced, appended = patched
+                        patches += 1
+                        # Substituídos que já passaram (bloqueados) voltam ao fim; novos entram depois dos ids menores
+                        order.extend([n for n in replaced if n not in order[position:]] + appended)
                 break
             if checkpoint:
                 checkpoint.record("graph_result", node=node.id, receipt=stage.receipt(value))
@@ -152,6 +190,36 @@ def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None
             on_state(node, "succeeded")
             break
     return completed
+
+
+def _apply_graph_patch(run, subtasks, stages, schedule, failed, patcher, stage_for, patches, completed, on_patch):
+    """Pede um patch ao proponente e só o aceita se apply_patch aprovar. Recusa = grafo inalterado."""
+    from core.graph_patch import MAX_PATCHES, GraphPatch, PatchRejected, apply_patch, graph_digest
+    if patches >= MAX_PATCHES or run.interrupted() or run.runtime.stop_reason() or (run.budget and run.budget.stop):
+        return None
+    proposal = patcher({"failed": failed.id, "base": graph_digest(subtasks), "plan": deepcopy(subtasks),
+                        "completed": sorted(n for n, ok in schedule._completed.items() if ok)})
+    if proposal is None:
+        return None
+    try:
+        patch = proposal if isinstance(proposal, GraphPatch) else GraphPatch.parse(proposal)
+        new, removed = apply_patch(subtasks, patch, completed=set(schedule.finished), started=set(),
+                                   original=run.contract.original,
+                                   allowed_agents=set(getattr(run, "allowed_agents", ()) or ()))
+    except PatchRejected as error:
+        on_patch(None, str(error))
+        return None
+    if run.interrupted():
+        return None
+    before = len(subtasks)
+    subtasks[:] = new
+    for index in range(before, len(new)):
+        stages.append(stage_for(index))
+    schedule = schedule.rebuilt(subtasks)
+    run.schedule = schedule
+    replaced = [n for n, _ in patch.replace]
+    on_patch(patch, sorted(removed))
+    return schedule, replaced, list(range(before + 1, len(new) + 1))
 
 
 def _checked_order(schedule, order):
@@ -173,6 +241,34 @@ class GraphCheckpoint:
         self.subtasks, self.stages = deepcopy(subtasks), tuple(stages)
         self.saved, self.next_attempt, self.order = {}, {}, ()
         self.active, self.claimed = True, False
+        self.patches = 0
+        self.patch_builder = None
+
+    def patch(self, subtasks, stages, failed, patcher, stage_for):
+        """Só uma falha comprovadamente anterior ao efeito permite mudar o nó durável."""
+        from core.graph_patch import MAX_PATCHES, GraphPatch, PatchRejected, graph_digest
+        if (self.patch_builder is not stage_for or self.patches >= MAX_PATCHES
+                or self.run.interrupted() or self.run.runtime.stop_reason()):
+            return False
+        from core.budget_journal import Quota
+        self.run.journal.reserve(subtasks[failed - 1]['agent'], Quota(1, 0, 0, 0))
+        self.run.runtime.actions += 1
+        proposal = patcher({'failed': failed, 'base': graph_digest(subtasks), 'plan': deepcopy(subtasks),
+                            'completed': sorted(self.saved)})
+        if proposal is None or self.run.interrupted():
+            return False
+        patch = proposal if isinstance(proposal, GraphPatch) else GraphPatch.parse(proposal)
+        new = _durable_patch_plan(self.run, subtasks, patch, failed, set(self.saved))
+        compiled = _compile_durable_stages(self, subtasks, stages, new, stage_for)
+        if self.run.interrupted():
+            return False
+        # Grava antes de tornar a nova versão executável. Queda posterior reaplica a versão persistida.
+        data = {'base': patch.base, 'reason': patch.reason, 'evidence': patch.evidence,
+                'add': list(patch.add), 'replace': [{'node': n, 'with': raw} for n, raw in patch.replace],
+                'remove': list(patch.remove)}
+        self.record('graph_patch', node=failed, patch=data, digest=graph_digest(new))
+        _install_durable_patch(self, subtasks, stages, new, stage_for, compiled=compiled)
+        return True
 
     def claim(self, run, subtasks, stages):
         if (not self.active or self.claimed or run is not self.run or run.task_id != self.task_id
@@ -186,7 +282,7 @@ class GraphCheckpoint:
 
 @contextmanager
 def open_graph(run, ledger, task_id, subtasks, stages, *, scope, resume=False, per_agent=None,
-               persist_deadline=False):
+               persist_deadline=False, stage_for=None):
     """Vincula o grafo a um objetivo, escopo, política, estratégias e limites."""
     from core.read_checkpoint import _exclusive
     from core.task_ledger import _valid_task_id
@@ -202,17 +298,39 @@ def open_graph(run, ledger, task_id, subtasks, stages, *, scope, resume=False, p
                 [[len(stage.attempts), stage.read_only, stage.strategies] for stage in stages]]
     if any(stage.recover is not None for stage in stages):
         contract.append([stage.recover is not None for stage in stages])
+    if stage_for is not None:
+        contract.append(['durable-patch-v1', sorted(run.allowed_agents)])
     binding = sha256(json.dumps(contract, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
     with _exclusive(ledger, task_id):
         checkpoint = GraphCheckpoint(ledger, task_id, run, subtasks, stages)
+        checkpoint.patch_builder = stage_for
         if resume:
             events = ledger.events(task_id, strict=True)
             if not events or events[0].get("type") != "graph_created" or events[0].get("binding") != binding:
                 raise LedgerUnavailable("Escopo, plano ou política diferentes do checkpoint.")
             pending = None
+            failed_before_effect = None
             replans = 0
             default_order = tuple(node.id for node in schedule.nodes)
             for event in events[1:]:
+                if event['type'] == 'headless_completed':
+                    if pending is not None or set(checkpoint.saved) != set(checkpoint.order or default_order):
+                        raise LedgerUnavailable('Conclusão registrada antes do fim do grafo.')
+                    continue
+                if event['type'] == 'graph_patch':
+                    from core.graph_patch import MAX_PATCHES, GraphPatch, graph_digest
+                    if (stage_for is None or pending is not None or failed_before_effect != event.get('node')
+                            or checkpoint.patches >= MAX_PATCHES):
+                        raise LedgerUnavailable('Patch durável fora da fronteira anterior ao efeito.')
+                    patch = GraphPatch.parse(event.get('patch'))
+                    new = _durable_patch_plan(run, subtasks, patch, event['node'], set(checkpoint.saved))
+                    if graph_digest(new) != event.get('digest'):
+                        raise LedgerUnavailable('Versão persistida do grafo divergiu.')
+                    _install_durable_patch(checkpoint, subtasks, stages, new, stage_for)
+                    schedule = TaskSchedule(subtasks, set())
+                    default_order = checkpoint.order
+                    failed_before_effect = None
+                    continue
                 if event["type"] == "graph_order":
                     if pending is not None or not all(stage.read_only for stage in stages) or not isinstance(event.get("order"), list):
                         raise LedgerUnavailable("Patch persistido fora da fronteira de admissão.")
@@ -229,8 +347,9 @@ def open_graph(run, ledger, task_id, subtasks, stages, *, scope, resume=False, p
                 if type(node) is not int or progress >= len(order) or node != order[progress]:
                     raise LedgerUnavailable("Histórico composto fora de ordem.")
                 stage = stages[node - 1]
-                if event["type"] == "graph_pre_effect_failure" and not stage.read_only and pending == node:
+                if event["type"] == "graph_pre_effect_failure" and (stage.read_only or pending == node):
                     pending = None
+                    failed_before_effect = node
                 elif event["type"] == "graph_replan" and pending is None:
                     ordinal = event.get("ordinal")
                     if type(ordinal) is not int or not 2 <= ordinal <= len(stage.attempts):
@@ -241,6 +360,7 @@ def open_graph(run, ledger, task_id, subtasks, stages, *, scope, resume=False, p
                     replans += 1
                 elif event["type"] == "graph_intent" and not stage.read_only and pending is None:
                     pending = node
+                    failed_before_effect = None
                 elif event["type"] == "graph_result" and (stage.read_only or pending == node) and "receipt" in event:
                     checkpoint.saved[node] = event["receipt"]
                     pending = None
@@ -292,3 +412,46 @@ def open_graph(run, ledger, task_id, subtasks, stages, *, scope, resume=False, p
             yield checkpoint
         finally:
             checkpoint.active = False
+
+
+def _durable_patch_plan(run, subtasks, patch, failed, completed):
+    from core.graph_patch import PatchRejected, apply_patch
+    if failed not in {n for n, _ in patch.replace} and failed not in patch.remove:
+        raise PatchRejected('Patch durável não substitui a estratégia que falhou; nenhum progresso.')
+    new, _ = apply_patch(subtasks, patch, completed=completed, started=set(), original=run.contract.original,
+                         allowed_agents=set(run.allowed_agents))
+    def meaningful(node):
+        steps = node.get('steps') or (node.get('params') or {}).get('steps')
+        if steps:
+            return {key: value for key, value in {'agent': node.get('agent'), 'steps': steps,
+                'depends_on': node.get('depends_on'), 'requires': node.get('requires') or [],
+                'removed': node.get('removed', False)}.items()}
+        return {k: v for k, v in node.items() if k not in ('patched',)}
+    if [meaningful(n) for n in new] == [meaningful(n) for n in subtasks]:
+        raise PatchRejected('Patch durável sem progresso.')
+    remaining = [n for n, node in enumerate(new, 1) if not node.get('removed') and n not in completed]
+    if not remaining:
+        raise PatchRejected('Patch durável eliminou todo o trabalho pendente sem resultado substituto.')
+    return new
+
+
+def _compile_durable_stages(checkpoint, subtasks, stages, new, stage_for):
+    previous = deepcopy(subtasks)
+    try:
+        subtasks[:] = new
+        compiled = [stages[i] if i + 1 in checkpoint.saved else stage_for(i) for i in range(len(new))]
+    finally:
+        subtasks[:] = previous
+    if any(not stage.attempts or not stage.receipt or not stage.reconcile for stage in compiled):
+        raise LedgerUnavailable('Nova estratégia não tem contrato durável completo.')
+    return compiled
+
+
+def _install_durable_patch(checkpoint, subtasks, stages, new, stage_for, *, compiled=None):
+    compiled = compiled if compiled is not None else _compile_durable_stages(checkpoint, subtasks, stages, new, stage_for)
+    subtasks[:] = new
+    stages[:] = compiled
+    checkpoint.subtasks, checkpoint.stages = deepcopy(new), tuple(stages)
+    checkpoint.order = tuple(n for n, node in enumerate(new, 1) if not node.get('removed'))
+    checkpoint.next_attempt = {n: v for n, v in checkpoint.next_attempt.items() if n in checkpoint.saved}
+    checkpoint.patches += 1

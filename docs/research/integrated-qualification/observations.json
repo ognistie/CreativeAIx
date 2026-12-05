@@ -1,0 +1,101 @@
+{
+  "protocol_id": "integrated-qualification-v1",
+  "attempts": [
+    {
+      "variant": "baseline",
+      "trial_id": "gateway_endpoint",
+      "outcome": "failure",
+      "latency_ms": 8.415,
+      "cost": 0,
+      "error": "ImportError"
+    },
+    {
+      "variant": "baseline",
+      "trial_id": "memory_owner",
+      "outcome": "failure",
+      "latency_ms": 0.233,
+      "cost": 0,
+      "error": "ModuleNotFoundError"
+    },
+    {
+      "variant": "baseline",
+      "trial_id": "obsolete_reference",
+      "outcome": "failure",
+      "latency_ms": 49.523,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "baseline",
+      "trial_id": "audit_failure",
+      "outcome": "failure",
+      "latency_ms": 132.362,
+      "cost": 0,
+      "error": "ImportError"
+    },
+    {
+      "variant": "baseline",
+      "trial_id": "context_admission",
+      "outcome": "failure",
+      "latency_ms": 1003.686,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "baseline",
+      "trial_id": "durable_output",
+      "outcome": "failure",
+      "latency_ms": 9.629,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "gateway_endpoint",
+      "outcome": "success",
+      "latency_ms": 40.205,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "memory_owner",
+      "outcome": "success",
+      "latency_ms": 7.213,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "obsolete_reference",
+      "outcome": "success",
+      "latency_ms": 69.035,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "audit_failure",
+      "outcome": "success",
+      "latency_ms": 183.061,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "context_admission",
+      "outcome": "success",
+      "latency_ms": 1330.757,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "durable_output",
+      "outcome": "success",
+      "latency_ms": 110.729,
+      "cost": 0,
+      "error": ""
+    }
+  ]
+}

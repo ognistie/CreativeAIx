@@ -409,13 +409,41 @@ function Outcome({ s }: { s: TaskState }) {
   );
 }
 
+interface Preview {
+  ok: boolean;
+  kind?: "image" | "text";
+  data?: string;
+  pages?: number;
+  text?: string;
+  clipped?: boolean;
+  error?: string;
+}
+
 function DocumentCard({ document }: { document: { artifact_id: string; name: string; mime: string; size: number } }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const togglePreview = async () => {
+    if (preview) {
+      setPreview(null);
+      return;
+    }
+    setBusy(true);
+    try {
+      const raw = await core().call("artifactPreview", document.artifact_id);
+      const p = (typeof raw === "string" ? JSON.parse(raw) : raw) as Preview;
+      setPreview(p?.ok ? p : { ok: false, error: p?.error || "Pré-visualização indisponível." });
+    } catch {
+      setPreview({ ok: false, error: "Pré-visualização indisponível." });
+    } finally {
+      setBusy(false);
+    }
+  };
   useEffect(() => {
     let active = true;
     setAvailable(null);
+    setPreview(null);
     void core().call("checkArtifact", document.artifact_id).then(
       (valid) => { if (active) setAvailable(valid); },
       () => { if (active) setAvailable(false); });
@@ -442,7 +470,22 @@ function DocumentCard({ document }: { document: { artifact_id: string; name: str
     <div className="mt-2 flex gap-3">
       <button type="button" aria-label={"Abrir " + document.name} disabled={busy || available !== true} onClick={() => void act("openArtifact")}>Abrir</button>
       <button type="button" aria-label={"Salvar cópia de " + document.name} disabled={busy || available !== true} onClick={() => void act("saveArtifact")}>Salvar cópia</button>
+      <button type="button" aria-expanded={preview !== null} aria-label={"Pré-visualizar " + document.name}
+        disabled={busy || available !== true} onClick={() => void togglePreview()}>
+        {preview ? "Fechar prévia" : "Pré-visualizar"}
+      </button>
     </div>
+    {preview && !preview.ok && <p role="status" className="mt-2 text-fg-muted">{preview.error}</p>}
+    {preview?.ok && preview.kind === "image" && /^[A-Za-z0-9+/=]+$/.test(preview.data ?? "") && (
+      <img className="mt-2 max-h-[480px] w-full rounded-r2 border border-edge bg-white object-contain object-top"
+        alt={`Primeira página de ${document.name}${preview.pages ? ` (de ${preview.pages})` : ""}`}
+        src={`data:image/png;base64,${preview.data}`} />
+    )}
+    {preview?.ok && preview.kind === "text" && (
+      <pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap rounded-r2 border border-edge p-2 text-xs text-fg-muted">
+        {preview.text}{preview.clipped ? "\n…" : ""}
+      </pre>
+    )}
     {error && <p role="status">{error}</p>}
     {available === false && <p role="status">Documento indisponível nesta conversa.</p>}
   </div>;

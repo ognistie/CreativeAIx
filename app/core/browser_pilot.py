@@ -375,23 +375,21 @@ class BrowserPilot:
             label = f"click {el.role} '{el.name[:50]}'"
             state = B.element_state(el.elem)
             sensitive = self._check("click", el.name, target=lambda: binding(lambda: B.element_state(el.elem)))
-            if sensitive and (state is None or not same_page() or B.element_state(el.elem) != state):
+            if state is None or not same_page() or B.element_state(el.elem) != state:
                 raise NeedsConfirmation("O alvo do clique mudou antes da execução.")
             w = B.wrap(el.elem)
             try:
                 if el.role in ("link", "botao", "menu", "aba", "caixa", "opcao"):
-                    try:
+                    if B.supports_invoke(w):
                         w.invoke()
-                    except Exception:
-                        if sensitive:
-                            raise
+                    else:
+                        if not same_page() or B.element_state(el.elem) != state:
+                            raise NeedsConfirmation("O alvo do clique mudou antes da execução.")
                         w.click_input()
                 else:
                     w.click_input()
             except Exception as e:
-                if sensitive:
-                    raise UncertainEffect("O clique foi tentado e seu resultado precisa ser conferido.") from e
-                return f"erro ao clicar: {str(e)[:60]}", label
+                raise UncertainEffect("O clique foi tentado e seu resultado precisa ser conferido.") from e
             changed = B.wait_change(win, before, 3.0)
             if not changed:
                 if sensitive:
@@ -406,10 +404,10 @@ class BrowserPilot:
                 return "campo ou texto ausente", f"type #{d.get('id')}"
             label = f"type '{text[:40]}' em '{el.name[:30] or el.role}'"
             submit = bool(d.get("submit"))
-            state = B.element_state(el.elem) if submit else None
+            state = B.element_state(el.elem)
             self._check("type", el.name, submit=submit,
                         target=lambda: binding(lambda: B.element_state(el.elem), text))
-            if submit and (state is None or not same_page() or B.element_state(el.elem) != state):
+            if state is None or not same_page() or B.element_state(el.elem) != state:
                 raise NeedsConfirmation("O campo de envio mudou antes da execução.")
             w = B.wrap(el.elem)
             try:
@@ -418,6 +416,9 @@ class BrowserPilot:
                 except Exception:
                     w.set_focus()
                 time.sleep(0.2)
+                focus = B.focused_state()
+                if not same_page() or focus is None or focus[0] != state[0]:
+                    return "digitação bloqueada: o campo perdeu o foco", label
                 pyautogui.hotkey("ctrl", "a")
                 _paste(text)
                 if submit:

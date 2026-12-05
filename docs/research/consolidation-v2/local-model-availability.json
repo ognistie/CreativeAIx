@@ -1,0 +1,5 @@
+{
+  "ollama_available": false,
+  "reason": "TimeoutError",
+  "paid_calls": 0
+}

@@ -432,6 +432,14 @@ def wrap(raw_elem):
     return UIAWrapper(UIAElementInfo(raw_elem))
 
 
+def supports_invoke(wrapper):
+    """Escolhe o mecanismo antes do despacho; erro após invocar nunca autoriza outro clique."""
+    try:
+        return wrapper.iface_invoke is not None
+    except Exception:
+        return False
+
+
 def element_state(raw_elem):
     """Live identity and editable value, used only in memory to check a pending input."""
     try:
@@ -601,8 +609,14 @@ def click(desc: str, *, authorize) -> dict:
                 "error": f"nenhum link corresponde a '{desc[:60]}' ({len(found)} links lidos)"}
     before = _signature(win)
     def identity():
-        state = element_state(target.elem.element_info.element)
-        return (win.handle, _signature(win), state, _value(target.elem)) if state is not None else None
+        # Estado compartilhado (core/target_state): processo, janela, origem/URL e elemento com destino.
+        # O título fica fora (contadores de não lidas mudam sozinhos); a URL e o elemento não.
+        from dataclasses import replace
+        from core.target_state import from_uia
+        state = from_uia(win, target.elem.element_info.element, url=current_url(win))
+        if state is None or state.element is None:
+            return None
+        return replace(state, element=replace(state.element, target=target.url or "")).key()
 
     from core.automation import _is_front
     if not _is_front(win.handle):

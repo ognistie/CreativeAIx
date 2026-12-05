@@ -95,3 +95,22 @@ class BudgetJournal:
                        WHERE id=? AND run=? AND calls=1 AND settled=0""",
                        (tokens, ceil(cost_usd * 1_000_000) if known else None,
                         int(not known), identifier, self.run_id))
+
+    def inherit(self, source_run: str) -> tuple:
+        """Retomada (C2): o consumo da tarefa interrompida conta contra os limites desta. Idempotente.
+        Reinício nunca devolve saldo; uso desconhecido continua desconhecido."""
+        if not isinstance(source_run, str) or not source_run or source_run == self.run_id:
+            raise ValueError("Tarefa de origem inválida.")
+        identifier = "herdado-" + source_run + "-" + self.run_id
+        with self.transaction() as db:
+            if db.execute("SELECT 1 FROM reservations WHERE id=?", (identifier,)).fetchone():
+                return self._total(db, None)
+            prior = db.execute("""SELECT COALESCE(SUM(actions),0), COALESCE(SUM(calls),0), COALESCE(SUM(tokens),0),
+                                  COALESCE(SUM(micros),0), COALESCE(SUM(unknown),0) FROM reservations WHERE run=?""",
+                               (source_run,)).fetchone()
+            used = self._total(db, None)
+            if any(a + b > cap for a, b, cap in zip(used[:4], prior[:4], astuple(self.root))):
+                raise BudgetDenied("O consumo da tarefa interrompida já esgota os limites da retomada.")
+            db.execute("""INSERT INTO reservations (id,run,scope,actions,calls,tokens,micros,settled,unknown)
+                          VALUES (?,?,?,?,?,?,?,1,?)""", (identifier, self.run_id, "retomada", *prior))
+            return self._total(db, None)

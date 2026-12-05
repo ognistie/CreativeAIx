@@ -24,6 +24,7 @@ class Bridge(QObject, BridgeCore):
     # ── sinais 1-pra-1 com os eventos do EventBus ────────────────────
     phaseChanged       = Signal(str)
     planReady          = Signal(str)
+    planPatched        = Signal(str)   # GraphPatch aplicado no meio da execução ({reason, ops, run_id})
     stepStart          = Signal(str)
     stepDone           = Signal(str)
     apiUsage           = Signal(str)
@@ -338,6 +339,14 @@ class Bridge(QObject, BridgeCore):
     @Slot(str, result=str)
     def historyDetail(self, task_id: str) -> str:
         return BridgeCore.historyDetail(self, task_id)
+
+    @Slot(result=str)
+    def interruptedTasks(self) -> str:
+        return BridgeCore.interruptedTasks(self)
+
+    @Slot(str, result=str)
+    def artifactPreview(self, artifact_id: str) -> str:
+        return BridgeCore.artifactPreview(self, artifact_id)
 
     @Slot(str, result=str)
     def labVersions(self, agent: str) -> str:

@@ -48,14 +48,16 @@ class FileActions:
         return build_document(p.get('manifest'), session=getattr(self, 'effect_session', ''),
                               run=getattr(self, 'effect_scope', ''),
                               should_stop=getattr(self, 'should_stop', lambda: False),
-                              fmt=p.get('format') or 'pdf')
+                              fmt=p.get('format') or 'pdf',
+                              parent=getattr(self, 'document_parent', None))   # revisão: só o Controller define
 
     def _create_source_report(self, p):
         from core.source_report import build_source_report
         return build_source_report(p.get('source', ''), session=getattr(self, 'effect_session', ''),
                                    run=getattr(self, 'effect_scope', ''),
                                    should_stop=getattr(self, 'should_stop', lambda: False),
-                                   fmt=p.get('format') or 'pdf')
+                                   fmt=p.get('format') or 'pdf',
+                                   request=getattr(self, 'authorized_task', '') or '')
 
     def _create_workbook(self, p):
         from core.document_artifact import build_managed_workbook
@@ -75,7 +77,8 @@ class FileActions:
             return {"success": False, "status": "rejected", "result": "Codigo vazio.", "verified": False}
         from core.process_runner import run_python
         import uuid
-        directory = pathlib.Path(__file__).resolve().parent.parent / "memory" / "executions" / uuid.uuid4().hex
+        from core.runtime_paths import state_path
+        directory = state_path('memory/executions', pathlib.Path(__file__).resolve().parent.parent / "memory" / "executions") / uuid.uuid4().hex
         directory.mkdir(parents=True, exist_ok=False)
         cwd = str(directory)
         serializable = {}

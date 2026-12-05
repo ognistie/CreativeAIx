@@ -45,7 +45,8 @@ STOP_LISTENING = re.compile(r"\b(?:para|pare|pode parar|parar) de (?:ouvir|escut
 
 
 VOICE_CONTEXT_CHARS = 4800   # ultimos pedidos detalhados + o que foi feito na conversa inteira (Session.done_log)
-VOICE_LATENCY_PATH = Path(__file__).resolve().parent.parent / "memory" / "voice_latency.jsonl"
+from core.runtime_paths import state_path
+VOICE_LATENCY_PATH = state_path("memory/voice_latency.jsonl", Path(__file__).resolve().parent.parent / "memory" / "voice_latency.jsonl")
 REPLY_WINDOW_S = 6.0     # fala completa sem resposta por esse tempo: o app responde. Antes disso e pausa para pensar
 DISPATCH_RETRY_S = 1.5   # a tela pode ter recusado o pedido (ainda fechando o anterior): tenta de novo
 

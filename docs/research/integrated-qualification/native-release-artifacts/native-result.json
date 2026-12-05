@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "out": "perfil sintético descartável",
+  "shots": [
+    "splash.png",
+    "artifact-card.png",
+    "task.png",
+    "history.png",
+    "activity.png",
+    "brain.png",
+    "journal.png",
+    "library.png",
+    "lab.png",
+    "settings.png",
+    "mini.png"
+  ],
+  "missing": [],
+  "console": [],
+  "core": "open",
+  "source_outcome": "partial",
+  "artifact_card_visible": true,
+  "artifact_receipt": {
+    "artifact_id": "f6c1b8d9871647ab973800ebbcb78a5c",
+    "mime": "application/pdf",
+    "size": 21434,
+    "sha256": "61451ece367103f8a5aa9a92ccab5d214b417b2de8bcf7c29361dda686feb698"
+  },
+  "artifact_actions": {
+    "open_target_verified": true,
+    "saved_copy_verified": true
+  },
+  "artifact_reload_verified": true,
+  "artifact_delivery": "completed"
+}

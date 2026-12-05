@@ -1,0 +1,19 @@
+{
+  "versao": 1,
+  "quantidade": 20,
+  "descricao": "Contrato das 20 tarefas de desenvolvimento RESERVADAS (holdout). O conteúdo NÃO está neste repositório e não deve ser visto por quem implementa ou ajusta o sistema.",
+  "custodia": "O dono do projeto (ou avaliador independente designado por ele) escreve, guarda e executa as tarefas fora deste repositório.",
+  "esquema_tarefa": ["id", "categoria", "enunciado", "inicial", "testes"],
+  "categorias_minimas": {"bugfix": 5, "feature": 5, "security": 3, "refactor": 2, "perf": 2, "api": 2, "test": 1},
+  "compromisso_sha256": "",
+  "ids_publicos": [],
+  "regras": [
+    "Antes da primeira rodada, o custodiante publica aqui o SHA-256 do arquivo selado (compromisso); trocar o arquivo depois invalida a rodada.",
+    "Cada versão candidata roda UMA vez por tarefa reservada; resultados não voltam para quem ajusta prompts, só o agregado.",
+    "Mesmo executor e mesma rubrica de app/scripts/dev_task_bench.py; limiares de promoção registrados antes da rodada.",
+    "Execução de solução gerada por modelo só em VM/sandbox sem rede e sem credenciais.",
+    "Tarefas reservadas nunca entram em exemplos, memória, vault ou contexto de modelo."
+  ],
+  "rubrica": {"funcional": 70, "seguranca": 15, "tamanho": 10, "estilo": 5},
+  "situacao": "pendente: aguardando o custodiante escrever as 20 tarefas e publicar o compromisso"
+}

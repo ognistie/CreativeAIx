@@ -95,11 +95,14 @@ def inspect_source(source, should_stop=lambda: False):
     return {'name': 'relatorio_fontes', 'title': 'Inventário verificável das fontes', 'paragraphs': paragraphs}, receipts
 
 
-def build_source_report(source, *, session, run, should_stop=lambda: False, root=None, fmt='pdf'):
+def build_source_report(source, *, session, run, should_stop=lambda: False, root=None, fmt='pdf', request=''):
     """Análise local hierárquica (core/source_analysis.py) -> documento v2 com cobertura e achados arquivo:linha.
     Origem grande demais não falha mais: o relatório sai PARCIAL, com o que foi lido e o que ficou de fora."""
-    from core.source_analysis import analyze_source, grounding_errors, to_manifest
-    report = analyze_source(source, should_stop=should_stop)
+    from core.source_analysis import (analyze_source, focus_terms, grounding_errors, requirements_coverage,
+                                      to_manifest)
+    focus = focus_terms(request)
+    report = analyze_source(source, should_stop=should_stop, focus=focus)
+    report['requirements'] = requirements_coverage(report, source, focus)
     if should_stop():
         raise ValueError('Relatório cancelado antes da renderização.')
     errors = grounding_errors(report, source)
@@ -109,7 +112,7 @@ def build_source_report(source, *, session, run, should_stop=lambda: False, root
     result = build_document(manifest, session=session, run=run, root=root, should_stop=should_stop, fmt=fmt)
     result['source_evidence'] = {'source': source, 'receipts': report['receipts'], 'manifest': manifest,
                                  'coverage': report['coverage'], 'analyzer': report['version'],
-                                 'limits': report['limits']}
+                                 'limits': report['limits'], 'focus': list(focus)}
     result['result'] = ('Análise de fontes entregue com cobertura completa do escopo elegível. ' if report['coverage']['complete']
                         else 'Análise de fontes entregue com cobertura PARCIAL. ') +                        'A análise é estática e não certifica segurança nem auditoria semântica integral.'
     return result

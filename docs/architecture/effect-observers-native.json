@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "paid_calls": 0,
+  "results": {
+    "desktop_window": {
+      "passed": true,
+      "scope": "janela pr\u00f3pria oculta; sem executar piloto nem fechar aplicativo do usu\u00e1rio"
+    },
+    "browser": {
+      "passed": false,
+      "blocked": "ModuleNotFoundError",
+      "scope": "n\u00e3o baixa navegador; componente indispon\u00edvel ou falha da sonda"
+    }
+  },
+  "passed": false,
+  "production_ready": false
+}

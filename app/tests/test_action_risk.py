@@ -103,7 +103,7 @@ class InsidePilots(unittest.TestCase):
         gate = Mock(return_value="Antes de enviar preciso da sua confirmação.")
         pilot = module.AppPilot(llm=llm, authorize_ui=gate)
         clicked = Mock()
-        with patch.object(module, "window_from_handle", return_value=SimpleNamespace(handle=7)), \
+        with patch.object(module, "window_from_handle", return_value=SimpleNamespace(handle=7, window_text=lambda: "Loja")), \
                 patch("core.automation._bring_to_front", return_value=True), \
                 patch("core.automation._is_front", return_value=True), \
                 patch.object(module.B, "snapshot", return_value=self.snapshot("Enviar")), \
@@ -122,10 +122,13 @@ class InsidePilots(unittest.TestCase):
         gate = Mock(return_value="")
         pilot = module.AppPilot(llm=llm, authorize_ui=gate)
         clicked = Mock()
-        with patch.object(module, "window_from_handle", return_value=SimpleNamespace(handle=7)), \
+        with patch.object(module, "window_from_handle", return_value=SimpleNamespace(handle=7, window_text=lambda: "Loja")), \
                 patch("core.automation._bring_to_front", return_value=True), \
                 patch("core.automation._is_front", return_value=True), \
                 patch.object(module.B, "snapshot", return_value=self.snapshot("Pesquisar")), \
+                patch.object(module.B, "element_state", return_value=((1,), "Pesquisar", 50000, "")), \
+                patch.object(module.B, "supports_invoke", return_value=True), \
+                patch("core.automation._stable_window_label", return_value="Loja"), \
                 patch.object(module.B, "wrap", return_value=SimpleNamespace(invoke=clicked, click_input=clicked)), \
                 patch.object(module, "_view", return_value=("v",)), patch.object(module, "_changed", return_value=True):
             result = pilot.run("pesquisar", 7, "App")

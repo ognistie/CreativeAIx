@@ -193,6 +193,14 @@ def validate_steps(agent: str, subtask: dict, steps: list, task: str) -> Validat
     if shape:
         v.add("POL-000", shape)
         return v
+    from core.effect_contracts import validate_contract
+    for step in steps:
+        try:
+            validate_contract(step.get('action'), step['params'])
+        except (ValueError, TypeError):
+            v.add('POL-008', 'Pós-condição local inválida para a ferramenta.')
+    if not v.approved:
+        return v
     if agent in ('CODE', 'DATA'):
         allowed = {'create_project', 'create_document', 'create_source_report', 'edit_project', 'revert_project'} if agent == 'CODE' else {'create_workbook', 'create_document'}
         if any(step.get('action') not in allowed for step in steps):

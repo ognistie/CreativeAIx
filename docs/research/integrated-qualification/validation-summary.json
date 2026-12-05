@@ -1,0 +1,11 @@
+{
+  "source_digest": "c730f29a6768d8c47c0ce528fba3db8eaf8dc4b6994a94e5f1e2b0618c2a2c72",
+  "python_tests": 1140,
+  "react_tests": 77,
+  "code_ready": true,
+  "main_ready": true,
+  "source_unchanged": true,
+  "production_ready": false,
+  "evidence": "offline e nativa sintética, sem inferência real",
+  "scope": "este incremento não conclui todas as frentes do prompt"
+}

@@ -1,0 +1,8 @@
+{
+  "baseline_digest": "b5ab23a7ef8b1f6054ba99dd29196e3553de8bba1bbd59b34ed34e9cfd9fcc8a",
+  "method": "ChatAgent.respond real, transporte de fixture, Session real e escopo do host",
+  "foreign_context_exposed": true,
+  "expired_context_exposed": true,
+  "own_context_present": true,
+  "paid_calls": 0
+}

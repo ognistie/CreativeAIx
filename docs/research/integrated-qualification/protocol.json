@@ -1,0 +1,19 @@
+{
+  "id": "integrated-qualification-v1",
+  "trial_ids": [
+    "gateway_endpoint",
+    "memory_owner",
+    "obsolete_reference",
+    "audit_failure",
+    "context_admission",
+    "durable_output"
+  ],
+  "gates": {
+    "min_candidate_success": 1,
+    "min_success_delta": 0,
+    "max_candidate_p95_ms": 30000,
+    "max_candidate_mean_cost": 0
+  },
+  "cost_unit": "USD de API, sem inferência; energia e CPU não incluídas",
+  "scope": "regressões determinísticas, não competência generalista"
+}

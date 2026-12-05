@@ -10,7 +10,8 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-LOG_FILE = Path(__file__).resolve().parent.parent / "logs" / "actions.jsonl"
+from core.runtime_paths import state_path
+LOG_FILE = state_path("logs/actions.jsonl", Path(__file__).resolve().parent.parent / "logs" / "actions.jsonl")
 # O gate (scripts/check_release.py) aponta para um arquivo temporario: os testes nao misturam acoes falsas no
 # registro real de quem usa o app.
 LOG_ENV = "CREATIVE_AIX_ACTION_LOG"

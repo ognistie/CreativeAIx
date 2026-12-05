@@ -35,8 +35,12 @@ def authorize(agent, task, action, params, *, file_scope=None):
         source = request(task)
         if source is None or (params or {}).get('source') != source:
             return 'A origem do relatório deve corresponder ao caminho explícito do pedido.'
-    if action in ('create_document', 'create_source_report') and (params or {}).get('format', 'pdf') not in ('pdf', 'docx'):
+    if action == 'create_source_report' and (params or {}).get('format', 'pdf') not in ('pdf', 'docx'):
         return 'Formato de documento não suportado pelo renderizador local.'
+    if action == 'create_document':
+        from core.document_artifact import DOCUMENT_FORMATS
+        if (params or {}).get('format', 'pdf') not in DOCUMENT_FORMATS:
+            return 'Formato de documento não suportado pelo renderizador local.'
     from core.egress import offline
     if offline() and (agent == "EXTCODE" or (agent == "WEB" and action not in {"browser_read", "wait"})
                       or (agent == "DESKTOP" and action not in {"wait", "wait_for_window", "wait_for_element"})

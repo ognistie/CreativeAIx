@@ -23,14 +23,18 @@ class Goal:
     def step_coverage_error(self, agent, steps):
         """Critério prévio apenas para o contrato de leitura explícita."""
         if self.intent == "deliver_artifact" and agent in ("CODE", "DATA"):
-            expected_action = {"pdf": "create_document", "docx": "create_document",
-                               "xlsx": "create_workbook"}.get(self.expected)
-            if not expected_action or not any((step.get("action") == expected_action and (
-                    expected_action != "create_document"
-                    or ((step.get("params") or {}).get("format") or "pdf") == self.expected)) or (
-                    self.expected in ("pdf", "docx") and step.get("action") == "create_source_report"
-                    and ((step.get("params") or {}).get("format") or "pdf") == self.expected) for step in steps):
-                return "O plano não produz o formato solicitado: " + self.expected.upper()
+            from core.document_artifact import DOCUMENT_FORMATS, formats_of
+            wanted = formats_of(self.expected)
+
+            def produces(fmt):
+                action = "create_workbook" if fmt == "xlsx" else "create_document" if fmt in DOCUMENT_FORMATS else ""
+                return bool(action) and any((step.get("action") == action and (
+                    action != "create_document" or ((step.get("params") or {}).get("format") or "pdf") == fmt)) or (
+                    fmt in ("pdf", "docx") and step.get("action") == "create_source_report"
+                    and ((step.get("params") or {}).get("format") or "pdf") == fmt) for step in steps)
+            missing = [fmt for fmt in wanted if not produces(fmt)] if wanted else [self.expected or "?"]
+            if missing:
+                return "O plano não produz o formato solicitado: " + ", ".join(m.upper() for m in missing)
         if self.intent != "read_file" or Path(self.resource).suffix.lower() != ".txt":
             return ""
         substantive = [step for step in steps if step.get("action") != "wait"]
@@ -68,6 +72,8 @@ class Goal:
                         destination = value
                     else:
                         sources.append(value)
+            from core.artifact_export import requested_destination
+            destination = requested_destination(task, destination)
             return cls(task, "deliver_artifact", "", artifact_format,
                        ("correct_format", "content_verified", "accessible_delivery"), roots,
                        sources=tuple(dict.fromkeys(sources)), destination=destination)
@@ -94,17 +100,24 @@ def receipt(row):
 
 def assess(run, success, *, skipped=False, stop_reason=None):
     rows = run.evidence
-    meaningful = [r for r in rows if r.get("action") != "wait"]
-    ok = success is True and all(r.get("success") is True for r in rows)
+    # Falha de nó substituído por GraphPatch aceito continua no registro e nos recibos, mas não decide o resultado
+    superseded = getattr(run, "superseded", None) or set()
+    live = [r for r in rows if r.get("graph_node") not in superseded] if superseded else rows
+    meaningful = [r for r in live if r.get("action") != "wait"]
+    ok = success is True and all(r.get("success") is True for r in live)
     delivery_missing = False
     if run.contract.intent == "deliver_artifact":
-        expected = "." + run.contract.expected
+        from core.document_artifact import formats_of
         files = [path for row in rows for path in (row.get("artifacts") or {}).get("files", [])]
-        delivery_missing = not run.dry_run and not any(isinstance(path, str) and Path(path).suffix.lower() == expected
-                                   and Path(path).is_file() for path in files)
-        delivery_missing = delivery_missing or (not run.dry_run and bool(run.contract.destination))
+        # Pedido com vários formatos ("PDF e Word"): cada um precisa de um arquivo presente
+        delivery_missing = not run.dry_run and not all(any(
+            isinstance(path, str) and Path(path).suffix.lower() == "." + fmt and Path(path).is_file()
+            for path in files) for fmt in formats_of(run.contract.expected) or [run.contract.expected])
+        if not run.dry_run and run.contract.destination:
+            from core.artifact_export import proven as exported
+            delivery_missing = delivery_missing or not exported(run)
         ok = ok and not delivery_missing
-    independent = ok and not (skipped or run.dry_run) and verified_success(rows)
+    independent = ok and not (skipped or run.dry_run) and verified_success(live)
     independent = independent and run._receipts == [receipt(row) for row in rows]
     goal = run.contract
     proven = False
@@ -123,7 +136,7 @@ def assess(run, success, *, skipped=False, stop_reason=None):
     if ok and run.verified_read_batch and not (skipped or run.dry_run):
         independent = proven = True
     level = min((r.get("evidence_level", 0) for r in meaningful), default=int(ok))
-    statuses = {classify(r) for r in rows}
+    statuses = {classify(r) for r in live}
     if not ok and stop_reason in {"action_limit", "budget_limit", "timeout"}:
         statuses.add(stop_reason)
     state = ("uncertain" if "uncertain" in statuses else

@@ -5,6 +5,10 @@ Estado revisado em 2026-11-26 (versão `0.1.0-internal`). Um app só: `python ap
 Incrementos e evidências da evolução operacional: [harness-evolution.md](harness-evolution.md).
 O [observatório cognitivo](cognitive-observatory.md) documenta as regiões 3D, eventos observados, replay e seus limites de evidência.
 O [relatório Master Engineering](master-engineering-validation.md) registra a baseline, o diff candidato e a matriz A01–A18.
+A [evolução integrada de 04/12](CreativeAIx_Integrated_Evolution_Report.md) cobre GraphPatch (C1), retomada convencional (C2), entrega no destino e versões (G7), tempo por fase (C6) e o benchmark de recuperação (G3).
+O [incremento de CLI e qualificação](runtime-completion-2026-12-04.md) registra a entrada declarativa offline, observadores condicionais e os limites da avaliação independente e da liberação produtiva.
+A [consolidação v2](consolidation-runtime-v2-2026-12-04.md) registra replanejamento durável, reconciliação supervisionada, memória/MCP, distribuição autenticada e a validação autorizada do Chromium real.
+O [fechamento dos contratos locais](runtime-final-2026-12-05.md) descreve pós-condições por ferramenta, progresso por efeito, corpus público de 250 casos, ensaios pagos limitados e admissão autenticada da aceitação externa.
 
 ## Visão geral
 

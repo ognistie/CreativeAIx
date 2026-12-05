@@ -1,0 +1,2 @@
+{"task_id": "cli-e4f42a509ce54217b8641d88fd025a6f", "state": "admitted"}
+{"task_id": "cli-e4f42a509ce54217b8641d88fd025a6f", "session": "qualification-fixture", "status": "verified", "nodes": [1], "actions": 1, "artifacts": [{}], "paid_calls": 0, "model_usage": {"admitted_calls": 0, "scope": "current_process; persistent admission remains task-wide", "tokens": 0, "cost_usd": 0.0}, "verification_scope": "p\u00f3s-condi\u00e7\u00f5es dos passos declarados", "goal_verified": false}

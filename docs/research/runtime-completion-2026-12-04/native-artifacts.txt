@@ -1,0 +1,41 @@
+[desktop] janela em 0.21 s
+  Visao ativada
+  UIA + InteractionLayer ativados
+  [ui] atalho de parar ctrl+alt+x indisponivel (em uso por outro programa)
+  [ui] atalho de acesso rapido alt+space indisponivel (em uso)
+[desktop] nucleo pronto em 2.64 s
+{
+  "ok": true,
+  "out": "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots",
+  "shots": [
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\splash.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\artifact-card.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\task.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\history.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\activity.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\brain.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\journal.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\library.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\lab.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\settings.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-wwlijv2i\\shots\\mini.png"
+  ],
+  "missing": [],
+  "console": [],
+  "core": "open",
+  "source_outcome": "partial",
+  "artifact_card_visible": true,
+  "artifact_receipt": {
+    "artifact_id": "8c7675563a064c829461913c23f64c97",
+    "mime": "application/pdf",
+    "size": 21596,
+    "sha256": "1117c6a9bedfb485730a316c02e5d659f2a081c1f8cd6bb07d758a584f10be9e"
+  },
+  "artifact_actions": {
+    "open_target_verified": true,
+    "saved_copy_verified": true
+  },
+  "artifact_reload_verified": true,
+  "artifact_delivery": "completed"
+}
+CAPTURAS_VÁLIDAS 11

@@ -5,6 +5,42 @@ import re
 import unicodedata
 
 
+def session_allowed(session) -> bool:
+    """O host delimita a sessão antes de consultar histórico, arquivos ou alvos."""
+    if session is None:
+        return False
+    allowed = getattr(session, '_prompt_allowed', None)
+    if callable(allowed):
+        return allowed()
+    from core.memory_types import access_is_bound, current_access
+    return not access_is_bound() or (
+        isinstance(getattr(session, 'id', None), str) and session.id == current_access()[0])
+
+
+def session_turns(session):
+    if not session_allowed(session):
+        return []
+    reader = getattr(session, 'prompt_turns', None)
+    if callable(reader):
+        return reader()
+    # Compatibilidade com adaptadores antigos; o Session real usa a interface acima.
+    from copy import copy
+    from core.memory_retrieval import prompt_value, record_eligible
+    result = []
+    owner = getattr(session, 'id', None)
+    for turn in getattr(session, 'turns', ()) or ():
+        fields = vars(turn).copy()
+        declared = fields.get('session_id')
+        if owner and not record_eligible(fields, kind='episodica', source='conversation',
+                                         origin_session=declared or owner, session_fallback=owner):
+            continue
+        row = copy(turn)
+        for key, value in prompt_value(fields).items():
+            setattr(row, key, value)
+        result.append(row)
+    return result
+
+
 # Conceitos pequenos e auditáveis do domínio. Nenhum conteúdo é enviado para indexação.
 CONCEPTS = tuple(map(frozenset, (
     ("orcamento", "verba", "dotacao", "custeio", "budget"),

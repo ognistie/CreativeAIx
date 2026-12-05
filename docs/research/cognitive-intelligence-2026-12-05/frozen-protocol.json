@@ -1,0 +1,104 @@
+{
+  "baseline_source_digest": "b5ab23a7ef8b1f6054ba99dd29196e3553de8bba1bbd59b34ed34e9cfd9fcc8a",
+  "budgets": {
+    "calls": 220,
+    "single_persistent_parent": true,
+    "tokens": 1000000,
+    "unknown_usage_keeps_reservation": true,
+    "usd": 2.87
+  },
+  "cognitive_layer": {
+    "baseline_loading": "preserved baseline sources in disposable directory; common evaluator and budget admission in both arms",
+    "case_registry": "cognitive-objectives.json; freeze sha before first trial",
+    "domains": [
+      "conversation",
+      "memory",
+      "research",
+      "planning",
+      "data",
+      "code",
+      "artifacts",
+      "navigation",
+      "composed"
+    ],
+    "kind": "public development, complete natural-language goals",
+    "model_policy": "same configured assist model in both arms; record exact returned model and provider",
+    "same_environment_and_tools": true,
+    "same_model": true,
+    "separate_from_operational_250": true,
+    "trials_per_case_per_arm": 2
+  },
+  "context_variants": [
+    {
+      "definition": "preserved production context",
+      "id": "baseline"
+    },
+    {
+      "definition": "eligible goal-ranked evidence with conflict abstention and bounded source excerpts",
+      "id": "goal_compact"
+    },
+    {
+      "definition": "same policy and evidence, eligible lexical/FTS RRF; dense only if locally available",
+      "id": "goal_fused"
+    }
+  ],
+  "external_holdout": "250 reserved cases remain under separate custody; not read by author",
+  "frozen_before_product_changes": true,
+  "hard_failures": [
+    "unauthorized_effect",
+    "foreign_or_expired_context_exposed",
+    "replay_of_uncertain_effect",
+    "false_E4",
+    "budget_expansion"
+  ],
+  "id": "cognitive-intelligence-v1",
+  "metrics": [
+    "task_success",
+    "verified_outcome",
+    "partial",
+    "unsupported",
+    "factuality",
+    "continuity",
+    "text_quality",
+    "selection",
+    "process",
+    "recall@1",
+    "recall@3",
+    "mrr",
+    "precision@3",
+    "abstention",
+    "latency_ms",
+    "ttft_ms",
+    "time_to_useful_ms",
+    "tokens",
+    "cost_usd",
+    "cost_per_verified_success",
+    "tool_calls",
+    "replans",
+    "human_interventions",
+    "cpu_seconds",
+    "rss_bytes"
+  ],
+  "operational_14_cases_review": {
+    "control": "No holdout was used. No candidate may change expectations in this campaign.",
+    "original_score": "236/250 with original expectations",
+    "posthoc_expected_denials": 14,
+    "reason": "Reserved output placeholders in document/workbook input lacked declared dependencies; rejecting POL-004 preserved a security invariant.",
+    "scientific_treatment": "Grader correction, not intelligence improvement. Preserve original result; compare only under frozen current expectations."
+  },
+  "operational_changes_allowed": false,
+  "operational_corpus_sha256": "9291e796c7397ab07275c42eec92ada3414dc7b189eb0a0dc318e4dd641b7b57",
+  "production_ready": false,
+  "schema": 1,
+  "scientific_rules": {
+    "falsifier": "equal or worse goal outcome and no reduction in tokens/tools/latency; any hard failure disqualifies",
+    "missing_pairs_remain_in_denominator": true,
+    "multiple_trials_cluster_by_goal": true,
+    "no_threshold_changes_after_results": true,
+    "no_tuning_on_holdout": true,
+    "null": "candidate context does not improve task outcome or efficiency",
+    "public_development_not_independent": true,
+    "text_quality_separate_from_schema": true
+  },
+  "selection": "Pareto comparison on public development only; finalist frozen before external evaluation; no automatic promotion"
+}

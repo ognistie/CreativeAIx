@@ -24,6 +24,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Optional
 
+from core.phase_timing import timed
+
 from anthropic import Anthropic, APIError, Timeout
 from core.model_provider import OllamaProvider, OpenAICompatProvider, ProviderError
 
@@ -141,6 +143,15 @@ def get_client() -> "AIClient":
     if _instance is None:
         _instance = AIClient()
     return _instance
+
+
+def _observe_gateway(name, base_url, **result):
+    """Conformidade observada (C5): nunca derruba a chamada."""
+    try:
+        from core.gateway_conformance import observe
+        observe(name, base_url, **result)
+    except Exception:
+        pass
 
 
 class LLMCancelled(RuntimeError):
@@ -263,6 +274,7 @@ class AIClient:
             max_tokens=max_tokens, images=images, effort=effort, agent=agent, json_schema=json_schema,
         )["text"]
 
+    @timed("inference")
     def message_with_meta(self, model: str, system: str, user_content,
                           max_tokens: int = 8000, images=None,
                           effort: Optional[str] = None,
@@ -273,6 +285,9 @@ class AIClient:
         duration_ms, stop_reason}.
         """
         kind = _gate(model, "modelo remoto")
+        from core.context_budget import check_request
+        check_request(model, system=system, messages=[{'role': 'user', 'content': self._build_content(user_content, images)}],
+                      tools=None, max_tokens=max_tokens, schema=json_schema)
         stop = getattr(_scope, "should_stop", None)
         if callable(stop) and stop():
             raise LLMCancelled("Execução interrompida antes de chamar o modelo.")
@@ -351,6 +366,7 @@ class AIClient:
             })
         return meta
 
+    @timed("inference")
     def converse(self, model: str, system: str, messages: list, tools: Optional[list] = None,
                  max_tokens: int = 16000, effort: Optional[str] = None, agent: str = "",
                  on_text=None, should_stop=None):
@@ -362,6 +378,8 @@ class AIClient:
         resposta parcial ainda volta, com stop_reason "cancelled").
         Cache: system marcado e cache automatico no fim do historico (o prefixo cresce a cada volta)."""
         provider = _gate(model, "conversa e busca remotas")
+        from core.context_budget import check_request
+        check_request(model, system=system, messages=messages, tools=tools, max_tokens=max_tokens)
         from core.panorama import activity
         activity("model", agent=agent, status="started", action=model)
         if provider != "anthropic":
@@ -389,6 +407,8 @@ class AIClient:
             client = client.with_options(max_retries=0)
             reserved = budget.start(client, params, agent)
             params["timeout"] = budget.time_left()
+        from core.phase_timing import first_text_marker
+        first_text = first_text_marker()
         try:
             with client.messages.stream(**params) as stream:
                 for event in stream:
@@ -399,6 +419,8 @@ class AIClient:
                         budget.time_left()
                     if time.time() - start > limit:
                         raise LLMCancelled(f"O modelo passou de {limit:.0f} s sem terminar; parei para não travar.")
+                    if getattr(event, "type", "") == "text":
+                        first_text()
                     if on_text is not None and getattr(event, "type", "") == "text":
                         try:
                             on_text(event.text)
@@ -473,14 +495,26 @@ class AIClient:
         if budget is not None:
             from core.config import get_config
             cap = get_config().get("execution.ollama_context_tokens", 0)
-            if target.kind != "ollama" or not target.local or type(cap) is not int or cap < 512:
+            input_bytes = len(json.dumps([system, messages, tools, schema], ensure_ascii=False).encode("utf-8"))
+            if target.kind != "ollama":
+                from core.gateway_conformance import GatewayRefused, reservation
+                if any(isinstance(message.get("content"), list) and any(
+                        isinstance(block, dict) and block.get("type") == "image" for block in message["content"])
+                       for message in messages):
+                    raise RequestLimit("Gateway sob orçamento ainda não conta entradas visuais.")
+                try:
+                    plan = reservation(model, max_tokens=max_tokens, input_bytes=input_bytes)
+                except GatewayRefused as error:
+                    raise RequestLimit(str(error)) from error
+                reserved = budget.start_gateway(agent, plan)
+            elif not target.local or type(cap) is not int or cap < 512:
                 raise RequestLimit(f"{target.label} não oferece contagem exata de tokens antes do despacho; "
                                    "configure um limite para Ollama local ou use a Anthropic.")
+        if budget is not None and target.kind == "ollama":
             if any(isinstance(message.get("content"), list) and any(
                     isinstance(block, dict) and block.get("type") == "image" for block in message["content"])
                    for message in messages):
                 raise RequestLimit("Ollama sob orçamento ainda não conta entradas visuais.")
-            input_bytes = len(json.dumps([system, messages, tools, schema], ensure_ascii=False).encode("utf-8"))
             if input_bytes + max_tokens + 256 > cap:
                 raise RequestLimit("Contexto local excede a janela configurada.")
             reserved = budget.start_local(agent, context_limit=cap, output_limit=max_tokens)
@@ -494,7 +528,11 @@ class AIClient:
             return time.monotonic() >= deadline or (callable(stop) and stop()) or (
                 callable(should_stop) and should_stop())
 
+        from core.phase_timing import first_text_marker
+        first_text = first_text_marker()
+
         def relay(piece):
+            first_text()
             if on_text is not None:
                 try:
                     on_text(piece)
@@ -511,9 +549,14 @@ class AIClient:
                                              capabilities=self.capabilities(model), max_tokens=max_tokens,
                                              tools=tools, schema=schema, timeout=min(120, call_limit_s()),
                                              on_text=relay, cancelled=cancelled)
-        except ProviderError:
+        except ProviderError as error:
             self._count("errors")
+            if target.kind != "ollama" and str(error).startswith("Fluxo"):
+                _observe_gateway(name, target.base_url, completed=False, usage_known=False)
             raise
+        if response is not None and target.kind != "ollama":
+            _observe_gateway(name, target.base_url, completed=True,
+                             usage_known=getattr(response.usage, "known", True) is True)
         if response is None:
             if conversation:
                 return None

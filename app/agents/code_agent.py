@@ -119,7 +119,8 @@ class CodeAgent(BaseAgent):
     def plan(self, task, context=None):
         from core.document_artifact import requested_format
         said = f"{self._extract_original_task(task) or ''} {self._extract_task_text(task)}"
-        if requested_format(said) in ('pdf', 'docx'):
+        from core.document_artifact import is_document
+        if is_document(requested_format(said)):
             from agents.artifact_planner import plan_artifact
             return plan_artifact(self, task, context)
         params = task.get('params', {}) if isinstance(task, dict) else {}

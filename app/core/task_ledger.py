@@ -24,7 +24,8 @@ import time
 from pathlib import Path
 from typing import Iterable, Optional
 
-ROOT = Path(__file__).resolve().parents[1] / "memory" / "tasks"
+from core.runtime_paths import state_path
+ROOT = state_path("memory/tasks", Path(__file__).resolve().parents[1] / "memory" / "tasks")
 KEEP_TASKS = 300
 RESULT_MAX = 240
 TERMINAL = ("completed", "failed", "cancelled", "interrupted")
@@ -258,6 +259,10 @@ class TaskLedger:
 
     def note(self, task_id: str, kind: str, **data) -> None:
         self._write(task_id, {"type": "note", "kind": kind, **data})
+
+    def node_output(self, task_id: str, payload: dict, digest: str) -> None:
+        """Checkpoint de referências de saída. Falha impede anunciar retomada segura."""
+        self._write(task_id, {'type': 'note', 'kind': 'node_output', 'payload': payload, 'digest': digest}, required=True)
 
     def finish(self, task_id: str, state: str, *, verified: bool = False, error=None, outcome=None) -> None:
         self._write(task_id, {"type": "finished", "state": state if state in TERMINAL else "failed",

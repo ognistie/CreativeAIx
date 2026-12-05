@@ -187,7 +187,7 @@ class ControllerIntegration(unittest.TestCase):
 
     def run_task(self, results, ledger, cancel_at=None, retryable=False, action="wait", *,
                  goal="fazer", domain="DESKTOP", steps=None, execute_step=None, agent_plan=None,
-                 subtasks=None, agents=None, context_factory=None, session_id=None):
+                 subtasks=None, agents=None, context_factory=None, session_id=None, config=None):
         from desktop.controller import Controller
         c = Controller.__new__(Controller)
         c.state = {"running": True}
@@ -200,7 +200,7 @@ class ControllerIntegration(unittest.TestCase):
         c._voice_hints = {}
         c._start_watchdog = Mock()
         c._ai_client = Mock(metrics={})
-        c._config = Mock(get=lambda key, default=None: default)
+        c._config = config or Mock(get=lambda key, default=None: default)
         c._brain = Mock(last_skills={}, write_plan=Mock(return_value=None), context_for=Mock(return_value=""))
         c.capture = Mock()
         c.memory = Mock()
@@ -392,7 +392,8 @@ class ControllerIntegration(unittest.TestCase):
         output = root / 'output'
         goal = f'Analise o código da pasta "{source}" e gere um PDF na conversa'
         def execute(action, params):
-            return build_source_report(params['source'], session='fixture', run=self.ledger.task_ids()[0], root=output)
+            return build_source_report(params['source'], session='fixture', run=self.ledger.task_ids()[0], root=output,
+                                       request=goal)
         controller = self.run_task([], self.ledger, goal=goal, domain='CODE', session_id='fixture',
                                    steps=[{'action': 'create_source_report', 'params': {'source': str(source)}}],
                                    execute_step=execute, context_factory=ContextManager)
@@ -452,7 +453,7 @@ class ControllerIntegration(unittest.TestCase):
         def execute(action, params):
             with patch('core.source_analysis.MAX_FILES', 4):
                 return build_source_report(params['source'], session='fixture', run=self.ledger.task_ids()[0],
-                                           root=output, fmt=params['format'])
+                                           root=output, fmt=params['format'], request=goal)
         controller = self.run_task([], self.ledger, goal=goal, domain='CODE', session_id='fixture',
                                    steps=[{'action': 'create_source_report',
                                            'params': {'source': str(source), 'format': 'docx'}}],

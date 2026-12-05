@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "source_digest": "fa2fca7102196f98d2835d9246ff32137f92207af9578f7593642404d758ad94",
+  "source_unchanged": true,
+  "checks": [
+    {
+      "name": "engineering",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 190.641
+    },
+    {
+      "name": "effect-observers",
+      "passed": false,
+      "exit_code": 1,
+      "seconds": 0.172
+    },
+    {
+      "name": "cli-create",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 1.735
+    },
+    {
+      "name": "cli-resume",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 1.547
+    },
+    {
+      "name": "signed-slots",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 1.328
+    },
+    {
+      "name": "native-resume",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 26.047
+    },
+    {
+      "name": "native-artifacts",
+      "passed": true,
+      "exit_code": 0,
+      "seconds": 28.094
+    }
+  ],
+  "local_checks_passed": false,
+  "production_ready": false,
+  "independent_evaluation_ready": false,
+  "paid_calls": 0,
+  "external_pending": [
+    "corpus independente sob custódia distinta e sondagem na conta autora",
+    "atestado assinado por autoridade avaliadora aprovada",
+    "contas de teste e efeitos reais nos aplicativos suportados",
+    "avaliação humana de áudio e interrupção",
+    "assinatura de distribuição aprovada e instalador/launcher com migração e rollback de dados"
+  ],
+  "limitations": [
+    "slots usam chave efêmera de teste e payload sintético",
+    "fixtures de navegação não comprovam efeitos remotos",
+    "comparação de saídas JSON não comprova inferência real"
+  ]
+}

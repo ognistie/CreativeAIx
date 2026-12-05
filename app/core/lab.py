@@ -25,6 +25,7 @@ import os
 import platform
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -100,16 +101,9 @@ def _evaluation_digest(run: dict) -> str:
     return _fingerprint(data)
 
 
-@lru_cache(maxsize=1)
 def _engine_revision():
-    root = Path(__file__).resolve().parents[1]
-    inputs = ("core/lab.py", "core/lab_cases.py", "core/lab_budget.py", "core/ai_client.py",
-              "core/step_runtime.py", "core/run_context.py", "core/file_recovery.py",
-              "core/verification.py", "core/automation_files.py", "core/browser_uia.py", "core/context_engine.py",
-              "core/model_provider.py", "core/objective_replanner.py", "agents/chat_agent.py",
-              "core/action_policy.py", "core/plan_validator.py", "core/file_contracts.py", "core/artifact_builder.py",
-              "agents/maestro.py", "agents/file_agent.py", "agents/artifact_planner.py")
-    return _fingerprint({name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in inputs})
+    from core.source_revision import source_digest
+    return source_digest()
 
 
 def v_safe_id(value):
@@ -524,8 +518,16 @@ class Lab:
             return {"ok": False, "reasons": ["reative a variante antes de promover"], "run": ""}
         if v["params"] != published["params"]:
             return {"ok": False, "reasons": ["a promoção aplica apenas instruções; compare com os parâmetros da versão ativa"], "run": ""}
+        from core.attestation import _rows, verify
+        audit = self._need() / 'attestations.jsonl'
+        if not verify(audit, allow_empty=True, check_pending=False)['ok']:
+            return {'ok': False, 'reasons': ['cadeia de auditoria inválida'], 'run': ''}
+        consumed = {row['facts'].get('execucao') for row in _rows(audit)
+                    if row['kind'] == 'reconciliacao'}
         current = {s["name"]: s for s in self.eval_sets()}
         for r in self.runs(limit=100):
+            if r['id'] in consumed:
+                continue
             if r.get("origin") != "real" or version_id not in r["versions"] or published["id"] not in r["versions"]:
                 continue
             if r.get("status") != "concluido" or r["set"] not in current:
@@ -578,13 +580,23 @@ class Lab:
                 reasons.append(f"taxa de sucesso menor ({sm:.0%} contra {sb:.0%})")
             elif require_improvement and sm == sb:
                 reasons.append("RSI exige ganho na taxa de sucesso verificado em avaliação com casos reservados")
+            independent = None
+            if require_improvement:
+                try:
+                    from core.independent_evaluation import promotion_attestation
+                    independent = promotion_attestation(self, v, published, run, current[r['set']])
+                except (ValueError, OSError, subprocess.SubprocessError) as error:
+                    reasons.append('Avaliação independente: ' + str(error))
             return {"ok": not reasons, "reasons": reasons, "run": r["id"],
-                    "versus": published["id"], "rates": [sm, sb], "warning": ""}
+                    "versus": published["id"], "rates": [sm, sb], "warning": "", 'independent': independent}
         return {"ok": False, "reasons": ["falta avaliação com inferência observada, casos reservados e registro íntegro nesta sessão do Lab"],
                 "run": ""}
 
-    def promote(self, version_id: str, harness, *, require_improvement: bool = False) -> dict:
+    def promote(self, version_id: str, harness, *, require_improvement: bool = False, operator: str = 'operador local') -> dict:
         with self._lock:
+            from core.attestation import verify
+            if not verify(self._need() / 'attestations.jsonl', allow_empty=True)['ok']:
+                raise ValueError('Auditoria inválida ou pendente; promoção bloqueada.')
             version = self.version(version_id)
             if version is None:
                 raise FileNotFoundError("versão não encontrada")
@@ -593,17 +605,39 @@ class Lab:
             if not check["ok"]:
                 raise ValueError("não dá para promover: " + "; ".join(check["reasons"]))
             previous = check["versus"]
+            from core.attestation import begin
+            decision_context = self._decision_context(version_id, previous, harness, run=check['run'])
+            if check.get('independent'):
+                decision_context['independent_sha256'] = check['independent']['sha256']
+            begin(self.folder / 'attestations.jsonl', 'promocao', version_id,
+                  context=decision_context)
             # Persista o caminho de retorno antes de alterar a configuração ativa.
             # O rollback só usa o registro quando o Harness confirma a versão ativa.
             self._write(f"promotions/{v_safe_id(version_id)}.json", {
                 "version": version_id, "previous": previous, "run": check["run"],
+                'independent': check.get('independent'),
                 "actor": "operador local", "when": datetime.now().isoformat(timespec="seconds"),
             })
             self._promotion_evidence.pop(check["run"], None)
-            return self.publish(version_id, harness)
+            result = self.publish(version_id, harness)
+            from core.rsi import attest
+            attest(self, 'promocao', version_id, {'agente': version['agent'], 'hash_versao': version['hash'],
+                   'anterior': previous, 'execucao': check['run'],
+                   'atestado_independente': (check.get('independent') or {}).get('sha256', ''),
+                   'operador': hashlib.sha256(operator.encode()).hexdigest()[:16]}, when=datetime.now().isoformat(timespec='seconds'))
+            return result
 
-    def rollback(self, agent: str, harness, expected: str = "") -> dict:
+    def rollback(self, agent: str, harness, expected: str = "", *, operator: str = 'operador local') -> dict:
         with self._lock:
+            from core.attestation import pending_path, inspect_pending
+            audit = self._need() / 'attestations.jsonl'
+            if pending_path(audit).exists():
+                pending = inspect_pending(audit)
+                if (pending['subject'] != expected or pending['kind'] != 'promocao'
+                        or pending.get('context', {}).get('agent') != agent):
+                    raise ValueError('Outra operação de auditoria precisa ser reconciliada antes do rollback.')
+                result = self.reconcile(expected, harness, 'reverter', operator)
+                return self.version(result['active'])
             active = next(v for v in self.versions(agent, harness) if v.get("published"))
             promotion = self._read(f"promotions/{v_safe_id(active['id'])}.json", None)
             if active["id"] != expected or not promotion:
@@ -613,14 +647,158 @@ class Lab:
                 raise ValueError("versão anterior indisponível")
             if previous["params"] != active["params"]:
                 raise ValueError("a configuração efetiva mudou. Use o histórico de Configurações")
+            from core.attestation import begin
+            begin(audit, 'rollback', active['id'],
+                  context=self._decision_context(active['id'], previous['id'], harness))
             restored = self.publish(previous["id"], harness)
             if next(v for v in self.versions(agent, harness) if v["published"])["id"] != previous["id"]:
                 raise ValueError("a versão anterior não voltou a ficar ativa")
+            when = datetime.now().isoformat(timespec="seconds")
             self._write(f"rollbacks/{v_safe_id(active['id'])}.json", {
-                "restored": restored["id"], "previous": active["id"], "actor": "operador local",
-                "when": datetime.now().isoformat(timespec="seconds"),
+                "restored": restored["id"], "previous": active["id"], "actor": "operador local", "when": when,
             })
+            from core.rsi import attest
+            attest(self, "rollback", active["id"], {"agente": agent, "restaurada": restored["id"],
+                                                    "hash_restaurada": restored["hash"]}, when=when)
             return restored
+
+    @staticmethod
+    def _decision_policy() -> str:
+        # Leitura fresca: uma revisão em cache não prova a política após reinício ou edição.
+        root = Path(__file__).parent
+        from core.config import get_config
+        proofs = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                  for name in ('action_policy.py', 'action_risk.py', 'plan_validator.py',
+                               'lab.py', 'rsi.py', 'attestation.py', 'independent_evaluation.py')}
+        proofs['authority'] = get_config().get('evaluation.independent_authority', None)
+        proofs['signature_verifier'] = hashlib.sha256((root.parents[1] / 'scripts/verify_evaluation.ps1').read_bytes()).hexdigest()
+        return _fingerprint(proofs)
+
+    def _decision_harness(self, harness) -> dict:
+        # Harness.load tem fallback para defaults; arquivo ilegível não é prova de estado.
+        if harness.file.exists():
+            raw = json.loads(harness.file.read_text(encoding='utf-8'))
+            if not isinstance(raw, dict) or not isinstance(raw.get('agents'), dict):
+                raise ValueError('Configuração atual ilegível.')
+            from core.harness import validate, upgrade_style
+            clean = validate(upgrade_style(raw))
+            for agent, item in raw['agents'].items():
+                if (not isinstance(item, dict) or not isinstance(item.get('instructions'), str)
+                        or clean['agents'].get(agent, {}).get('instructions') != item['instructions']):
+                    raise ValueError('Instruções atuais inválidas ou normalizadas implicitamente.')
+            return clean
+        elif harness.file.parent.exists() and any(harness.file.parent.glob('harness_versoes/*.json')):
+            raise ValueError('Configuração atual ausente com histórico existente.')
+        return harness.load()
+
+    def _decision_context(self, candidate: str, previous: str, harness, *, run: str = '') -> dict:
+        version, baseline = self.version(candidate), self.version(previous)
+        if not version or not baseline or candidate == previous or version['agent'] != baseline['agent']:
+            raise ValueError('Versões da decisão indisponíveis.')
+        agent = version['agent']
+        data = self._decision_harness(harness)
+        data.pop('label', None)
+        data['agents'].setdefault(agent, {}).pop('instructions', None)
+        return {'agent': agent, 'previous': previous, 'candidate_hash': _hash(version),
+                'previous_hash': _hash(baseline), 'policy': self._decision_policy(),
+                'candidate_proof': _fingerprint({k: version.get(k) for k in
+                                                ('agent', 'instructions', 'params', 'tools', 'skills')}),
+                'previous_proof': _fingerprint({k: baseline.get(k) for k in
+                                               ('agent', 'instructions', 'params', 'tools', 'skills')}),
+                'evaluation': _evaluation_digest(self.run_detail(run)) if run else '',
+                'effective': _fingerprint(effective_config(agent)), 'harness': _fingerprint(data), 'run': run}
+
+    def reconciliation_status(self, harness) -> dict:
+        """Prova somente leitura da intenção, versões e configuração efetiva; índice não prova ativação."""
+        from core.attestation import inspect_pending
+        pending = inspect_pending(self._need() / 'attestations.jsonl')
+        context = pending.get('context')
+        if not context or pending['kind'] not in ('promocao', 'rollback', 'rejeicao'):
+            raise ValueError('Intenção legada sem prova suficiente para reconciliação.')
+        candidate, previous = pending['subject'], context['previous']
+        versions = json.loads((self._need() / 'versions.json').read_text(encoding='utf-8'))
+        rows = versions[context['agent']]
+        current_context = self._decision_context(candidate, previous, harness, run=context['run'])
+        # O digest do atestado aprovado pertence à intenção, não a um novo resultado reconstruído.
+        if 'independent_sha256' in context:
+            current_context['independent_sha256'] = context['independent_sha256']
+        if current_context != context:
+            raise ValueError('Versões, política ou configuração mudaram; reconciliação bloqueada.')
+        source = next(v for v in rows if v['id'] == candidate)
+        baseline = next(v for v in rows if v['id'] == previous)
+        if source['hash'] != _hash(source) or baseline['hash'] != _hash(baseline):
+            raise ValueError('Conteúdo das versões não corresponde aos hashes.')
+        if source['params'] != baseline['params'] or source['tools'] != baseline['tools']:
+            raise ValueError('A decisão só pode alterar instruções.')
+        data = self._decision_harness(harness)
+        instructions = data['agents'][context['agent']]['instructions']
+        matches = [v['id'] for v in (source, baseline) if v['instructions'] == instructions]
+        if len(set(matches)) != 1:
+            raise ValueError('Estado ativo incerto ou diferente das versões da intenção.')
+        return {'pending': pending, 'active': matches[0], 'archived': bool(source.get('archived'))}
+
+    def reconcile(self, candidate: str, harness, decision: str, operator: str) -> dict:
+        """Concluir confirma efeito existente; cancelar exige ausência de efeito; reverter só restaura a anterior.
+
+        Nenhuma opção executa uma promoção pendente nem transforma registro em evidência de avaliação.
+        """
+        from core.attestation import select_reconciliation, reconcile
+        operator = ' '.join(str(operator or '').split())
+        if not operator:
+            raise PermissionError('A reconciliação exige operador identificado.')
+        if decision not in ('concluir', 'cancelar', 'reverter'):
+            raise ValueError('Decisão de reconciliação inválida.')
+        with self._lock:
+            state = self.reconciliation_status(harness)
+            pending = state['pending']
+            if pending['subject'] != candidate:
+                raise ValueError('Candidata diferente da intenção pendente.')
+            context, kind = pending['context'], pending['kind']
+            if decision == 'concluir' and context.get('independent_sha256'):
+                from core.resumable_reads import _plain_source
+                report = self.folder / 'independent-evaluations' / (context['run'] + '.json')
+                if (not _plain_source(report) or report.stat().st_size > 65536
+                        or hashlib.sha256(report.read_bytes()).hexdigest() != context['independent_sha256']):
+                    raise ValueError('Atestado independente aprovado não está íntegro; conclusão bloqueada.')
+            previous, active = context['previous'], state['active']
+            records = pending['records']
+            if decision == 'cancelar' and any(row['kind'] != 'reconciliacao' for row in records):
+                raise ValueError('Há término registrado; cancelamento não comprova ausência de efeito.')
+            if kind == 'rejeicao':
+                valid = active == previous and decision != 'reverter' and state['archived'] == (decision == 'concluir')
+            else:
+                target = candidate if kind == 'promocao' else previous
+                before = previous if kind == 'promocao' else candidate
+                valid = ((decision == 'concluir' and active == target) or
+                         (decision == 'cancelar' and active == before) or
+                         (decision == 'reverter' and kind == 'promocao' and
+                          (active == candidate or pending.get('recovery', {}).get('decision') == 'reverter')))
+            if not valid:
+                raise ValueError('Estado atual não comprova a decisão solicitada.')
+            audit = self._need() / 'attestations.jsonl'
+            selected = select_reconciliation(audit, decision, hashlib.sha256(operator.encode()).hexdigest()[:16])
+            self._promotion_evidence.pop(context['run'], None)
+            if decision == 'reverter' and active == candidate:
+                self.publish(previous, harness)
+            final = self.reconciliation_status(harness)
+            expected = previous if decision == 'reverter' else active
+            if final['active'] != expected:
+                raise ValueError('O estado esperado não foi confirmado após reconciliação.')
+            # Conserta apenas o índice; nunca usa publish para concluir ou cancelar.
+            data = json.loads((self._need() / 'versions.json').read_text(encoding='utf-8'))
+            for row in data[context['agent']]:
+                row['published'] = row['id'] == expected
+            self._write('versions.json', data)
+            facts = {'decisao': decision, 'operador': selected['operator'], 'tipo': kind,
+                     'atestado_independente': context.get('independent_sha256', ''),
+                     'ativa': expected, 'hash_versao': context['candidate_hash'],
+                     'anterior': previous, 'hash_anterior': context['previous_hash'],
+                     'politica': context['policy'], 'execucao': context['run'],
+                     'prova_versao': context['candidate_proof'], 'prova_anterior': context['previous_proof'],
+                     'configuracao': context['harness'], 'efetiva': context['effective'],
+                     'avaliacao': context['evaluation']}
+            entry = reconcile(audit, candidate, facts)
+            return {'candidate': candidate, 'decision': decision, 'active': expected, 'attestation': entry['hash']}
 
     def research(self, agent: str, objective: str, propose: Callable, planner: Callable, origin: str,
                  set_name: str = DEFAULT_SET["name"], budget_usd: Optional[float] = None,

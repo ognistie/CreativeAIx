@@ -104,7 +104,9 @@ class ReplyMixin:
                 print(f"  [Resposta] falhou: {type(e).__name__}: {e}")
             finally:
                 bus.emit("conversations_changed", {"id": reply_session_id})
-        threading.Thread(target=work, daemon=True, name="assistant-reply").start()
+        from contextvars import copy_context
+        reply_context = copy_context()
+        threading.Thread(target=lambda: reply_context.run(work), daemon=True, name="assistant-reply").start()
 
     def _run_undo(self, dry_run: bool, turn: dict) -> bool:
         """"desfaz": volta a versao anterior do projeto de codigo da conversa."""

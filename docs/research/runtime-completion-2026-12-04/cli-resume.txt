@@ -1,0 +1,2 @@
+{"task_id": "cli-dcfaee4c01c04e7499fd3460be3a73ad", "state": "admitted"}
+{"task_id": "cli-dcfaee4c01c04e7499fd3460be3a73ad", "session": "qualification-fixture", "status": "verified", "nodes": [1], "actions": 0, "artifacts": [{}], "paid_calls": 0, "verification_scope": "p\u00f3s-condi\u00e7\u00f5es dos passos declarados", "goal_verified": false}

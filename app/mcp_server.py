@@ -26,6 +26,11 @@ READ_LIMIT = 20000
 _SECRET = re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|(?:api[_-]?key|token|secret|password)\s*[:=]\s*\S{8,})", re.I)
 
 TOOLS = [
+    {"name": "brain_context", "title": "Contexto fundamentado do Cérebro",
+     "description": "Recupera evidências elegíveis para um objetivo, com proveniência e conflitos. Só leitura.",
+     "inputSchema": {"type": "object", "required": ["query", "agent"], "additionalProperties": False,
+                     "properties": {"query": {"type": "string"}, "agent": {"type": "string"}}},
+     "annotations": {"readOnlyHint": True, "openWorldHint": False}},
     {"name": "brain_search", "title": "Buscar no Cérebro",
      "description": "Busca notas do segundo cérebro do Creative AIx (regras, playbooks, lições, preferências). "
                     "Devolve caminho, título e trecho. Só leitura.",
@@ -88,20 +93,27 @@ def call_tool(name: str, args: dict) -> str:
 
 def _call_tool(name: str, args: dict) -> str:
     args = args if isinstance(args, dict) else {}
+    if name == 'brain_context':
+        query, agent = args.get('query'), args.get('agent')
+        if (not isinstance(query, str) or not 1 <= len(query.strip()) <= 2000 or agent not in
+                ('CHAT', 'MAESTRO', 'FILE', 'DATA', 'CODE', 'EXTCODE', 'WEB', 'DESKTOP', 'VISION', 'MEMORY', 'VOICE')):
+            raise ValueError('Objetivo ou agente inválido para recuperação contextual.')
+        return _clean(_brain().knowledge_packet(agent, query).render(8000) or
+                      '{"trust":"data","sources":[],"conflicts":[],"abstained":true}')
     if name == "brain_search":
         query = str(args.get("query") or "").strip()
         if not query:
             raise ValueError("query vazia")
         limit = max(1, min(20, int(args.get("limit") or 8)))
-        hits = _brain().store.search(query, limit=limit)
+        hits = _brain().store.search_memory(query, limit=limit)
         if not hits:
             return "Nenhuma nota encontrada."
-        return "\n".join(f"- {h['rel']} — {h['title']}: {_clean(h.get('snippet', ''))}" for h in hits)
+        return _clean("\n".join(f"- {h['rel']} — {h['title']}: {h.get('snippet', '')}" for h in hits))
     if name == "brain_read":
         rel = str(args.get("path") or "").replace("\\", "/").strip().lstrip("/")
         if not rel or ".." in rel.split("/") or not rel.lower().endswith(".md") or rel.startswith("."):
             raise ValueError("caminho invalido (use um caminho .md devolvido por brain_search)")
-        text = _brain().store.read(rel)
+        text = _brain().store.read_memory(rel)
         if not text:
             raise ValueError("nota nao encontrada")
         return _clean(text[:READ_LIMIT])

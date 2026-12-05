@@ -1,0 +1,54 @@
+{
+  "protocol_id": "integrated-qualification-v1",
+  "attempts": [
+    {
+      "variant": "candidate",
+      "trial_id": "gateway_endpoint",
+      "outcome": "success",
+      "latency_ms": 40.205,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "memory_owner",
+      "outcome": "success",
+      "latency_ms": 7.213,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "obsolete_reference",
+      "outcome": "success",
+      "latency_ms": 69.035,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "audit_failure",
+      "outcome": "success",
+      "latency_ms": 183.061,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "context_admission",
+      "outcome": "success",
+      "latency_ms": 1330.757,
+      "cost": 0,
+      "error": ""
+    },
+    {
+      "variant": "candidate",
+      "trial_id": "durable_output",
+      "outcome": "success",
+      "latency_ms": 110.729,
+      "cost": 0,
+      "error": ""
+    }
+  ],
+  "evidence": "regressões determinísticas conhecidas; zero inferência; custo somente de API, não CPU/energia"
+}

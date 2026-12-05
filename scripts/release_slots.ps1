@@ -1,9 +1,10 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Activate','Rollback','Status')][string]$Operation,
-    [Parameter(Mandatory)][string]$Store,
-    [Parameter(Mandatory)][string]$PublicModulus,
+    [Parameter(Mandatory)][ValidateSet('Activate','Rollback','Status','Inspect')][string]$Operation,
+    [string]$Store,
+    [string]$PublicModulus,
+    [string]$PublicModulusBase64,
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$TrustSha256,
     [string]$PackageDirectory
 )
@@ -40,7 +41,7 @@ function Inspect-Package([string]$Directory) {
         throw 'Assinatura de release inválida.'
     }
     $manifest = [Text.UTF8Encoding]::new($false, $true).GetString($bytes) | ConvertFrom-Json -AsHashtable
-    if ($manifest['product'] -cne 'Creative AIx' -or $manifest['schema'] -ne 1 -or
+    if ($manifest['product'] -cne 'Creative AIx' -or $manifest['schema'] -notin @(1, 2) -or
         ($manifest['sequence'] -isnot [long] -and $manifest['sequence'] -isnot [int]) -or
         $manifest['sequence'] -lt 1 -or $manifest['sha256'] -cnotmatch '^[a-f0-9]{64}$') {
         throw 'Manifesto de release inválido.'
@@ -52,7 +53,12 @@ function Inspect-Package([string]$Directory) {
         (Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash -ne $manifest['sha256']) {
         throw 'Conteúdo de release divergente.'
     }
-    @{ id = Get-Digest $bytes; sequence = $manifest['sequence']; package = $payload }
+    if ($manifest['schema'] -eq 2) {
+        $sbom = Read-LocalFile (Join-Path $Directory 'sbom.json') 16777216
+        if ($manifest['sbom_sha256'] -cnotmatch '^[a-f0-9]{64}$' -or
+            (Get-Digest $sbom) -cne $manifest['sbom_sha256']) { throw 'SBOM divergente.' }
+    }
+    @{ id = Get-Digest $bytes; sequence = $manifest['sequence']; package = $payload; manifest = $manifest }
 }
 
 function Read-Slot([string]$Id) {
@@ -74,8 +80,9 @@ function Write-State($State) {
     else { [IO.File]::Move($tmp, $statePath) }
 }
 
-$root = Assert-LocalDirectory $Store
-$modulus = Read-LocalFile $PublicModulus 1024
+if ([bool]$PublicModulus -eq [bool]$PublicModulusBase64) { throw 'Informe uma única origem de chave pública.' }
+$modulus = if ($PublicModulus) { Read-LocalFile $PublicModulus 1024 }
+           else { [Convert]::FromBase64String($PublicModulusBase64) }
 if ((Get-Digest $modulus) -ne $TrustSha256 -or $modulus.Length -lt 256) {
     throw 'Chave pública fora da cadeia de confiança aprovada.'
 }
@@ -86,6 +93,11 @@ try {
     $public.Modulus = $modulus
     $public.Exponent = [byte[]](1, 0, 1)
     $rsa.ImportParameters($public)
+    if ($Operation -eq 'Inspect') {
+        Inspect-Package $PackageDirectory | ConvertTo-Json -Depth 30 -Compress
+        return
+    }
+    $root = Assert-LocalDirectory $Store
     $lockPath = Join-Path $root 'release.lock'
     if (Test-Path -LiteralPath $lockPath) { $null = Read-LocalFile $lockPath 0 }
     $lease = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
@@ -106,7 +118,9 @@ try {
         if (-not (Test-Path -LiteralPath $target)) {
             $stage = Join-Path $root ('staging-' + [Guid]::NewGuid().ToString('N'))
             $null = [IO.Directory]::CreateDirectory($stage)
-            foreach ($name in 'manifest.json', 'manifest.sig', 'release.zip') {
+            $names = @('manifest.json', 'manifest.sig', 'release.zip')
+            if ($candidate.manifest.schema -eq 2) { $names += 'sbom.json' }
+            foreach ($name in $names) {
                 [IO.File]::Copy((Join-Path $PackageDirectory $name), (Join-Path $stage $name), $false)
             }
             $staged = Inspect-Package $stage

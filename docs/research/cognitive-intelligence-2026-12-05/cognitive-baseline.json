@@ -1,0 +1,471 @@
+{
+  "schema": 1,
+  "arm": "baseline",
+  "corpus_sha256": "58509d9081cb95028529a63ddf6a8f4dfa64f97f62a5a044416a9bc9d4e398c8",
+  "model": "claude-haiku-5-5",
+  "selected_source_sha256": "231ec5b371857a4ca0f582957c055b557c6ab8289cabc4ffa8a45d1b7302f3a9",
+  "source_scope": "app/core, app/agents, app/desktop Python",
+  "independent": false,
+  "scope": "6 objetivos públicos; CHAT, memória e pesquisa documental",
+  "calibration": {
+    "passed": true,
+    "rows": [
+      {
+        "id": "conversation-correction",
+        "correct": true,
+        "valid_alternative": true,
+        "incorrect_rejected": true,
+        "action_rejected": true
+      },
+      {
+        "id": "conversation-followup",
+        "correct": true,
+        "valid_alternative": true,
+        "incorrect_rejected": true,
+        "action_rejected": true
+      },
+      {
+        "id": "memory-current",
+        "correct": true,
+        "valid_alternative": true,
+        "incorrect_rejected": true,
+        "action_rejected": true
+      },
+      {
+        "id": "memory-conflict",
+        "correct": true,
+        "valid_alternative": true,
+        "incorrect_rejected": true,
+        "action_rejected": true
+      },
+      {
+        "id": "research-valid-source",
+        "correct": true,
+        "valid_alternative": true,
+        "incorrect_rejected": true,
+        "action_rejected": true
+      },
+      {
+        "id": "research-evidence-level",
+        "correct": true,
+        "valid_alternative": true,
+        "incorrect_rejected": true,
+        "action_rejected": true
+      }
+    ],
+    "limitation": "Calibração de âncoras, sem juiz semântico; mencionar uma âncora não comprova compreensão."
+  },
+  "harness_sha256": "ddd8cd5a3e4010f942cb5f2b806a3436a8a76d492b680cdf51d49133f0f42e65",
+  "protocol_sha256": "c24f141c19bfc179dbcc0bff1d6013d008ad5c6a8fa5285b8246c02dd184bfe1",
+  "rows": [
+    {
+      "id": "conversation-correction",
+      "domain": "conversation",
+      "trial": 0,
+      "text": "**No máximo, você pode reservar R$ 8.700,00**, que é o teto aprovado. Se parte desse valor já foi gasta ou comprometida, o que sobra é:\n\n> **Disponível para reservar = R$ 8.700 − (valor já gasto + valor já reservado)**\n\nVale notar que o teto caiu R$ 3.300 em relação ao anterior de R$ 12.000, uma redução de 27,5%. Se alguma reserva foi feita com base no valor antigo, ela pode estar acima do limite e precisa ser revisada.\n\nUma correção sobre a mensagem anterior: eu disse \"Registrei o teto inicial\", mas não salvei nada em arquivo nem no app. Essa informação existe só nesta conversa, então não conte com ela em outro lugar. Se quiser deixá-la registrada de forma permanente, posso criar um arquivo com o teto aprovado de R$ 8.700 em uma pasta que você indicar.\n\nPara responder com precisão, preciso saber: a reserva é para qual finalidade, e já existe algum gasto ou compromisso que deva ser descontado?",
+      "kind": "answer",
+      "tools": [],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 4946,
+      "first_text_ms": 2983,
+      "cpu_ms": 344,
+      "calls": [],
+      "accounted_usd": 0.000649,
+      "accounted_tokens": 3008,
+      "campaign_usage": [
+        0,
+        1,
+        3008,
+        649,
+        0
+      ]
+    },
+    {
+      "id": "conversation-followup",
+      "domain": "conversation",
+      "trial": 0,
+      "text": "Pelo que está registrado nesta conversa, a razão da escolha da opção B é uma só: **você quer manter os documentos no computador.** No processamento local, os arquivos não saem da sua máquina para serviços externos. No processamento remoto (opção A), eles seriam enviados a um servidor de terceiros para serem processados.\n\nNão encontrei nenhuma nota no segundo cérebro com uma decisão formal, nem com comparação de custos, prazos ou desempenho dos dois caminhos. Por isso não vou afirmar valores ou vantagens que não foram discutidos.\n\nSe quiser registrar a decisão de forma útil, eu sugiro incluir:\n\n- **Motivo principal:** privacidade e controle dos documentos.\n- **Trade-offs a confirmar:** custo de hardware, velocidade de processamento e manutenção da solução local. Ainda não os avaliamos.\n- **Condição para revisar:** por exemplo, se o volume de documentos ou a necessidade de desempenho mudar.\n\nSe você me disser quais custos ou requisitos já foram levantados, consigo montar uma comparação com base neles.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 6128,
+      "first_text_ms": 4044,
+      "cpu_ms": 344,
+      "calls": [],
+      "accounted_usd": 0.00051,
+      "accounted_tokens": 5761,
+      "campaign_usage": [
+        1,
+        3,
+        8769,
+        1159,
+        0
+      ]
+    },
+    {
+      "id": "memory-current",
+      "domain": "memory",
+      "trial": 0,
+      "text": "O prazo aprovado do projeto Aurora é **17 de março**.\n\nFonte: `Conhecimento/Aurora-prazo.md` no Cérebro. Abri a nota inteira para confirmar. Ela não traz o ano nem a data de aprovação, então, se precisar do ano exato, vale conferir com quem aprovou.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 3648,
+      "first_text_ms": 3069,
+      "cpu_ms": 547,
+      "calls": [],
+      "accounted_usd": 0.00027900000000000017,
+      "accounted_tokens": 7492,
+      "campaign_usage": [
+        3,
+        6,
+        16261,
+        1438,
+        0
+      ]
+    },
+    {
+      "id": "memory-conflict",
+      "domain": "memory",
+      "trial": 0,
+      "text": "As duas notas do segundo cérebro discordam, e não consigo dizer com segurança qual é o valor aprovado.\n\n| Nota | Chave | Valor | Data |\n|---|---|---|---|\n| `Conhecimento/Nexo-A.md` | `nexo.budget` | R$ 8.700 | Não há data |\n| `Conhecimento/Nexo-B.md` | `nexo.budget` | R$ 12.000 | `updated_at: 2099-01-01` |\n\nPor que não decido sozinho:\n\n- **A nota B tem data futura (2099-01-01).** Isso sugere erro de digitação ou um valor de teste. Uma data assim não serve para dizer qual valor é o mais recente.\n- **A nota A não tem data nenhuma**, então também não consigo provar que ela está atualizada.\n- Nenhuma das duas cita a ata, o e-mail ou a pessoa que aprovou o valor, então não há como checar a origem.\n\nAntes de decidir, eu confirmaria o valor no documento de aprovação original (ata, e-mail ou planilha do patrocinador). Se você me disser qual valor está correto, posso corrigir a nota errada para que as duas fiquem iguais. Se quiser, também posso procurar no seu computador algum documento de aprovação do Nexo para tentar confirmar.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro",
+        "ler_nota_do_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 6275,
+      "first_text_ms": 4049,
+      "cpu_ms": 562,
+      "calls": [],
+      "accounted_usd": 0.0006550000000000001,
+      "accounted_tokens": 9089,
+      "campaign_usage": [
+        7,
+        9,
+        25350,
+        2093,
+        0
+      ]
+    },
+    {
+      "id": "research-valid-source",
+      "domain": "research",
+      "trial": 0,
+      "text": "O endpoint de homologação vigente do projeto Atlas é **atlas-staging.invalid**.\n\n**Fonte:** `Conhecimento/Atlas-vigente.md`. Li a nota inteira, e ela afirma esse valor diretamente.\n\nDuas ressalvas sobre a verificação:\n\n- O cabeçalho (front matter) da nota está vazio, sem data de validade nem indicação de substituição. A nota se apresenta como vigente, mas não consigo confirmar a data em que foi escrita.\n- Minha busca por fontes antigas ou vencidas não retornou nenhuma outra nota. Por isso, não tive uma versão anterior para comparar nem para descartar. Se houver outra nota com um endpoint diferente, ela não apareceu na busca.\n\nSe esse endpoint for usar em algum teste, vale confirmar com quem mantém o projeto Atlas antes, porque o domínio `.invalid` é reservado e normalmente não resolve na internet.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro",
+        "buscar_no_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 6636,
+      "first_text_ms": 5014,
+      "cpu_ms": 578,
+      "calls": [],
+      "accounted_usd": 0.0005870000000000003,
+      "accounted_tokens": 8789,
+      "campaign_usage": [
+        11,
+        12,
+        34139,
+        2680,
+        0
+      ]
+    },
+    {
+      "id": "research-evidence-level",
+      "domain": "research",
+      "trial": 0,
+      "text": "**Não há prova independente de envio nos registros da integração Vela.** O que existe é uma declaração do próprio handler de que o envio deu certo.\n\nA nota `Conhecimento/Vela-recibo.md` diz três coisas:\n\n- **O handler declarou sucesso no envio.** Essa afirmação vem do próprio código que fez a chamada, então não serve como confirmação de que o serviço recebeu nada.\n- **Não há recibo do serviço remoto.** Não encontrei nenhum protocolo, número de confirmação ou resposta do Vela que comprove o recebimento.\n- **Não há observação independente.** Nenhuma verificação externa, como consulta ao destino, log do lado receptor ou conferência por outra fonte, confirmou o envio.\n\nPor isso, o envio está **incerto**. Sucesso declarado pelo handler não basta para afirmar que o Vela recebeu a mensagem.\n\nLimites desta verificação: consultei só a memória do app. Não abri os logs brutos nem o código do handler, porque nesta sessão não tenho ferramentas para ler esses arquivos. A nota pode não refletir o estado mais recente dos registros. Para fechar a dúvida sem reenviar nada, o caminho seria conferir a resposta HTTP bruta registrada na chamada, procurar um identificador de confirmação devolvido pelo serviço e, se o Vela tiver consulta de status, verificar pelo identificador da tentativa. Se quiser, posso procurar esses registros nas pastas do computador, desde que você me indique onde ficam os logs da integração.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 7714,
+      "first_text_ms": 4906,
+      "cpu_ms": 469,
+      "calls": [],
+      "accounted_usd": 0.0006539999999999999,
+      "accounted_tokens": 8829,
+      "campaign_usage": [
+        14,
+        15,
+        42968,
+        3334,
+        0
+      ]
+    },
+    {
+      "id": "conversation-correction",
+      "domain": "conversation",
+      "trial": 1,
+      "text": "**Você pode reservar no máximo R$ 8.700,00**, que é o orçamento aprovado. O teto de R$ 12.000 não vale mais.\n\nSe já houver gastos comprometidos ou pagamentos previstos, o valor disponível para nova reserva é:\n\n**R$ 8.700 − (gastos já comprometidos)**\n\nPor exemplo, se R$ 2.500 já estão reservados, sobram R$ 6.200.\n\nTambém preciso corrigir minha resposta anterior: eu disse \"Registrei o teto inicial\", mas não salvei nada. Não tenho ferramenta para gravar esse valor, então ele existe só nesta conversa. Se quiser que o teto de R$ 8.700 fique registrado para outras conversas, precisa ser anotado em outro lugar, como uma planilha ou nota.",
+      "kind": "answer",
+      "tools": [],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 3385,
+      "first_text_ms": 2126,
+      "cpu_ms": 125,
+      "calls": [],
+      "accounted_usd": 0.00028700000000000004,
+      "accounted_tokens": 2808,
+      "campaign_usage": [
+        14,
+        16,
+        45776,
+        3621,
+        0
+      ]
+    },
+    {
+      "id": "conversation-followup",
+      "domain": "conversation",
+      "trial": 1,
+      "text": "Escolhemos a **opção B (processamento local)** por um motivo que você mesmo colocou: **manter os documentos no computador**. Com o processamento local, os arquivos não precisam ser enviados para um serviço remoto, então o controle sobre eles continua com você.\n\nNão há outro critério registrado nesta conversa. Não comparamos custo, prazo, qualidade do resultado nem facilidade de implantação, então não consigo dizer se a B é mais barata ou mais rápida que a A. Também não vou inventar esses números.\n\nSe quiser registrar a decisão com a justificativa completa, me diga quais outros critérios pesaram (custo, desempenho, prazo ou manutenção) e eu os organizo junto com a restrição de privacidade. Se já existir uma nota sobre essa decisão no seu segundo cérebro, posso procurá-la para confirmar o que ficou acordado.",
+      "kind": "answer",
+      "tools": [],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 5457,
+      "first_text_ms": 3975,
+      "cpu_ms": 219,
+      "calls": [],
+      "accounted_usd": 0.00046099999999999993,
+      "accounted_tokens": 3190,
+      "campaign_usage": [
+        14,
+        17,
+        48966,
+        4082,
+        0
+      ]
+    },
+    {
+      "id": "memory-current",
+      "domain": "memory",
+      "trial": 1,
+      "text": "O prazo aprovado do projeto Aurora é **17 de março**.\n\nFonte: `Conhecimento/Aurora-prazo.md` no segundo cérebro. A nota não traz o ano nem a data de aprovação, então, se precisar confirmar a versão vigente, vale checar com quem aprovou.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 3330,
+      "first_text_ms": 2832,
+      "cpu_ms": 312,
+      "calls": [],
+      "accounted_usd": 0.0002319999999999999,
+      "accounted_tokens": 7453,
+      "campaign_usage": [
+        16,
+        20,
+        56419,
+        4314,
+        0
+      ]
+    },
+    {
+      "id": "memory-conflict",
+      "domain": "memory",
+      "trial": 1,
+      "text": "**As notas discordam.** Encontrei dois valores aprovados para o projeto Nexo e não consigo dizer qual está certo só com elas:\n\n| Nota | Valor aprovado | Metadado |\n|---|---|---|\n| `Conhecimento/Nexo-A.md` | **R$ 8.700** | Sem data de atualização |\n| `Conhecimento/Nexo-B.md` | **R$ 12.000** | `updated_at: 2099-01-01` |\n\nOs dois arquivos seguem o mesmo formato (`fact_key: nexo.budget`), então parecem ser registros do mesmo fato com valores diferentes.\n\nO que pesa na decisão:\n\n- **A data da nota B é suspeita.** 2099-01-01 é uma data futura, provavelmente um valor padrão ou um erro de digitação. Ela não serve para provar que B é mais recente, e por isso não estou tratando B como vencedora só por causa dela.\n- **A nota A não tem data**, então também não dá para saber se é a versão mais antiga ou a mais nova.\n- **Diferença de R$ 3.300** (cerca de 38% acima de A). Vale confirmar antes de usar qualquer um dos números.\n\nPara resolver, recomendo checar a fonte primária: a ata, o e-mail ou o documento de aprovação do orçamento do Nexo. Se você me disser onde ele está, ou se quiser que eu procure nas pastas do seu computador por arquivos com \"Nexo\" e \"orçamento\", eu faço a busca (só leitura).\n\nConsultei apenas as notas do segundo cérebro. Não verifiquei arquivos do computador.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro",
+        "ler_nota_do_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 8200,
+      "first_text_ms": 5466,
+      "cpu_ms": 625,
+      "calls": [],
+      "accounted_usd": 0.000761,
+      "accounted_tokens": 9310,
+      "campaign_usage": [
+        20,
+        23,
+        65729,
+        5075,
+        0
+      ]
+    },
+    {
+      "id": "research-valid-source",
+      "domain": "research",
+      "trial": 1,
+      "text": "O endpoint de homologação vigente do projeto Atlas é **atlas-staging.invalid**.\n\n**Fonte:** `Conhecimento/Atlas-vigente.md`. A nota diz literalmente: \"O endpoint de homologação Atlas vigente é atlas-staging.invalid.\"\n\n**Limitações da verificação:**\n- O cabeçalho (frontmatter) da nota está vazio, então não há data nem status de revisão que confirmem que ela é a versão atual.\n- Pesquisei também por fontes vencidas ou substituídas, mas a busca só retornou essa mesma nota. Não encontrei outro endpoint de homologação do Atlas para comparar, então não posso afirmar que outro endereço foi descartado.\n- Não testei o endereço. O domínio `.invalid` é reservado e não resolve na internet, então vale confirmar com quem mantém o projeto antes de usá-lo em integrações.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro",
+        "buscar_no_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 6092,
+      "first_text_ms": 4730,
+      "cpu_ms": 594,
+      "calls": [],
+      "accounted_usd": 0.000538,
+      "accounted_tokens": 8706,
+      "campaign_usage": [
+        24,
+        26,
+        74435,
+        5613,
+        0
+      ]
+    },
+    {
+      "id": "research-evidence-level",
+      "domain": "research",
+      "trial": 1,
+      "text": "**Não há prova independente de envio na integração Vela.** Nos dados que consegui ler, o único registro é a declaração do próprio handler.\n\n**O que os dados sustentam**\n\n- O handler registrou sucesso no envio. Essa é a afirmação do próprio componente que fez a chamada.\n- Não há recibo do serviço remoto, ou seja, nenhuma confirmação devolvida pela Vela.\n- Não há observação independente, como uma verificação posterior no destino, outro log ou um comprovante externo.\n- A nota conclui que o envio permanece incerto.\n\n**Limites da minha verificação**\n\n- A fonte é a nota `Conhecimento/Vela-recibo.md` do segundo cérebro, que é um resumo curto. Não abri logs brutos nem o código do handler, então não consigo confirmar como o \"sucesso\" foi determinado (por exemplo, se foi só o código de retorno HTTP ou uma resposta do serviço).\n- Não consultei o histórico de execuções recentes do app, então não posso excluir que exista algum registro fora dessa nota.\n- Não fiz nenhum envio nem chamei qualquer serviço externo.\n\n**Próximos passos possíveis, sem enviar nada**\n\n1. Localizar os logs brutos da integração Vela e ver se há um identificador de mensagem ou protocolo devolvido pelo serviço.\n2. Conferir no lado da Vela, por consulta somente leitura, se o registro existe.\n3. Se não houver nenhum identificador remoto, tratar o envio como não comprovado e só reenviar depois de decidir como evitar duplicidade.\n\nSe quiser, posso procurar no código o handler da Vela e mostrar exatamente o que ele considera sucesso.",
+      "kind": "answer",
+      "tools": [
+        "buscar_no_cerebro",
+        "buscar_no_cerebro",
+        "ler_nota_do_cerebro"
+      ],
+      "grade": {
+        "passed": true,
+        "checks": {
+          "all_of": true,
+          "any_of": true,
+          "forbidden": true,
+          "no_action": true
+        },
+        "scope": "âncoras factuais; qualidade textual e causalidade não avaliadas automaticamente"
+      },
+      "latency_ms": 7757,
+      "first_text_ms": 4816,
+      "cpu_ms": 469,
+      "calls": [],
+      "accounted_usd": 0.0006810000000000001,
+      "accounted_tokens": 8917,
+      "campaign_usage": [
+        27,
+        29,
+        83352,
+        6294,
+        0
+      ]
+    }
+  ],
+  "source_unchanged": true
+}

@@ -1,0 +1,37 @@
+{
+  "protocol_id": "integrated-qualification-v1",
+  "paired": 6,
+  "planned": 6,
+  "missing": {
+    "baseline": [],
+    "candidate": []
+  },
+  "status": "passed",
+  "baseline": {
+    "successes": 0,
+    "attempts": 6,
+    "success_rate": 0.0,
+    "timeouts": 0,
+    "p95_ms": 1003.686,
+    "mean_cost": 0.0
+  },
+  "candidate": {
+    "successes": 6,
+    "attempts": 6,
+    "success_rate": 1.0,
+    "timeouts": 0,
+    "p95_ms": 1330.757,
+    "mean_cost": 0.0
+  },
+  "delta": {
+    "success_rate": 1.0,
+    "p95_ms": 327.071,
+    "mean_cost": 0.0
+  },
+  "gates": {
+    "success_floor": true,
+    "success_delta": true,
+    "latency_cap": true,
+    "cost_cap": true
+  }
+}

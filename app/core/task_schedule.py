@@ -21,6 +21,8 @@ class TaskSchedule:
 
     def __init__(self, subtasks: list[dict], skipped: set[int]):
         nodes = []
+        # Nó removido por GraphPatch fica no plano (ids estáveis no ledger), mas nunca executa
+        skipped = set(skipped) | {i for i, sub in enumerate(subtasks, 1) if sub.get("removed")}
         for i, sub in enumerate(subtasks, 1):
             primary = sub.get("depends_on")
             extra = sub.get("requires", [])
@@ -43,6 +45,29 @@ class TaskSchedule:
     @property
     def complete(self):
         return bool(self.nodes) and not self._invalid and all(self._completed.get(n.id) is True for n in self.nodes)
+
+    def rebuilt(self, subtasks: list[dict]) -> "TaskSchedule":
+        """Novo agendamento para o plano depois de um GraphPatch, preservando o que já terminou."""
+        new = TaskSchedule(subtasks, self._skipped)
+        for node_id, ok in self._completed.items():
+            if node_id <= len(new.nodes) and not subtasks[node_id - 1].get("removed"):
+                new._completed[node_id] = ok
+        new._invalid = set(self._invalid)
+        return new
+
+    @property
+    def finished(self) -> set:
+        return set(self._completed)
+
+    def mark_prior(self, node_id: int) -> None:
+        """Retomada: efeito já comprovado na tarefa interrompida conta como concluído e nunca é despachado."""
+        if not 1 <= node_id <= len(self.nodes) or node_id in self._skipped:
+            raise ValueError("Etapa anterior inválida para retomada.")
+        self._completed[node_id] = True
+
+    @property
+    def succeeded(self) -> set:
+        return {node_id for node_id, ok in self._completed.items() if ok}
 
     def invalidate(self, node):
         # Mantém o registro dos efeitos anteriores. Invalidar nunca libera novo despacho.

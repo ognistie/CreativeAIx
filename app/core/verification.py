@@ -95,6 +95,32 @@ def classify(result: dict) -> str:
 VERIFIER_VERSION = "independent-v4"
 
 
+def revert_contract(folder):
+    """Captura externa ao handler da versão que poderá ser desfeita."""
+    import json
+    from pathlib import Path
+    from core.project_versions import VERSIONS_DIR, _versions, safe_rel
+    folder = os.path.realpath(folder)
+    versions = _versions(folder)
+    if not versions:
+        return None
+    path = Path(folder) / VERSIONS_DIR / versions[-1] / 'manifest.json'
+    if path.stat().st_size > 65536:
+        return None
+    before = file_identity(str(path))
+    manifest = json.loads(path.read_text(encoding='utf-8'))
+    changed, created = manifest.get('changed'), manifest.get('created')
+    hashes = manifest.get('before_hashes')
+    if (not isinstance(changed, list) or not isinstance(created, list) or not isinstance(hashes, dict)
+            or not changed + created or len(changed + created) > 100
+            or any(not isinstance(p, str) or not safe_rel(folder, p) for p in changed + created)
+            or any(not isinstance(hashes.get(p), str) or len(hashes[p]) != 64 for p in changed)
+            or file_identity(str(path)) != before):
+        return None
+    return {'manifest': str(path), 'changed': changed, 'created': created, 'hashes': hashes,
+            'folder_identity': file_identity(folder)[:4]}
+
+
 def normalize_manifest(manifest):
     from core.document_model import normalize
     return normalize(manifest)
@@ -113,16 +139,46 @@ def independent_check(action: str, params: dict, result: dict) -> dict | None:
 
     p = params if isinstance(params, dict) else {}
     try:
+        if action == 'revert_project':
+            from core.project_versions import safe_rel
+            folder, contract = p.get('folder', ''), p.get('_revert_contract')
+            ok = isinstance(contract, dict) and tuple(contract.get('folder_identity') or ()) == (file_identity(folder) or ())[:4]
+            if ok:
+                import json
+                manifest = json.loads(Path(contract['manifest']).read_text(encoding='utf-8'))
+                ok = (manifest.get('status') == 'reverted' and manifest.get('changed') == contract['changed']
+                      and manifest.get('created') == contract['created']
+                      and manifest.get('before_hashes') == contract['hashes'])
+                for rel in contract['changed']:
+                    path = safe_rel(folder, rel)
+                    ok = ok and bool(path) and bounded_content(path) == contract['hashes'][rel]
+                for rel in contract['created']:
+                    ok = ok and not os.path.lexists(os.path.join(folder, rel))
+            return record(folder, 'versioned_restore_hashes_and_absences', ok,
+                          'Versão anterior conferida' if ok else 'Restauração não corresponde à versão anterior')
+        if action == 'delete_file':
+            path = expand(p.get('path', ''))
+            before = p.get('_pre_effect_identity')
+            ok = bool(before) and os.path.isabs(path) and not os.path.lexists(path)
+            return record(path, 'preexisting_resource_absent', ok,
+                          'Recurso anterior ausente. Restaurabilidade na lixeira não foi comprovada.' if ok
+                          else 'Ausência ou identidade anterior não comprovada.')
         if action == 'create_source_report':
             # Refaz a análise sobre o código atual: mesmos recibos e manifesto, achados ainda sustentados
             # (arquivo:linha) e todo texto do manifesto no documento. Cobertura e semântica ficam declaradas.
-            from core.source_analysis import analyze_source, grounding_errors, to_manifest
+            from core.source_analysis import analyze_source, focus_terms, grounding_errors, requirements_coverage, to_manifest
             from core.document_artifact import verify_pdf
             from core.document_model import cell_words, texts, verify_docx
             evidence = result.get('source_evidence') or {}
             limits = evidence.get('limits') or {}
+            focus = (focus_terms(p['_source_request']) if '_source_request' in p
+                     else tuple(evidence.get('focus') or ()))
+            if (len(focus) > 12 or any(not isinstance(term, str) or len(term) > 64 for term in focus)
+                    or tuple(evidence.get('focus') or ()) != tuple(focus)):
+                return record(p.get('source', ''), 'source_request_binding', False, 'Foco da análise divergiu do pedido.')
             report = analyze_source(p.get('source', ''), max_files=limits.get('max_files'),
-                                    max_total=limits.get('max_total'))
+                                    max_total=limits.get('max_total'), focus=focus)
+            report['requirements'] = requirements_coverage(report, p.get('source', ''), focus)
             manifest = to_manifest(report)
             files = (result.get('artifacts') or {}).get('files') or []
             canonical = normalize_manifest(manifest)
@@ -149,7 +205,18 @@ def independent_check(action: str, params: dict, result: dict) -> dict | None:
             documents = (result.get('artifacts') or {}).get('documents') or []
             fmt = (p.get('format') or 'pdf')
             layers = {'format': False, 'integrity': False, 'fidelity': False, 'no_placeholders': False}
-            if len(files) == 1 and files[0].lower().endswith('.' + fmt):
+            if len(files) == 1 and files[0].lower().endswith('.' + fmt) and fmt not in ('pdf', 'docx'):
+                # PPTX, Markdown, CSV e JSON: leitor independente do renderizador (core/document_formats.py)
+                from core import document_formats
+                layers['format'] = document_formats.verify(files[0], fmt)
+                layers['fidelity'] = document_formats.verify(files[0], fmt, doc)
+                digest = hashlib.sha256(Path(files[0]).read_bytes()).hexdigest()
+                layers['integrity'] = len(documents) == 1 and documents[0].get('sha256') == digest
+                try:
+                    layers['no_placeholders'] = not PLACEHOLDER.search(document_formats.read_text(files[0], fmt))
+                except (OSError, ValueError):
+                    layers['no_placeholders'] = False
+            elif len(files) == 1 and files[0].lower().endswith('.' + fmt):
                 expected = texts(doc)
                 layers['format'] = verify_pdf(files[0]) if fmt == 'pdf' else verify_docx(files[0])
                 from core.document_model import cell_words

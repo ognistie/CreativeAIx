@@ -1,0 +1,1 @@
+{"uia": {"ok": true, "evidence": "identidade UIA preservada e valor conferido"}, "sapi": {"ok": true, "evidence": "65381 amostras a 22050 Hz"}, "ocr": {"ok": true, "evidence": "texto e limites detectados na imagem sintética"}}

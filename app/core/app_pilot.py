@@ -251,8 +251,8 @@ class AppPilot:
             def target():
                 current = B.focused_state()
                 return (window_identity(), key, current) if current is not None and same_window() else None
-            if self._check("press", name, key=key, target=target) and (
-                    focus is None or not same_window() or B.focused_state() != focus):
+            self._check("press", name, key=key, target=target)
+            if focus is None or not same_window() or B.focused_state() != focus:
                 raise NeedsConfirmation("O campo em foco mudou antes do envio.")
 
         if act in ("click", "double_click"):
@@ -265,28 +265,23 @@ class AppPilot:
                 current = B.element_state(el.elem)
                 return (window_identity(), current) if current is not None and same_window() else None
             sensitive = self._check(act, el.name, target=target)
-            if sensitive and (state is None or not same_window() or B.element_state(el.elem) != state):
+            if state is None or not same_window() or B.element_state(el.elem) != state:
                 raise NeedsConfirmation("O alvo do clique mudou antes da execução.")
             w = B.wrap(el.elem)
             try:
                 if act == "double_click" and not sensitive:
                     w.double_click_input()
                 elif el.role in ("botao", "menu", "aba", "caixa", "opcao", "link"):
-                    try:
+                    if B.supports_invoke(w):
                         w.invoke()
-                    except Exception:
-                        if sensitive:
-                            raise
+                    else:
+                        if not same_window() or B.element_state(el.elem) != state:
+                            raise NeedsConfirmation("O alvo do clique mudou antes da execução.")
                         w.click_input()
                 else:
-                    try:
-                        w.select()
-                    except Exception:
-                        w.click_input()
+                    w.click_input()
             except Exception as e:
-                if sensitive:
-                    raise UncertainEffect("O clique foi tentado e seu resultado precisa ser conferido.") from e
-                return f"erro: {str(e)[:60]}", label
+                raise UncertainEffect("O clique foi tentado e seu resultado precisa ser conferido.") from e
             changed = _changed(win, before)
             if sensitive and not changed:
                 raise UncertainEffect("O clique foi tentado e a janela não confirmou o resultado.")
@@ -298,24 +293,26 @@ class AppPilot:
                 return "campo ou texto ausente", f"type #{d.get('id')}"
             label = f"type '{text[:40]}' em '{el.name[:30] or el.role}'"
             submit = bool(d.get("submit"))
-            state = B.element_state(el.elem) if submit else None
+            state = B.element_state(el.elem)
             def target():
                 current = B.element_state(el.elem)
                 return (window_identity(), current, text) if current is not None and same_window() else None
             sensitive = self._check("type", el.name, submit=submit, target=target)
-            if sensitive and (state is None or not same_window() or B.element_state(el.elem) != state):
+            if state is None or not same_window() or B.element_state(el.elem) != state:
                 raise NeedsConfirmation("O campo de envio mudou antes da execução.")
             try:
                 B.wrap(el.elem).click_input()
                 time.sleep(0.2)
+                focus = B.focused_state()
+                if not same_window() or focus is None or focus[0] != state[0]:
+                    return "digitação bloqueada: o campo perdeu o foco", label
                 pyautogui.hotkey("ctrl", "a")
                 _paste(text)
                 if submit:
                     time.sleep(0.2)
-                    if sensitive:
-                        focus = B.focused_state()
-                        if not _is_front(win.handle) or focus is None or focus[0] != state[0]:
-                            return "envio bloqueado: o campo perdeu o foco", label
+                    focus = B.focused_state()
+                    if not same_window() or focus is None or focus[0] != state[0]:
+                        return "envio bloqueado: o campo perdeu o foco", label
                     pyautogui.press("enter")
             except Exception as e:
                 return f"erro: {str(e)[:60]}", label

@@ -147,3 +147,6 @@ slot wallpaperRemove(QString) -> QString
 slot wallpapersList() -> QString
 slot youProfile() -> QString
 slot youSave(QString,QString) -> QString
+signal planPatched(QString) -> void
+slot interruptedTasks() -> QString
+slot artifactPreview(QString) -> QString

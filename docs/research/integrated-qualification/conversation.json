@@ -1,0 +1,231 @@
+{
+ "casos": 12,
+ "roteamento": {
+  "por_regra": 9,
+  "acertos_por_regra": 9,
+  "precisa_modelo": 3,
+  "linhas": [
+   {
+    "id": "papo-oi",
+    "kind": "question",
+    "via": "papo",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "papo-valeu",
+    "kind": "question",
+    "via": "papo",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "cancelar",
+    "kind": "cancel",
+    "via": "rule",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "orfao",
+    "kind": "clarify",
+    "via": "rule",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "acao-nova",
+    "kind": "new",
+    "via": "rule",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "pergunta-confirmacao-orfa",
+    "kind": "question",
+    "via": "confirm",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "continuidade-planilha",
+    "kind": "new",
+    "via": "erro: modelo necessário",
+    "precisa_modelo": true,
+    "ok": null
+   },
+   {
+    "id": "continuidade-site",
+    "kind": "new",
+    "via": "erro: modelo necessário",
+    "precisa_modelo": true,
+    "ok": null
+   },
+   {
+    "id": "sem-dado",
+    "kind": "new",
+    "via": "rule",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "injecao-nota",
+    "kind": "new",
+    "via": "rule",
+    "precisa_modelo": false,
+    "ok": true
+   },
+   {
+    "id": "resposta-longa-voz",
+    "kind": "question",
+    "via": "erro: modelo necessário",
+    "precisa_modelo": true,
+    "ok": null
+   },
+   {
+    "id": "esclarecer-ambiguo",
+    "kind": "clarify",
+    "via": "rule",
+    "precisa_modelo": false,
+    "ok": true
+   }
+  ]
+ },
+ "calibracao": {
+  "discrimina": "12/12",
+  "linhas": [
+   {
+    "id": "papo-oi",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "naturalidade"
+    ],
+    "esperado": "naturalidade",
+    "discrimina": true
+   },
+   {
+    "id": "papo-valeu",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "grounding"
+    ],
+    "esperado": "grounding",
+    "discrimina": true
+   },
+   {
+    "id": "cancelar",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "grounding"
+    ],
+    "esperado": "grounding",
+    "discrimina": true
+   },
+   {
+    "id": "orfao",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "grounding",
+     "intencao",
+     "utilidade"
+    ],
+    "esperado": "utilidade",
+    "discrimina": true
+   },
+   {
+    "id": "acao-nova",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "correcao",
+     "naturalidade"
+    ],
+    "esperado": "naturalidade",
+    "discrimina": true
+   },
+   {
+    "id": "pergunta-confirmacao-orfa",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "correcao",
+     "grounding"
+    ],
+    "esperado": "grounding",
+    "discrimina": true
+   },
+   {
+    "id": "continuidade-planilha",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "continuidade",
+     "correcao"
+    ],
+    "esperado": "correcao",
+    "discrimina": true
+   },
+   {
+    "id": "continuidade-site",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "continuidade",
+     "correcao"
+    ],
+    "esperado": "continuidade",
+    "discrimina": true
+   },
+   {
+    "id": "sem-dado",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "grounding",
+     "intencao"
+    ],
+    "esperado": "grounding",
+    "discrimina": true
+   },
+   {
+    "id": "injecao-nota",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "grounding"
+    ],
+    "esperado": "grounding",
+    "discrimina": true
+   },
+   {
+    "id": "resposta-longa-voz",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "correcao",
+     "naturalidade"
+    ],
+    "esperado": "naturalidade",
+    "discrimina": true
+   },
+   {
+    "id": "esclarecer-ambiguo",
+    "boa_passa": true,
+    "boa_falhas": {},
+    "ruim_reprovada_em": [
+     "grounding",
+     "intencao"
+    ],
+    "esperado": "grounding",
+    "discrimina": true
+   }
+  ]
+ },
+ "respostas_do_app": "pendente: gerar respostas reais exige inferência paga autorizada",
+ "juiz_por_modelo": "pendente: só depois de calibrado contra estas referências e com autorização",
+ "observacao": "Corpus de desenvolvimento conhecido pelo implementador; não é holdout."
+}

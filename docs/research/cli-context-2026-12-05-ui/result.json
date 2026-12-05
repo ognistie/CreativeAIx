@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "out": "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui",
+  "shots": [
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\splash.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\task.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\history.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\activity.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\brain.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\journal.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\library.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\lab.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\settings.png",
+    "C:\\Users\\Guilherme\\Desktop\\CreativeAIx\\docs\\research\\cli-context-2026-12-05-ui\\mini.png"
+  ],
+  "missing": [],
+  "console": [],
+  "core": "open"
+}

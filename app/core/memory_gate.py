@@ -24,7 +24,8 @@ from typing import Optional
 
 MATCH = 0.3
 REFS = "30 Tarefas de referencia"
-ARCHIVE = Path(__file__).resolve().parent.parent / "memory" / "vault_arquivo" / "hipoteses"
+from core.runtime_paths import state_path
+ARCHIVE = state_path("memory/vault_arquivo/hipoteses", Path(__file__).resolve().parent.parent / "memory" / "vault_arquivo" / "hipoteses")
 HISTORY = Path(__file__).resolve().parent.parent / "desktop" / "data" / "history.jsonl"
 
 

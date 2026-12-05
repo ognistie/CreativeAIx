@@ -51,7 +51,8 @@ _PRAISE = (r"legal|bacana|maravilha|maravilhoso|sensacional|incrivel|adorei|amei
            r"que (?:legal|lindo|linda|bom|otimo|massa|show|bacana|maravilha)")
 _CHAT = re.compile(r"^(?:valeu|vlw|obrigad[oa]|brigad[oa]|tmj|tamo junto|oi|ola|e ai|eai|opa|salve|bom dia|"
                    r"boa tarde|boa noite|era isso|so isso|e isso|beleza|show|top|perfeito|massa|otimo|" + _PRAISE + r")\b"
-                   r"(?:[\s,!.]*(?:mano|cara|era isso|so isso|valeu|obrigad[oa]|por enquanto|ai|ta|demais|mesmo|"
+                   r"(?:[\s,!.]*(?:mano|cara|era isso|so isso|valeu|obrigad[oa]|por enquanto|ai|ta|demais|mesmo|bom dia|boa tarde|"
+                   r"boa noite|"
                    + _PRAISE + r"))*[\s!.]*$")
 _QUESTION = re.compile(r"\?|^(?:qual|quais|quanto|quantos|quantas|o que|oque|que|como|quando|onde|"
                        r"por que|porque|pq|quem|cade|voce sabe|sabe|deu certo|funcionou)\b")

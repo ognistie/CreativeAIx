@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "checks": {
+    "cli_create": true,
+    "cli_resume": true,
+    "signed_slots": true
+  },
+  "passed": true,
+  "paid_calls": 0,
+  "scope": "CLI real e slots assinados com chave ef\u00eamera em diret\u00f3rios descart\u00e1veis",
+  "production_ready": false
+}

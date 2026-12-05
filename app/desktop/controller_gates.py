@@ -51,7 +51,8 @@ class GateMixin:
             self._emit("plan_review", {"token": token, "effect": True, "voice": from_voice,
                                       "spoken_code": self._effect_code,
                                       "plan": {"steps": [question]}})
-            signaled = self._plan_gate.wait(timeout)
+            from core.phase_timing import timed
+            signaled = timed("user_wait")(self._plan_gate.wait)(timeout)
             with self._lock:
                 approved = signaled and self._plan_ok and time.monotonic() < self._effect_deadline and self._alive()
             from core.panorama import activity

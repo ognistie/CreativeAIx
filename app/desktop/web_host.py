@@ -501,7 +501,8 @@ def run() -> int:
     profile = QWebEngineProfile("creative-aix", app)
     requests = LocalRequests(server.port, profile)
     profile.setUrlRequestInterceptor(requests)
-    profile.setPersistentStoragePath(str(APP_DIR / "desktop" / "data" / "web"))
+    from core.runtime_paths import state_path
+    profile.setPersistentStoragePath(str(state_path('desktop/web', APP_DIR / "desktop" / "data" / "web")))
     handler = SchemeHandler(UI_DIST, _wallpaper_file(), app)
     profile.installUrlSchemeHandler(SCHEME, handler)
 

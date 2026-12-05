@@ -1,0 +1,60 @@
+{
+  "budget_usd": 0.4,
+  "cost_usd": 0.015,
+  "admitted_calls": 4,
+  "accuracy": "5/5",
+  "results": [
+    {
+      "caso": "TV ao fundo",
+      "fala": "e agora vamos para os comerciais, voltamos já",
+      "rodada": 1,
+      "kind": "noise",
+      "via": "llm",
+      "comando": "",
+      "ok": true,
+      "provider_error": false
+    },
+    {
+      "caso": "conversa com outra pessoa",
+      "fala": "amor, você viu onde eu deixei a chave do carro?",
+      "rodada": 1,
+      "kind": "noise",
+      "via": "llm",
+      "comando": "",
+      "ok": true,
+      "provider_error": false
+    },
+    {
+      "caso": "comentário solto",
+      "fala": "nossa, hoje o trânsito estava horrível",
+      "rodada": 1,
+      "kind": "chat",
+      "via": "llm",
+      "comando": "",
+      "ok": true,
+      "provider_error": false
+    },
+    {
+      "caso": "pedido de verdade",
+      "fala": "abre o bloco de notas e escreve sobre a galáxia de andrômeda",
+      "rodada": 1,
+      "kind": "command",
+      "via": "llm",
+      "comando": "abrir o Bloco de Notas e escrever um texto sobre a galáxia de Andrômeda",
+      "ok": true,
+      "provider_error": false
+    },
+    {
+      "caso": "pedido de pesquisa",
+      "fala": "pesquisa o horário do jogo do flamengo",
+      "rodada": 1,
+      "kind": "command",
+      "via": "rapido",
+      "comando": "pesquisar o horário do jogo do flamengo no Google",
+      "ok": true,
+      "provider_error": false
+    }
+  ],
+  "scope": "entendimento textual da voz; não testa áudio humano ou microfone",
+  "production_ready": false
+}

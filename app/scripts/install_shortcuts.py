@@ -13,6 +13,8 @@ import argparse
 import os
 import struct
 import sys
+import shutil
+import subprocess
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -61,13 +63,28 @@ def launcher() -> Path:
     return APP.parent / ".venv" / "Scripts" / "pythonw.exe"
 
 
-def write_shortcut(path: Path, app_id: str) -> None:
+def shortcut_command(distribution_config=None):
+    if distribution_config is None:
+        return launcher(), f'"{APP / "main.py"}"'
+    config = Path(distribution_config).resolve(strict=True)
+    from core.release_slots import _plain
+    _plain(config)
+    powershell = shutil.which('pwsh')
+    if not powershell:
+        raise ValueError('PowerShell aprovado indisponível.')
+    script = APP.parent / 'scripts/launch_installed.ps1'
+    return Path(powershell), subprocess.list2cmdline(['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
+                                                   '-File', str(script), '-Configuration', str(config)])
+
+
+def write_shortcut(path: Path, app_id: str, distribution_config=None) -> None:
     import pythoncom
     from win32com.propsys import propsys, pscon
     from win32com.shell import shell
     link = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
-    link.SetPath(str(launcher()))
-    link.SetArguments(f'"{APP / "main.py"}"')
+    target, arguments = shortcut_command(distribution_config)
+    link.SetPath(str(target))
+    link.SetArguments(arguments)
     link.SetWorkingDirectory(str(APP))
     link.SetIconLocation(str(ICON), 0)
     link.SetDescription("Assistente com agentes para o seu computador")
@@ -93,6 +110,7 @@ def read_shortcut(path: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--remove", action="store_true", help="apaga os atalhos criados por este script")
+    parser.add_argument('--distribution-config', type=Path, help='Inicializa exclusivamente a distribuição autenticada')
     args = parser.parse_args()
     paths = shortcut_paths()
     if args.remove:
@@ -100,15 +118,16 @@ def main() -> int:
             path.unlink(missing_ok=True)
             print("Removido:", path)
         return 0
-    if not launcher().is_file():
+    target, _ = shortcut_command(args.distribution_config)
+    if not target.is_file():
         print("Ambiente ausente. Execute scripts/setup.ps1 primeiro.")
         return 1
     from desktop.shell import APP_ID
     write_icon()
     for path in paths:
-        write_shortcut(path, APP_ID)
+        write_shortcut(path, APP_ID, args.distribution_config)
         saved = read_shortcut(path)
-        if saved["app_id"] != APP_ID or Path(saved["target"]).resolve() != launcher().resolve():
+        if saved["app_id"] != APP_ID or Path(saved["target"]).resolve() != target.resolve():
             print("Atalho gravado errado:", path)
             return 1
         print("Criado:", path)

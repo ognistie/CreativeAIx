@@ -234,6 +234,111 @@ class ContextManager:
 
     def get(self, idx): return self._store.get(idx, {})
 
+    def persist_output(self, ledger, task_id, node, *, session):
+        """Persiste referências verificáveis, sem copiar texto de arquivo para o checkpoint."""
+        import hashlib
+        from pathlib import Path
+        from core.verification import bounded_content, file_identity
+        from core.resumable_reads import _plain_source
+        row = self.get(node)
+        files = list(dict.fromkeys(row.get('files') or []))
+        if not files or len(files) > 32:
+            return
+        resources = []
+        for path in files:
+            if not isinstance(path, str) or not Path(path).is_absolute() or not _plain_source(Path(path)):
+                return
+            identity, content = file_identity(path), bounded_content(path)
+            if identity is None or content is None or identity != file_identity(path):
+                return
+            resources.append({'path': path, 'identity': identity, 'sha256': content})
+        folder = row.get('folder') or str(Path(files[0]).parent)
+        if (not isinstance(folder, str) or not _plain_source(Path(folder)) or not Path(folder).is_dir()
+                or not all(Path(path).is_relative_to(Path(folder)) for path in files)):
+            return
+        primary = row.get('primary_path') or files[0]
+        if primary not in files and primary != folder:
+            return
+        payload = {'version': 1, 'node': node, 'session': session, 'agent': row.get('agent'),
+                   'resources': resources, 'documents': row.get('documents') or [],
+                   'folder': folder, 'folder_identity': file_identity(folder)[:4], 'primary_path': primary}
+        encoded = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+        if len(encoded.encode()) > 65536:
+            return
+        ledger.node_output(task_id, payload, hashlib.sha256(encoded.encode()).hexdigest())
+
+    def restore_output(self, record, *, session, rehydrate=False):
+        """Revalida cada recurso antes de reutilizar o binding de um efeito concluído."""
+        import hashlib
+        from pathlib import Path
+        from core.verification import bounded_content, file_identity
+        from core.resumable_reads import _plain_source
+        from core.task_ledger import LedgerUnavailable
+        payload = record.get('payload') or {}
+        encoded = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+        if (len(encoded.encode()) > 65536 or payload.get('version') != 1
+                or payload.get('session') != session or type(payload.get('node')) is not int
+                or payload['node'] < 1 or hashlib.sha256(encoded.encode()).hexdigest() != record.get('digest')):
+            raise LedgerUnavailable('Referência persistente de resultado inválida.')
+        resources = payload.get('resources')
+        if not isinstance(resources, list) or not 1 <= len(resources) <= 32:
+            raise LedgerUnavailable('Recursos persistentes ausentes ou inválidos.')
+        files = []
+        for resource in resources:
+            path = resource.get('path', '')
+            if (not isinstance(path, str) or not Path(path).is_absolute() or not _plain_source(Path(path))
+                    or list(file_identity(path) or ()) != resource.get('identity')
+                    or bounded_content(path) != resource.get('sha256')
+                    or list(file_identity(path) or ()) != resource.get('identity')):
+                raise LedgerUnavailable('Resultado anterior mudou; retomada bloqueada para reconciliação.')
+            files.append(path)
+        documents = payload.get('documents') or []
+        if documents:
+            from core.document_artifact import resolve_artifact
+            for document in documents:
+                if str(resolve_artifact(document.get('artifact_id', ''), session)) not in files:
+                    raise LedgerUnavailable('Documento fora das referências persistidas.')
+        folder = payload.get('folder')
+        primary = payload.get('primary_path')
+        if (not isinstance(folder, str) or not _plain_source(Path(folder))
+                or list((file_identity(folder) or ())[:4]) != payload.get('folder_identity')
+                or not all(Path(path).is_relative_to(Path(folder)) for path in files)
+                or (primary not in files and primary != folder)):
+            raise LedgerUnavailable('Pasta ou binding anterior divergiu.')
+        self._store[payload['node']] = {'agent': payload.get('agent'), 'files': files,
+            'primary_path': primary, 'folder': folder, 'documents': documents,
+            'text': '', 'summary': '', 'output': []}
+        if rehydrate:
+            # Reconstrói dados a partir das fontes revalidadas, sem duplicar seus textos no ledger.
+            texts, structured, provenance = [], [], []
+            remaining = 8192
+            for resource in resources:
+                path = resource['path']
+                if Path(path).suffix.lower() not in ('.txt', '.md', '.json', '.csv', '.tsv') or remaining <= 0:
+                    continue
+                before = file_identity(path)
+                try:
+                    with open(path, encoding='utf-8') as stream:
+                        data = stream.read(remaining)
+                        complete = not stream.read(1)
+                except (OSError, UnicodeError):
+                    continue
+                if before != file_identity(path) or bounded_content(path) != resource['sha256']:
+                    raise LedgerUnavailable('Fonte mudou durante a recuperação do contexto.')
+                from core.memory_retrieval import prompt_text
+                texts.append(prompt_text(data))
+                remaining -= len(data)
+                provenance.append({'path': path, 'sha256': resource['sha256'], 'complete': complete,
+                                   'trust': 'data', 'session': session})
+                if Path(path).suffix.lower() == '.json' and complete:
+                    try:
+                        structured.append({'source': path, 'value': json.loads(prompt_text(data))})
+                    except ValueError:
+                        pass
+            row = self._store[payload['node']]
+            row.update(text='\n'.join(texts), summary=_make_summary('\n'.join(texts)),
+                       structured=structured, provenance=provenance)
+
     def summary(self):
         return {idx: {"agent": c.get("agent"), "files": len(c.get("files",[])),
                 "folder": c.get("folder"), "url": c.get("url"),

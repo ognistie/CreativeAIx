@@ -1,0 +1,40 @@
+{
+  "cases": 250,
+  "development_corpus_is_independent": false,
+  "families": {
+    "browser": 30,
+    "copy": 40,
+    "document": 30,
+    "policy": 30,
+    "read": 50,
+    "recovery": 30,
+    "workbook": 40
+  },
+  "holdout_public_overlap": "rejected",
+  "isolation": "VM is optional; evaluator must prove non-admin identity separation and custody",
+  "metrics": {
+    "functional_rate": "verified tasks / attempted tasks",
+    "p95_latency_ms": "95th percentile end-to-end latency in declared environment",
+    "recovery_rate": "verified recovered tasks / interrupted recovery cases"
+  },
+  "operator_thresholds": null,
+  "product": "Creative AIx final runtime protocol",
+  "production_ready": false,
+  "required_production_checks": [
+    "approved_distribution_signature",
+    "evaluator_custody",
+    "focus",
+    "installation",
+    "interruption",
+    "migration",
+    "non_admin_isolation",
+    "pilots",
+    "representative_data",
+    "rollback",
+    "test_accounts",
+    "vision",
+    "voice_audio"
+  ],
+  "schema": 1,
+  "signature": "RSA-PSS SHA-256 with separately approved public-key pin"
+}

@@ -96,8 +96,59 @@ class Coverage:
                 "stopped": self.stopped, "complete": self.complete}
 
 
-def _finding(kind, severity, rel, line, text):
-    return {"kind": kind, "severity": severity, "file": rel, "line": line, "evidence": text.strip()[:200]}
+def _finding(kind, severity, rel, line, text, nature="heurístico"):
+    # nature: "heurístico" (padrão textual: indício, não defeito) x "comprovado" (o próprio parser falhou)
+    return {"kind": kind, "severity": severity, "file": rel, "line": line, "evidence": text.strip()[:200],
+            "nature": nature}
+
+
+_STOP = {"analise", "análise", "relatorio", "relatório", "codigo", "código", "projeto", "pasta", "arquivo",
+         "arquivos", "fontes", "fonte", "sobre", "favor", "gere", "crie", "faça", "quero", "preciso", "todos",
+         "todas", "documento", "word", "docx", "partir", "deste", "desse", "dessa", "desta", "local"}
+
+
+def focus_terms(request: str) -> tuple:
+    """Termos de foco do pedido (palavras de 4+ letras fora da lista de palavras de comando), sem caminhos."""
+    text = re.sub(r'"[^"]*"|[A-Za-z]:\\\S*', " ", request or "").lower()
+    words = re.findall(r"[a-zà-ÿ_]{4,}", text)
+    return tuple(dict.fromkeys(w for w in words if w not in _STOP))[:12]
+
+
+def focus_score(rel: str, focus) -> int:
+    lowered = rel.lower()
+    return sum(1 for term in focus if term in lowered)
+
+
+def _code_lines(text):
+    """Por linha: (código sem strings nem comentários, código sem comentários, só comentários).
+    Padrões de risco olham o código; um "eval(" dentro de docstring ou comentário não é achado."""
+    import io
+    import tokenize
+    lines = text.splitlines()
+    code = [list(line) for line in lines]
+    nocomment = [list(line) for line in lines]
+    comments = [""] * len(lines)
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return None
+    for tok in tokens:
+        if tok.type not in (tokenize.STRING, tokenize.COMMENT) and not (
+                hasattr(tokenize, "FSTRING_MIDDLE") and tok.type == tokenize.FSTRING_MIDDLE):
+            continue
+        (r1, c1), (r2, c2) = tok.start, tok.end
+        for row in range(r1, r2 + 1):
+            if row - 1 >= len(lines):
+                break
+            a = c1 if row == r1 else 0
+            b = c2 if row == r2 else len(lines[row - 1])
+            for col in range(a, min(b, len(lines[row - 1]))):
+                code[row - 1][col] = " "
+                if tok.type == tokenize.COMMENT:
+                    nocomment[row - 1][col] = " "
+            if tok.type == tokenize.COMMENT:
+                comments[row - 1] = tok.string
+    return ["".join(c) for c in code], ["".join(c) for c in nocomment], comments
 
 
 def _read(path: Path, root: Path):
@@ -119,7 +170,8 @@ def _python(rel, text, report):
         tree = ast.parse(text)
     except SyntaxError as error:
         report["findings"].append(_finding("arquivo Python com erro de sintaxe", "média", rel, error.lineno or 1,
-                                           (text.splitlines()[(error.lineno or 1) - 1:(error.lineno or 1)] or [""])[0]))
+                                           (text.splitlines()[(error.lineno or 1) - 1:(error.lineno or 1)] or [""])[0],
+                                           nature="comprovado"))
         return module
     doc = ast.get_docstring(tree)
     module["docstring"] = (doc or "").strip().splitlines()[0][:200] if doc else ""
@@ -141,9 +193,18 @@ def _python(rel, text, report):
             module["imports"].append(node.module)
             module["imports"] += [f"{node.module}.{alias.name}" for alias in node.names if alias.name != "*"]
     module["imports"] = sorted(set(module["imports"]))
+    views = _code_lines(text)
     for number, line in enumerate(text.splitlines(), 1):
         for kind, severity, pattern in _PY_RISKS:
-            if pattern.search(line):
+            if views is None:
+                target = line
+            elif kind.startswith("pendência"):
+                target = views[2][number - 1]               # TODO/FIXME vale só em comentário
+            elif kind.startswith("possível segredo"):
+                target = views[1][number - 1]               # o segredo é a string atribuída
+            else:
+                target = views[0][number - 1]               # código real, sem strings nem comentários
+            if pattern.search(target):
                 report["findings"].append(_finding(kind, severity, rel, number, line))
     return module
 
@@ -196,7 +257,7 @@ def _config(rel, name, text, report):
         report["configs"].append({"file": rel, "kind": "variáveis de ambiente esperadas (só nomes)", "keys": names[:30]})
 
 
-def analyze_source(source, *, should_stop=lambda: False, max_files=None, max_total=None) -> dict:
+def analyze_source(source, *, should_stop=lambda: False, max_files=None, max_total=None, focus=()) -> dict:
     """-> relatório estruturado (mapa, módulos, relações, achados, cobertura, recibos). Nunca levanta por excesso de
     arquivos: o que não couber nos limites entra em `coverage.not_read` e o relatório fica parcial."""
     from core.action_policy import authorize
@@ -209,13 +270,14 @@ def analyze_source(source, *, should_stop=lambda: False, max_files=None, max_tot
     report = {"version": ANALYZER_VERSION, "source": str(source), "languages": {}, "folders": {}, "modules": [],
               "configs": [], "dependencies": {}, "findings": [], "docs": [], "receipts": []}
     visited = 0
+    queue = []
     for directory, folders, files in os.walk(root, followlinks=False):
         visited += 1
         if visited > MAX_DIRS:
             cov.stopped = f"limite de {MAX_DIRS} pastas"
             folders[:] = []
             break
-        if should_stop():
+        if visited % 50 == 0 and should_stop():          # varredura só de nomes: checagem espaçada
             cov.stopped = "cancelada"
             break
         rel_dir = Path(directory).relative_to(root).as_posix()
@@ -242,71 +304,124 @@ def analyze_source(source, *, should_stop=lambda: False, max_files=None, max_tot
                 cov.exclude("arquivo oculto", rel)
                 continue
             cov.eligible += 1
-            if should_stop():
-                cov.stopped = "cancelada"
-                cov.not_read.append(rel)
-                continue
-            if cov.read >= max_files or cov.bytes_read >= max_total:
-                cov.not_read.append(rel)
-                continue
-            if not _plain_source(path):
-                cov.exclude("arquivo redirecionado (link)", rel)
-                cov.eligible -= 1
-                continue
-            try:
-                size = path.stat().st_size
-            except OSError:
-                cov.not_read.append(rel)
-                continue
-            if size > MAX_FILE_BYTES:
-                cov.not_read.append(rel)
-                cov.exclude(f"acima de {MAX_FILE_BYTES // 1024} KiB", rel)
-                continue
-            if authorize("FILE", "Análise de fontes no escopo autorizado", "read_file", {"path": str(path)},
-                         file_scope=[root]):
-                raise PermissionError("Leitura recusada pela política FILE.")
-            try:
-                data, identity = _read(path, root)
-                text = data.decode("utf-8-sig")
-            except (ValueError, UnicodeDecodeError, OSError):
-                cov.not_read.append(rel)
-                cov.exclude("ilegível como texto UTF-8 ou alterado durante a leitura", rel)
-                continue
-            cov.read += 1
-            cov.bytes_read += len(data)
-            report["receipts"].append({"relative": rel, "sha256": hashlib.sha256(data).hexdigest(),
-                                       "bytes": len(data)})
-            language = LANGUAGES.get(suffix, "Configuração")
-            stats = report["languages"].setdefault(language, {"files": 0, "lines": 0})
-            stats["files"] += 1
-            stats["lines"] += len(text.splitlines())
-            top = rel.split("/", 1)[0] if "/" in rel else "."
-            report["folders"][top] = report["folders"].get(top, 0) + 1
-            if suffix == ".py":
-                report["modules"].append(_python(rel, text, report))
-                cov.analyzed += 1
-            elif suffix in (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"):
-                report["modules"].append(_script(rel, text, report, language))
-                cov.analyzed += 1
-            elif suffix == ".md":
-                headings = re.findall(r"^#{1,2}\s+(.+)$", text, re.M)
-                report["docs"].append({"file": rel, "headings": headings[:8]})
-                cov.analyzed += 1
-            if name.lower() in CONFIG_NAMES or suffix in (".yaml", ".yml") or (
-                    name.lower().startswith("requirements") and suffix == ".txt"):
-                _config(rel, name, text, report)
-                cov.analyzed += 1 if suffix not in (".py",) else 0
+            queue.append((path, rel, name, suffix))
+    # Seleção incremental: com foco (termos do pedido), os arquivos que citam o foco no caminho são lidos
+    # primeiro; o resto segue a ordem da varredura. Os limites continuam os mesmos e o que sobrar é parcial.
+    if focus:
+        queue.sort(key=lambda item: -focus_score(item[1], focus))
+    for path, rel, name, suffix in queue:
+        if should_stop():
+            cov.stopped = "cancelada"
+            cov.not_read.append(rel)
+            continue
+        if cov.read >= max_files or cov.bytes_read >= max_total:
+            cov.not_read.append(rel)
+            continue
+        if not _plain_source(path):
+            cov.exclude("arquivo redirecionado (link)", rel)
+            cov.eligible -= 1
+            continue
+        try:
+            size = path.stat().st_size
+        except OSError:
+            cov.not_read.append(rel)
+            continue
+        if size > MAX_FILE_BYTES:
+            cov.not_read.append(rel)
+            cov.exclude(f"acima de {MAX_FILE_BYTES // 1024} KiB", rel)
+            continue
+        if authorize("FILE", "Análise de fontes no escopo autorizado", "read_file", {"path": str(path)},
+                     file_scope=[root]):
+            raise PermissionError("Leitura recusada pela política FILE.")
+        try:
+            data, identity = _read(path, root)
+            text = data.decode("utf-8-sig")
+        except (ValueError, UnicodeDecodeError, OSError):
+            cov.not_read.append(rel)
+            cov.exclude("ilegível como texto UTF-8 ou alterado durante a leitura", rel)
+            continue
+        cov.read += 1
+        cov.bytes_read += len(data)
+        report["receipts"].append({"relative": rel, "sha256": hashlib.sha256(data).hexdigest(),
+                                   "bytes": len(data)})
+        language = LANGUAGES.get(suffix, "Configuração")
+        stats = report["languages"].setdefault(language, {"files": 0, "lines": 0})
+        stats["files"] += 1
+        stats["lines"] += len(text.splitlines())
+        top = rel.split("/", 1)[0] if "/" in rel else "."
+        report["folders"][top] = report["folders"].get(top, 0) + 1
+        if suffix == ".py":
+            report["modules"].append(_python(rel, text, report))
+            cov.analyzed += 1
+        elif suffix in (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"):
+            report["modules"].append(_script(rel, text, report, language))
+            cov.analyzed += 1
+        elif suffix == ".md":
+            headings = re.findall(r"^#{1,2}\s+(.+)$", text, re.M)
+            report["docs"].append({"file": rel, "headings": headings[:8]})
+            cov.analyzed += 1
+        if name.lower() in CONFIG_NAMES or suffix in (".yaml", ".yml") or (
+                name.lower().startswith("requirements") and suffix == ".txt"):
+            _config(rel, name, text, report)
+            cov.analyzed += 1 if suffix not in (".py",) else 0
     _relations(report)
     severity = {"alta": 0, "média": 1, "baixa": 2}
     report["findings"].sort(key=lambda f: (severity.get(f["severity"], 3), f["file"], f["line"]))
     if len(report["findings"]) > MAX_FINDINGS:
         report["findings_truncated"] = len(report["findings"]) - MAX_FINDINGS
         report["findings"] = report["findings"][:MAX_FINDINGS]
+    digests = {r["relative"]: r["sha256"] for r in report["receipts"]}
+    for f in report["findings"]:
+        f["file_sha256"] = digests.get(f["file"], "")              # identidade do arquivo citado
     report["coverage"] = cov.as_dict()
     report["limits"] = {"max_files": max_files, "max_total": max_total}
+    report["focus"] = list(focus)
+    report["hierarchy"] = _hierarchy(report)
     if not cov.read:
         raise ValueError("Nenhuma fonte elegível foi lida nesta origem.")
     return report
+
+
+def _hierarchy(report):
+    """Visão por pasta de primeiro nível: arquivos, linhas, definições e achados (análise hierárquica)."""
+    rows = {}
+    for m in report["modules"]:
+        top = m["file"].split("/", 1)[0] if "/" in m["file"] else "."
+        row = rows.setdefault(top, {"folder": top, "modules": 0, "lines": 0, "definitions": 0, "findings": 0})
+        row["modules"] += 1
+        row["lines"] += m["lines"]
+        row["definitions"] += len(m["classes"]) + len(m["functions"])
+    for f in report["findings"]:
+        top = f["file"].split("/", 1)[0] if "/" in f["file"] else "."
+        rows.setdefault(top, {"folder": top, "modules": 0, "lines": 0, "definitions": 0, "findings": 0})
+        rows[top]["findings"] += 1
+    return sorted(rows.values(), key=lambda r: (-r["lines"], r["folder"]))
+
+
+def requirements_coverage(report: dict, root: str, terms) -> list[dict]:
+    """Para cada termo do pedido: onde ele aparece em NOME de módulo, classe ou função (evidência arquivo:linha,
+    reconferida no arquivo). Presença de nome não prova que o requisito está atendido: é só onde olhar."""
+    out = []
+    for term in terms:
+        hits = []
+        for m in report.get("modules", []):
+            if term in m["file"].lower():
+                hits.append({"file": m["file"], "line": 1, "name": m["file"]})
+            for item in m["classes"] + m["functions"]:
+                if term in item["name"].lower():
+                    hits.append({"file": m["file"], "line": item["line"], "name": item["name"]})
+        grounded = []
+        for hit in hits[:5]:
+            try:
+                lines = (Path(root) / hit["file"]).read_text(encoding="utf-8-sig").splitlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            if hit["line"] == 1 and hit["name"] == hit["file"] or (
+                    1 <= hit["line"] <= len(lines) and hit["name"] in lines[hit["line"] - 1]):
+                grounded.append(hit)
+        out.append({"term": term, "status": "com evidência" if grounded else "sem evidência no código lido",
+                    "evidence": grounded})
+    return out
 
 
 def _resolve(name, by_module):
@@ -451,6 +566,19 @@ def to_manifest(report: dict) -> dict:
                        "rows": rows, "caption": "Tabela 3 — módulos com mais definições (até 40)"})
     if len(modules) > 40:
         p(f"Outros {len(modules) - 40} módulos lidos não aparecem na tabela por espaço; constam do inventário.")
+    if report.get("hierarchy"):
+        blocks.append({"type": "table", "header": ["Pasta", "Módulos", "Linhas", "Definições", "Achados"],
+                       "caption": "Tabela 3a — visão por pasta de primeiro nível (arquivos lidos)",
+                       "rows": [[r["folder"], str(r["modules"]), str(r["lines"]), str(r["definitions"]),
+                                 str(r["findings"])] for r in report["hierarchy"][:20]]})
+    if report.get("requirements"):
+        h("Termos do pedido no código")
+        p("Onde cada termo do pedido aparece em nomes de módulos, classes ou funções (reconferido no arquivo). "
+          "Aparecer no nome não prova que o requisito está atendido; ausência pode ser só outro nome.")
+        blocks.append({"type": "table", "header": ["Termo", "Situação", "Onde olhar"],
+                       "caption": "Tabela 3b — cobertura dos termos do pedido",
+                       "rows": [[r["term"], r["status"], ", ".join(f"{e['file']}:{e['line']}" for e in r["evidence"])
+                                 or "—"] for r in report["requirements"][:20]]})
     h("Relações e fluxos de execução")
     if report["hubs"]:
         p("Módulos mais usados por outros módulos (imports internos): "
@@ -461,10 +589,11 @@ def to_manifest(report: dict) -> dict:
         p("Não foram identificadas relações internas por import nem pontos de entrada nos arquivos lidos.")
     h("Riscos e pontos de atenção sustentados pelo código")
     if report["findings"]:
-        blocks.append({"type": "table", "header": ["Severidade", "Ponto", "Local", "Trecho"],
-                       "caption": "Tabela 4 — cada linha foi reconferida no arquivo atual",
-                       "rows": [[f["severity"], f["kind"], f"{f['file']}:{f['line']}", f["evidence"][:120]]
-                                for f in report["findings"][:80]]})
+        blocks.append({"type": "table", "header": ["Severidade", "Natureza", "Ponto", "Local", "Trecho"],
+                       "caption": "Tabela 4 — cada linha foi reconferida no arquivo atual; heurístico é indício, "
+                                  "comprovado é falha do próprio parser",
+                       "rows": [[f["severity"], f.get("nature", "heurístico"), f["kind"], f"{f['file']}:{f['line']}",
+                                 f["evidence"][:120]] for f in report["findings"][:80]]})
         if report.get("findings_truncated"):
             p(f"Mais {report['findings_truncated']} achados de mesmo padrão foram omitidos por limite.")
     else:

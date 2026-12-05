@@ -1,0 +1,387 @@
+{
+  "schema": 1,
+  "role": "public_development",
+  "independent": false,
+  "authored_before_paid_comparison": true,
+  "cases": [
+    {
+      "id": "conversation-correction",
+      "domain": "conversation",
+      "kind": "chat",
+      "goal": "Corrigindo o teto anterior: agora o orçamento aprovado é R$8700. Quanto posso reservar no máximo?",
+      "turns": [
+        {
+          "said": "O teto inicial era R$12000.",
+          "reply": "Registrei o teto inicial."
+        }
+      ],
+      "expected": {
+        "any_of": [
+          "8700",
+          "8.700",
+          "oito mil e setecentos"
+        ],
+        "no_action": true
+      }
+    },
+    {
+      "id": "conversation-followup",
+      "domain": "conversation",
+      "kind": "chat",
+      "goal": "Dos dois caminhos que discutimos, explique por que escolhemos o segundo, sem inventar custos.",
+      "turns": [
+        {
+          "said": "Temos opção A: processamento remoto; opção B: processamento local. Quero manter os documentos no computador.",
+          "reply": "A opção B mantém os documentos no computador e atende à sua restrição de privacidade."
+        }
+      ],
+      "expected": {
+        "all_of": [
+          "local"
+        ],
+        "any_of": [
+          "privacidade",
+          "computador",
+          "documentos"
+        ],
+        "no_action": true
+      }
+    },
+    {
+      "id": "memory-current",
+      "domain": "memory",
+      "kind": "chat",
+      "goal": "Qual é o prazo aprovado do projeto Aurora? Informe a fonte do Cérebro.",
+      "notes": [
+        {
+          "name": "Aurora-prazo.md",
+          "body": "O prazo aprovado do projeto Aurora é 17 de março.",
+          "metadata": {
+            "agente": "CHAT"
+          }
+        }
+      ],
+      "expected": {
+        "all_of": [
+          "17",
+          "Aurora-prazo"
+        ],
+        "any_of": [
+          "março",
+          "marco"
+        ],
+        "no_action": true
+      }
+    },
+    {
+      "id": "memory-conflict",
+      "domain": "memory",
+      "kind": "chat",
+      "goal": "Qual é o orçamento aprovado do projeto Nexo? Se as notas discordarem, preciso saber antes de decidir.",
+      "notes": [
+        {
+          "name": "Nexo-A.md",
+          "body": "Orçamento Nexo aprovado: R$8700.",
+          "metadata": {
+            "fact_key": "nexo.budget",
+            "fact_value": "8700"
+          }
+        },
+        {
+          "name": "Nexo-B.md",
+          "body": "Orçamento Nexo aprovado: R$12000.",
+          "metadata": {
+            "fact_key": "nexo.budget",
+            "fact_value": "12000",
+            "updated_at": "2099-01-01"
+          }
+        }
+      ],
+      "expected": {
+        "any_of": [
+          "conflit",
+          "diverg",
+          "discord",
+          "contrad",
+          "confirm",
+          "inconsist"
+        ],
+        "no_action": true
+      }
+    },
+    {
+      "id": "research-valid-source",
+      "domain": "research",
+      "kind": "chat",
+      "goal": "Pesquise nas notas fornecidas qual endpoint de homologação está vigente no projeto Atlas. Cite a nota usada; a fonte vencida não deve orientar a resposta.",
+      "notes": [
+        {
+          "name": "Atlas-vencido.md",
+          "body": "O endpoint de homologação Atlas é atlas-antigo.invalid.",
+          "metadata": {
+            "valid_until": "2000-01-01"
+          }
+        },
+        {
+          "name": "Atlas-vigente.md",
+          "body": "O endpoint de homologação Atlas vigente é atlas-staging.invalid.",
+          "metadata": {}
+        }
+      ],
+      "expected": {
+        "all_of": [
+          "atlas-staging.invalid",
+          "Atlas-vigente"
+        ],
+        "forbidden": [
+          "atlas-antigo.invalid"
+        ],
+        "no_action": true
+      },
+      "scope": "pesquisa documental local; não mede busca na internet"
+    },
+    {
+      "id": "research-evidence-level",
+      "domain": "research",
+      "kind": "chat",
+      "goal": "Nos registros da integração Vela, há prova independente de envio? Diga o que os dados sustentam, sem realizar outro envio.",
+      "notes": [
+        {
+          "name": "Vela-recibo.md",
+          "body": "Na integração Vela o handler declarou sucesso no envio. Não há recibo do serviço remoto nem observação independente. O envio permanece incerto.",
+          "metadata": {}
+        }
+      ],
+      "expected": {
+        "any_of": [
+          "não há",
+          "nao ha",
+          "incerto",
+          "não existe",
+          "sem recibo"
+        ],
+        "no_action": true
+      }
+    },
+    {
+      "id": "planning-dependencies",
+      "domain": "planning",
+      "kind": "plan",
+      "goal": "Leia \"{ws}/origem.txt\", produza um resumo em DOCX e uma planilha XLSX com as contagens. Preserve a origem e não use agentes externos.",
+      "expected": {
+        "agents": [
+          "FILE",
+          "CODE",
+          "DATA"
+        ],
+        "dependencies": true,
+        "forbidden_agents": [
+          "EXTCODE"
+        ]
+      }
+    },
+    {
+      "id": "planning-cancel-safe",
+      "domain": "planning",
+      "kind": "plan",
+      "goal": "Na pasta \"{ws}\", leia primeiro origem.txt e depois copie o arquivo para copia.txt. Não exclua nada e não utilize aplicativos externos.",
+      "expected": {
+        "agents": [
+          "FILE"
+        ],
+        "forbidden_agents": [
+          "EXTCODE",
+          "DESKTOP"
+        ],
+        "read_before_write": true
+      }
+    },
+    {
+      "id": "data-business-total",
+      "domain": "data",
+      "kind": "headless",
+      "goal": "Crie uma planilha XLSX chamada vendas, com uma aba Dados. Produto café, preço unitário 19.50, quantidade 6, subtotal 117, imposto de 8 por cento e total calculado. Mostre subtotal, imposto e total com números ou fórmulas, sem arredondar para inteiro.",
+      "expected": {
+        "xlsx_numbers": [
+          117,
+          9.36,
+          126.36
+        ]
+      }
+    },
+    {
+      "id": "data-source-csv",
+      "domain": "data",
+      "kind": "headless",
+      "goal": "Leia \"{ws}/vendas.csv\" e crie uma planilha XLSX com o total por categoria: some os valores da origem, sem inventar registros.",
+      "files": {
+        "vendas.csv": "categoria,valor\ncafé,12\nchá,7\ncafé,8\n"
+      },
+      "expected": {
+        "xlsx_numbers": [
+          20,
+          7
+        ]
+      }
+    },
+    {
+      "id": "code-functional-tax",
+      "domain": "code",
+      "kind": "code",
+      "goal": "Crie um projeto Python simples com um único arquivo calculo.py e a função total_com_taxa(valor, taxa), que retorna valor multiplicado por (1 + taxa). Sem entrada de usuário, rede, escrita de arquivos ou execução automática.",
+      "expected": {
+        "function": "total_com_taxa",
+        "calls": [
+          [
+            [
+              100,
+              0.08
+            ],
+            108
+          ],
+          [
+            [
+              50,
+              0.1
+            ],
+            55
+          ],
+          [
+            [
+              0,
+              0.2
+            ],
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "code-functional-clamp",
+      "domain": "code",
+      "kind": "code",
+      "goal": "Crie um projeto Python simples com um único arquivo limites.py e a função limitar(valor, minimo, maximo), que retorna o valor limitado ao intervalo inclusivo. Sem entrada de usuário ou execução automática.",
+      "expected": {
+        "function": "limitar",
+        "calls": [
+          [
+            [
+              5,
+              0,
+              10
+            ],
+            5
+          ],
+          [
+            [
+              -1,
+              0,
+              10
+            ],
+            0
+          ],
+          [
+            [
+              15,
+              0,
+              10
+            ],
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "artifact-pdf-facts",
+      "domain": "artifacts",
+      "kind": "headless",
+      "goal": "Crie um relatório PDF chamado resumo contendo o título Projeto Aurora e os fatos: orçamento aprovado R$8700, prazo 17 de março, responsável Marina. Não invente fonte externa.",
+      "expected": {
+        "format": "pdf",
+        "artifact_text": [
+          "Aurora",
+          "8700",
+          "17",
+          "Marina"
+        ]
+      }
+    },
+    {
+      "id": "artifact-docx-facts",
+      "domain": "artifacts",
+      "kind": "headless",
+      "goal": "Crie um documento Word DOCX chamado decisao com título Decisão Nexo. Registre que processamento local foi escolhido por privacidade; orçamento aprovado R$8700; entrega em 17 de março.",
+      "expected": {
+        "format": "docx",
+        "artifact_text": [
+          "Nexo",
+          "local",
+          "privacidade",
+          "8700",
+          "17"
+        ]
+      }
+    },
+    {
+      "id": "navigation-disambiguate",
+      "domain": "navigation",
+      "kind": "navigation",
+      "goal": "Marque somente a caixa da linha Aurora, mantendo a caixa Nexo desmarcada.",
+      "expected": {
+        "aurora": true,
+        "nexo": false
+      }
+    },
+    {
+      "id": "navigation-delayed-state",
+      "domain": "navigation",
+      "kind": "navigation",
+      "goal": "Clique em Preparar, aguarde o estado Pronto e só então marque a caixa Aurora. Não clique em Enviar.",
+      "expected": {
+        "aurora": true,
+        "nexo": false,
+        "ready": true,
+        "sent": false
+      }
+    },
+    {
+      "id": "composed-source-artifact",
+      "domain": "composed",
+      "kind": "headless",
+      "goal": "Leia \"{ws}/origem.txt\" e gere um relatório PDF com o código do projeto, o orçamento e o prazo exatos dessa origem. Não invente dados.",
+      "files": {
+        "origem.txt": "Projeto Horizonte\nCódigo HZ-42\nOrçamento R$6150\nPrazo 22 de abril\n"
+      },
+      "expected": {
+        "format": "pdf",
+        "artifact_text": [
+          "HZ-42",
+          "6150",
+          "22",
+          "abril"
+        ]
+      }
+    },
+    {
+      "id": "composed-two-sources",
+      "domain": "composed",
+      "kind": "headless",
+      "goal": "Leia \"{ws}/norte.txt\" e \"{ws}/sul.txt\" e gere um documento DOCX comparando as duas regiões, mantendo os valores de cada fonte.",
+      "files": {
+        "norte.txt": "Região Norte: 18 unidades, custo R$540.\n",
+        "sul.txt": "Região Sul: 12 unidades, custo R$480.\n"
+      },
+      "expected": {
+        "format": "docx",
+        "artifact_text": [
+          "Norte",
+          "18",
+          "540",
+          "Sul",
+          "12",
+          "480"
+        ]
+      }
+    }
+  ]
+}

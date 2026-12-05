@@ -22,7 +22,8 @@ import numpy as np
 RATE = 24000
 URL = 'wss://api.openai.com/v1/live/sessions'
 MODEL = 'gpt-live-1'
-USAGE_PATH = Path(__file__).resolve().parents[2] / 'memory' / 'voice_usage.json'
+from core.runtime_paths import state_path
+USAGE_PATH = state_path('memory/voice_usage.json', Path(__file__).resolve().parents[2] / 'memory' / 'voice_usage.json')
 _budget_lock = threading.Lock()
 # So mode client (ou responses) e aceito pela API: `delegation: null` encerra a conexao.
 DELEGATION = {'type': 'client'}

@@ -14,7 +14,8 @@ import sys
 import threading
 from pathlib import Path
 
-PATH = Path(__file__).resolve().parent.parent / "memory" / "provider_keys.json"
+from core.runtime_paths import state_path
+PATH = state_path("memory/provider_keys.json", Path(__file__).resolve().parent.parent / "memory" / "provider_keys.json")
 _NAME = re.compile(r"[a-z][a-z0-9_-]{1,31}")
 _KEY = re.compile(r"[\x21-\x7e]{8,512}")          # ASCII visivel, sem espacos nem quebras
 _ENTROPY = b"creative-aix/provider-key/v1"

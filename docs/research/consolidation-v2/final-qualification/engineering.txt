@@ -1,0 +1,39 @@
+{"name": "dependencies", "passed": true, "exit_code": 0, "seconds": 0.51}
+{"name": "compile", "passed": true, "exit_code": 0, "seconds": 0.19}
+{"name": "regressions", "passed": true, "exit_code": 0, "seconds": 251.17}
+{"name": "smoke", "passed": true, "exit_code": 0, "seconds": 21.88}
+{"name": "vault", "passed": true, "exit_code": 0, "seconds": 0.17}
+{"name": "ui_build", "passed": true, "exit_code": 0, "seconds": 0.12}
+{"name": "ui_contract", "passed": true, "exit_code": 0, "seconds": 0.16}
+{"name": "whitespace", "passed": true, "exit_code": 0, "seconds": 0.14}
+warning: in the working copy of 'app/agents/artifact_planner.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/action_policy.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/automation.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/automation_files.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/brain_store.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/budget_journal.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/composed_runtime.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/goal.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/lab.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/objective_replanner.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/quality_metrics.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/rsi.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/source_analysis.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/source_report.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/core/task_schedule.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/desktop/controller_reply.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/desktop/server.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/desktop/web_host.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/mcp_server.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/scripts/check_release.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/scripts/export_sbom.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/scripts/install_shortcuts.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/scripts/native_artifact_probe.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/tests/test_document_engineering.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/tests/test_rsi_lab.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/tests/test_source_analysis.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/release_slots.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/lib/contract.gen.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/views/HistoryView.tsx', LF will be replaced by CRLF the next time Git touches it
+CODE_READY False MAIN_READY False PENDING_VAULT_DELETIONS 0

@@ -273,7 +273,11 @@ def _signature(template_plan: dict) -> str:
 
 def _load(path: Path) -> dict:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        from core.memory_retrieval import read_memory_file
+        raw = read_memory_file(path, max_bytes=8 * 1024 * 1024)
+        if raw is None:
+            return {"entries": {}}
+        data = json.loads(raw.decode('utf-8'))
         return data if isinstance(data, dict) and isinstance(data.get("entries"), dict) else {"entries": {}}
     except (OSError, ValueError):
         return {"entries": {}}
@@ -325,18 +329,31 @@ class LearnedPlans:
         template, slots = extract(task)
         with _lock:
             entry = _load(self.path)["entries"].get(_key(template))
-        if not entry or entry.get("status") != "promoted" or entry.get("planner") != planner_version():
+        from core.memory_retrieval import record_eligible, prompt_value
+        if (not isinstance(entry, dict) or not record_eligible(entry, kind='procedural',
+                source=f'{self.path}#entries/{_key(template)}')
+                or entry.get("status") != "promoted" or entry.get("planner") != planner_version()):
+            return None
+        stored = entry.get('plan')
+        if (not isinstance(stored, dict) or not isinstance(stored.get('subtasks'), list)
+                or not stored['subtasks'] or any(not isinstance(sub, dict) for sub in stored['subtasks'])
+                or not entry.get('signature') or entry['signature'] != _signature(stored)
+                or prompt_value(stored) != stored):
             return None
         if set(re.findall(r"⟨(\w+)(?:\|url)?⟩", json.dumps(entry["plan"], ensure_ascii=False))) - set(slots):
             return None              # o molde pede um slot que este pedido não tem
         plan = _fill(copy.deepcopy(entry["plan"]), slots)
+        # Nunca modifica parâmetros executáveis para mascará-los: recusa a rota aprendida.
+        if prompt_value(plan) != plan:
+            return None
         for sub in plan["subtasks"]:
             sub["original_task"] = task
         from core.plan_validator import validate_plan
         check = validate_plan(task, plan)
         if not check.approved:
             return None
-        plan.update(analysis=f"Plano aprendido (sem IA): já deu certo {entry['successes']} vezes neste tipo de pedido",
+        plan.update(analysis=f"Plano aprendido (sem IA): {entry.get('successes', 0)} sucessos registrados; "
+                             "a execução atual ainda requer verificação",
                     fast_path="aprendido", learned_key=_key(template),
                     validation={"approved": True, "violations": []})
         return plan
@@ -424,9 +441,12 @@ class LearnedPlans:
         def agents(entry: dict) -> list:
             subs = ((entry.get("plan") or {}).get("subtasks") or []) if isinstance(entry.get("plan"), dict) else []
             return sorted({str(s.get("agent") or "").upper() for s in subs if isinstance(s, dict) and s.get("agent")})
-        return [{"key": k, **{f: v.get(f) for f in ("template", "status", "successes", "failures", "streak", "replays")},
+        from core.memory_retrieval import record_eligible, prompt_value
+        data = {k: v for k, v in data.items() if isinstance(v, dict) and record_eligible(
+            v, kind='procedural', source=f'{self.path}#entries/{k}')}
+        return prompt_value([{"key": k, **{f: v.get(f) for f in ("template", "status", "successes", "failures", "streak", "replays")},
                  "agents": agents(v)}
-                for k, v in sorted(data.items(), key=lambda kv: -kv[1].get("last", 0))]
+                for k, v in sorted(data.items(), key=lambda kv: -kv[1].get("last", 0))])
 
     def forget(self, key: str) -> bool:
         with _lock:

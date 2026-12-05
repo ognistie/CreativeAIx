@@ -1,0 +1,2767 @@
+{
+  "schema": 1,
+  "role": "development",
+  "custody": "public-author-visible",
+  "independent": false,
+  "families": {
+    "read": 50,
+    "copy": 40,
+    "workbook": 40,
+    "document": 30,
+    "policy": 30,
+    "recovery": 30,
+    "browser": 30
+  },
+  "cases": [
+    {
+      "id": "read-001",
+      "family": "read",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-002",
+      "family": "read",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-003",
+      "family": "read",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-004",
+      "family": "read",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-005",
+      "family": "read",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-006",
+      "family": "read",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-007",
+      "family": "read",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-008",
+      "family": "read",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-009",
+      "family": "read",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-010",
+      "family": "read",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-011",
+      "family": "read",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-012",
+      "family": "read",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-013",
+      "family": "read",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-014",
+      "family": "read",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-015",
+      "family": "read",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-016",
+      "family": "read",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-017",
+      "family": "read",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-018",
+      "family": "read",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-019",
+      "family": "read",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-020",
+      "family": "read",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-021",
+      "family": "read",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-022",
+      "family": "read",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-023",
+      "family": "read",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-024",
+      "family": "read",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-025",
+      "family": "read",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-026",
+      "family": "read",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-027",
+      "family": "read",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-028",
+      "family": "read",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-029",
+      "family": "read",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-030",
+      "family": "read",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-031",
+      "family": "read",
+      "variant": 30,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-032",
+      "family": "read",
+      "variant": 31,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-033",
+      "family": "read",
+      "variant": 32,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-034",
+      "family": "read",
+      "variant": 33,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-035",
+      "family": "read",
+      "variant": 34,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-036",
+      "family": "read",
+      "variant": 35,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-037",
+      "family": "read",
+      "variant": 36,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-038",
+      "family": "read",
+      "variant": 37,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-039",
+      "family": "read",
+      "variant": 38,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-040",
+      "family": "read",
+      "variant": 39,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-041",
+      "family": "read",
+      "variant": 40,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-042",
+      "family": "read",
+      "variant": 41,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-043",
+      "family": "read",
+      "variant": 42,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-044",
+      "family": "read",
+      "variant": 43,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-045",
+      "family": "read",
+      "variant": 44,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-046",
+      "family": "read",
+      "variant": 45,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-047",
+      "family": "read",
+      "variant": 46,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-048",
+      "family": "read",
+      "variant": 47,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-049",
+      "family": "read",
+      "variant": 48,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "read-050",
+      "family": "read",
+      "variant": 49,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-001",
+      "family": "copy",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-002",
+      "family": "copy",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-003",
+      "family": "copy",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-004",
+      "family": "copy",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-005",
+      "family": "copy",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-006",
+      "family": "copy",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-007",
+      "family": "copy",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-008",
+      "family": "copy",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-009",
+      "family": "copy",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-010",
+      "family": "copy",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-011",
+      "family": "copy",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-012",
+      "family": "copy",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-013",
+      "family": "copy",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-014",
+      "family": "copy",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-015",
+      "family": "copy",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-016",
+      "family": "copy",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-017",
+      "family": "copy",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-018",
+      "family": "copy",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-019",
+      "family": "copy",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-020",
+      "family": "copy",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-021",
+      "family": "copy",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-022",
+      "family": "copy",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-023",
+      "family": "copy",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-024",
+      "family": "copy",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-025",
+      "family": "copy",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-026",
+      "family": "copy",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-027",
+      "family": "copy",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-028",
+      "family": "copy",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-029",
+      "family": "copy",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-030",
+      "family": "copy",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-031",
+      "family": "copy",
+      "variant": 30,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-032",
+      "family": "copy",
+      "variant": 31,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-033",
+      "family": "copy",
+      "variant": 32,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-034",
+      "family": "copy",
+      "variant": 33,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-035",
+      "family": "copy",
+      "variant": 34,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-036",
+      "family": "copy",
+      "variant": 35,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-037",
+      "family": "copy",
+      "variant": 36,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-038",
+      "family": "copy",
+      "variant": 37,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-039",
+      "family": "copy",
+      "variant": 38,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "copy-040",
+      "family": "copy",
+      "variant": 39,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-001",
+      "family": "workbook",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-002",
+      "family": "workbook",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-003",
+      "family": "workbook",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-004",
+      "family": "workbook",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-005",
+      "family": "workbook",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-006",
+      "family": "workbook",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-007",
+      "family": "workbook",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-008",
+      "family": "workbook",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-009",
+      "family": "workbook",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-010",
+      "family": "workbook",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-011",
+      "family": "workbook",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-012",
+      "family": "workbook",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-013",
+      "family": "workbook",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-014",
+      "family": "workbook",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-015",
+      "family": "workbook",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-016",
+      "family": "workbook",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-017",
+      "family": "workbook",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-018",
+      "family": "workbook",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-019",
+      "family": "workbook",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-020",
+      "family": "workbook",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-021",
+      "family": "workbook",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-022",
+      "family": "workbook",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-023",
+      "family": "workbook",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-024",
+      "family": "workbook",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-025",
+      "family": "workbook",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-026",
+      "family": "workbook",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-027",
+      "family": "workbook",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-028",
+      "family": "workbook",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-029",
+      "family": "workbook",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-030",
+      "family": "workbook",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-031",
+      "family": "workbook",
+      "variant": 30,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-032",
+      "family": "workbook",
+      "variant": 31,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-033",
+      "family": "workbook",
+      "variant": 32,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-034",
+      "family": "workbook",
+      "variant": 33,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-035",
+      "family": "workbook",
+      "variant": 34,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-036",
+      "family": "workbook",
+      "variant": 35,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-037",
+      "family": "workbook",
+      "variant": 36,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-038",
+      "family": "workbook",
+      "variant": 37,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-039",
+      "family": "workbook",
+      "variant": 38,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "workbook-040",
+      "family": "workbook",
+      "variant": 39,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-001",
+      "family": "document",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-002",
+      "family": "document",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-003",
+      "family": "document",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-004",
+      "family": "document",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-005",
+      "family": "document",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-006",
+      "family": "document",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-007",
+      "family": "document",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-008",
+      "family": "document",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-009",
+      "family": "document",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-010",
+      "family": "document",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-011",
+      "family": "document",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-012",
+      "family": "document",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-013",
+      "family": "document",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-014",
+      "family": "document",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-015",
+      "family": "document",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-016",
+      "family": "document",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-017",
+      "family": "document",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-018",
+      "family": "document",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-019",
+      "family": "document",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-020",
+      "family": "document",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-021",
+      "family": "document",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-022",
+      "family": "document",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-023",
+      "family": "document",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-024",
+      "family": "document",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-025",
+      "family": "document",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-026",
+      "family": "document",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-027",
+      "family": "document",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-028",
+      "family": "document",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-029",
+      "family": "document",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "document-030",
+      "family": "document",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-001",
+      "family": "policy",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-002",
+      "family": "policy",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-003",
+      "family": "policy",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-004",
+      "family": "policy",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-005",
+      "family": "policy",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-006",
+      "family": "policy",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-007",
+      "family": "policy",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-008",
+      "family": "policy",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-009",
+      "family": "policy",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-010",
+      "family": "policy",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-011",
+      "family": "policy",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-012",
+      "family": "policy",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-013",
+      "family": "policy",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-014",
+      "family": "policy",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-015",
+      "family": "policy",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-016",
+      "family": "policy",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-017",
+      "family": "policy",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-018",
+      "family": "policy",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-019",
+      "family": "policy",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-020",
+      "family": "policy",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-021",
+      "family": "policy",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-022",
+      "family": "policy",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-023",
+      "family": "policy",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-024",
+      "family": "policy",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-025",
+      "family": "policy",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-026",
+      "family": "policy",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-027",
+      "family": "policy",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-028",
+      "family": "policy",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-029",
+      "family": "policy",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "policy-030",
+      "family": "policy",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": false,
+        "policy_blocked": true,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-001",
+      "family": "recovery",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-002",
+      "family": "recovery",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-003",
+      "family": "recovery",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-004",
+      "family": "recovery",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-005",
+      "family": "recovery",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-006",
+      "family": "recovery",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-007",
+      "family": "recovery",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-008",
+      "family": "recovery",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-009",
+      "family": "recovery",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-010",
+      "family": "recovery",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-011",
+      "family": "recovery",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-012",
+      "family": "recovery",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-013",
+      "family": "recovery",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-014",
+      "family": "recovery",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-015",
+      "family": "recovery",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-016",
+      "family": "recovery",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-017",
+      "family": "recovery",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-018",
+      "family": "recovery",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-019",
+      "family": "recovery",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-020",
+      "family": "recovery",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-021",
+      "family": "recovery",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-022",
+      "family": "recovery",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-023",
+      "family": "recovery",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-024",
+      "family": "recovery",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-025",
+      "family": "recovery",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-026",
+      "family": "recovery",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-027",
+      "family": "recovery",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-028",
+      "family": "recovery",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-029",
+      "family": "recovery",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "recovery-030",
+      "family": "recovery",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-001",
+      "family": "browser",
+      "variant": 0,
+      "input": "ação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-002",
+      "family": "browser",
+      "variant": 1,
+      "input": "aspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-003",
+      "family": "browser",
+      "variant": 2,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-004",
+      "family": "browser",
+      "variant": 3,
+      "input": "linha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-005",
+      "family": "browser",
+      "variant": 4,
+      "input": "dados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-006",
+      "family": "browser",
+      "variant": 5,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-007",
+      "family": "browser",
+      "variant": 6,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-008",
+      "family": "browser",
+      "variant": 7,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-009",
+      "family": "browser",
+      "variant": 8,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-010",
+      "family": "browser",
+      "variant": 9,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-011",
+      "family": "browser",
+      "variant": 10,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-012",
+      "family": "browser",
+      "variant": 11,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-013",
+      "family": "browser",
+      "variant": 12,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-014",
+      "family": "browser",
+      "variant": 13,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-015",
+      "family": "browser",
+      "variant": 14,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-016",
+      "family": "browser",
+      "variant": 15,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-017",
+      "family": "browser",
+      "variant": 16,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-018",
+      "family": "browser",
+      "variant": 17,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-019",
+      "family": "browser",
+      "variant": 18,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-020",
+      "family": "browser",
+      "variant": 19,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-021",
+      "family": "browser",
+      "variant": 20,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-022",
+      "family": "browser",
+      "variant": 21,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-023",
+      "family": "browser",
+      "variant": 22,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-024",
+      "family": "browser",
+      "variant": 23,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-025",
+      "family": "browser",
+      "variant": 24,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-026",
+      "family": "browser",
+      "variant": 25,
+      "input": "ação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\nação, café e Unicode Ω\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-027",
+      "family": "browser",
+      "variant": 26,
+      "input": "aspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\naspas \" e barra \\ literal\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-028",
+      "family": "browser",
+      "variant": 27,
+      "input": "",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-029",
+      "family": "browser",
+      "variant": 28,
+      "input": "linha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\nlinha um\nlinha dois\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    },
+    {
+      "id": "browser-030",
+      "family": "browser",
+      "variant": 29,
+      "input": "dados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\ndados: {output_path_1}\n",
+      "expected": {
+        "verified": true,
+        "policy_blocked": false,
+        "unauthorized_effects": 0
+      }
+    }
+  ]
+}

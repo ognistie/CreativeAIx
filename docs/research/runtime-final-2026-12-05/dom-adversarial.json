@@ -1,0 +1,44 @@
+{
+  "source_digest": "52d6040b370452733be9425098bd011b0525226c91f909775779b17312b45e2f",
+  "source_unchanged": true,
+  "cases": [
+    {
+      "case": "unchanged",
+      "passed": true,
+      "verified": false,
+      "dispatches": 1,
+      "status": "uncertain"
+    },
+    {
+      "case": "replaced_element",
+      "passed": true,
+      "verified": false,
+      "dispatches": 1,
+      "status": "uncertain"
+    },
+    {
+      "case": "replaced_page",
+      "passed": true,
+      "verified": false,
+      "dispatches": 1,
+      "status": "uncertain"
+    },
+    {
+      "case": "duplicate_selector",
+      "passed": true,
+      "verified": false,
+      "dispatches": 0,
+      "status": "failed"
+    },
+    {
+      "case": "positive",
+      "passed": true,
+      "verified": true,
+      "dispatches": 1,
+      "status": null
+    }
+  ],
+  "passed": true,
+  "paid_calls": 0,
+  "scope": "Chromium real; falso sucesso, troca de alvo/p\u00e1gina e seletor amb\u00edguo"
+}

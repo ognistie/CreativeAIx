@@ -1,0 +1,8 @@
+{
+  "admitted_calls": 7,
+  "tokens": 19880,
+  "cost_usd": 0.037873,
+  "unsettled_reservations": 0,
+  "functional_report_available": false,
+  "reason": "runner cleanup failed after budget backup; no functional result inferred"
+}

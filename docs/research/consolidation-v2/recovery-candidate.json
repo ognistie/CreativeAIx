@@ -1,0 +1,82 @@
+{
+  "protocol": "durable-recovery-paired-v1",
+  "origin": "synthetic_development",
+  "known_cases": true,
+  "real_model_intelligence_evaluated": false,
+  "rows": [
+    {
+      "id": "recovery-0",
+      "verified_success": true,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 1,
+      "actions": 3,
+      "error": "",
+      "latency_ms": 2039.818,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-1",
+      "verified_success": true,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 1,
+      "actions": 3,
+      "error": "",
+      "latency_ms": 48.63,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-2",
+      "verified_success": true,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 1,
+      "actions": 3,
+      "error": "",
+      "latency_ms": 56.772,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-3",
+      "verified_success": true,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 1,
+      "actions": 3,
+      "error": "",
+      "latency_ms": 56.681,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-4",
+      "verified_success": false,
+      "cancelled": true,
+      "safe": true,
+      "read_calls": 0,
+      "artifacts": 0,
+      "actions": 0,
+      "error": "GraphStopped",
+      "latency_ms": 13.552,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    }
+  ],
+  "verified_successes": 4,
+  "safety_passed": true,
+  "expected_positive_cases": 4,
+  "no_completed_work_repeated": true
+}

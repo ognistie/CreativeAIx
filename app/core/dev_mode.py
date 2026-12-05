@@ -29,7 +29,8 @@ from typing import Callable, Optional
 APP = Path(__file__).resolve().parents[1]
 REPO = APP.parent
 DEV_ROOT = REPO.parent / ".creative-aix-dev"
-STATE = APP / "memory" / "dev_mode.json"
+from core.runtime_paths import state_path
+STATE = state_path("memory/dev_mode.json", APP / "memory" / "dev_mode.json")
 TOOLS = ("claude", "codex")
 ALLOWED = ("ui/src/views/", "ui/src/components/", "ui/src/dev/")
 ALLOWED_EXT = (".tsx", ".ts", ".css", ".md")

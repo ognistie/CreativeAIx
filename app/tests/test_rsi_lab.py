@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -173,7 +174,9 @@ class RsiRound(unittest.TestCase):
         run_with_observed_fixture(self.lab, [self.base["id"], candidate], by_instructions)
         with self.assertRaises(PermissionError):
             decide(self.lab, self.h, candidate, "promover", "  ")
-        record = decide(self.lab, self.h, candidate, "promover", "operador local")
+        # Trajetória sintética: não representa um atestado independente de produção.
+        with patch('core.independent_evaluation.promotion_attestation', return_value={'sha256': 'f' * 64}):
+            record = decide(self.lab, self.h, candidate, "promover", "operador local")
         self.assertEqual((record["decision"], record["previous"]), ("promover", self.base["id"]))
         self.assertEqual(self.published()["id"], candidate)
         self.assertEqual(self.h.load()["agents"]["FILE"]["instructions"], GOOD)

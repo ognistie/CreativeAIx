@@ -43,6 +43,14 @@ interface Detail {
   error?: string;
 }
 
+interface Interrupted {
+  id: string;
+  goal: string;
+  resumable: boolean;
+  summary: string;
+  command: string;
+}
+
 type Filter = "todos" | "ok" | "falha";
 
 function when(v: Entry["created_at"]): string {
@@ -62,8 +70,13 @@ export function HistoryView({ onResume, busy }: { onResume: (command: string) =>
   const [filter, setFilter] = useState<Filter>("todos");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [interrupted, setInterrupted] = useState<Interrupted[]>([]);
 
   const load = useCallback(() => {
+    core()
+      .call("interruptedTasks")
+      .then((r) => setInterrupted(((r as { items?: Interrupted[] }).items ?? []).filter((t) => typeof t.id === "string")))
+      .catch(() => setInterrupted([]));
     core()
       .call("loadHistory")
       .then((r) => {
@@ -93,6 +106,26 @@ export function HistoryView({ onResume, busy }: { onResume: (command: string) =>
           <Stat icon="chart" label={stats.unknown_cost_runs ? "Subtotal com custo registrado" : "Custo total"}
             value={stats.unknown_cost_runs === stats.total && stats.total ? "Desconhecido" : fmtCost(stats.total_cost_usd ?? 0)} />
         </div>
+      )}
+      {interrupted.length > 0 && (
+        <section aria-label="Tarefas interrompidas" className="mb-6 space-y-2">
+          {interrupted.map((t) => (
+            <div key={t.id} className="flex items-start gap-3 rounded-r3 border border-edge bg-glass px-4 py-3 backdrop-blur-xl">
+              <span aria-hidden className="mt-0.5 text-warn-ink"><Icon name="alert-triangle" size={16} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-md font-medium text-fg">{t.goal || t.id}</span>
+                <span className="mt-0.5 block text-xs text-fg-muted">Interrompida quando o app fechou. {t.summary}</span>
+              </span>
+              {t.resumable && /^\/retomar-tarefa \d{8}_\d{6}_[0-9a-f]{4}$/.test(t.command) && (
+                <button type="button" disabled={busy}
+                  className="shrink-0 rounded-r2 border border-edge px-3 py-1.5 text-sm text-fg disabled:opacity-50"
+                  onClick={() => onResume(t.command)}>
+                  Retomar sem repetir efeitos
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(["todos", "ok", "falha"] as const).map((f) => (

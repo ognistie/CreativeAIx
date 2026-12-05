@@ -11,6 +11,7 @@ export interface Methods {
   appearance: [args: [], result: unknown];
   approvePlan: [args: [ok: boolean, token: string], result: null];
   approvePlanSteps: [args: [token: string, skipped_json: string], result: null];
+  artifactPreview: [args: [artifact_id: string], result: unknown];
   attachFiles: [args: [payload: string], result: unknown];
   brainCreate: [args: [rel: string, text: string], result: unknown];
   brainCreateFolder: [args: [rel: string], result: unknown];
@@ -42,6 +43,7 @@ export interface Methods {
   harnessRestore: [args: [version_id: string], result: unknown];
   harnessSave: [args: [payload: string, label: string], result: unknown];
   historyDetail: [args: [task_id: string], result: unknown];
+  interruptedTasks: [args: [], result: unknown];
   introSeen: [args: [], result: unknown];
   journalDates: [args: [], result: unknown];
   journalDelete: [args: [entry_id: string], result: unknown];
@@ -164,6 +166,7 @@ export interface Events {
   labProgress: unknown;
   logEntry: unknown;
   phaseChanged: unknown;
+  planPatched: unknown;
   planReady: unknown;
   planReview: unknown;
   quickEntry: null;

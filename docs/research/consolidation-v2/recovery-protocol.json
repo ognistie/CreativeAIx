@@ -1,0 +1,15 @@
+{
+  "id": "durable-recovery-paired-v1",
+  "cases": 5,
+  "positive_cases": 4,
+  "controls": 1,
+  "conditions": "same interpreter, local files, no models, injected pre-effect failure",
+  "metrics": [
+    "verified success",
+    "latency",
+    "actions",
+    "no duplicate read",
+    "cancel safety"
+  ],
+  "holdout": false
+}

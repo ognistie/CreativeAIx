@@ -1,0 +1,27 @@
+[desktop] janela em 0.22 s
+  Visao ativada
+  UIA + InteractionLayer ativados
+  [ui] atalho de parar ctrl+alt+x indisponivel (em uso por outro programa)
+  [ui] atalho de acesso rapido alt+space indisponivel (em uso)
+[desktop] nucleo pronto em 3.33 s
+{
+  "ok": true,
+  "out": "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots",
+  "shots": [
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\splash.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\task.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\history.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\activity.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\brain.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\journal.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\library.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\lab.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\settings.png",
+    "C:\\Users\\GUILHE~1\\AppData\\Local\\Temp\\caix-native-nxsmdfer\\shots\\mini.png"
+  ],
+  "missing": [],
+  "console": [],
+  "core": "open",
+  "read_resume": "completed"
+}
+CAPTURAS_VÁLIDAS 10

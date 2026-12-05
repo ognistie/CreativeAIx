@@ -239,6 +239,12 @@ function onEvent(s: TaskState, name: string, p: P, now: number): TaskState {
       });
       return { ...s, plan: steps, planRoute: str((p.plan as P | undefined)?.route), phaseMsg: "Executando" };
     }
+    case "planPatched": {
+      // GraphPatch (C1): o plano mudou no meio da execução; a pessoa vê o motivo, não só o novo passo.
+      if (s.runId === null || runOf(p.run_id) !== s.runId || s.status !== "running") return s;
+      const reason = str(p.reason).trim().slice(0, 160);
+      return { ...s, phaseMsg: reason ? `Plano ajustado: ${reason}` : "Plano ajustado" };
+    }
     case "stepStart": {
       const a = parseAgent(str(p.desc));
       const n = Number(p.step);
@@ -353,7 +359,7 @@ function mergeArtifacts(cur: Artifacts, p: P): Artifacts {
 /** Eventos que a tela de tarefa consome. */
 export const TASK_EVENTS = [
   "cognitiveActivity",
-  "phaseChanged", "planReady", "stepStart", "stepDone", "logEntry", "apiUsage", "contextExtracted", "taskDone",
+  "phaseChanged", "planReady", "planPatched", "stepStart", "stepDone", "logEntry", "apiUsage", "contextExtracted", "taskDone",
   "executionFinished", "reportReady", "planReview", "cancelled", "errorRaised", "resolved", "voiceReply",
   "assistantMessage", "voiceChat", "answerReady", "answerDelta", "historyChanged",
 ] as const;

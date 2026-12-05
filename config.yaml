@@ -10,6 +10,9 @@ models:
 
 providers:
   ollama_enabled: false    # selecione uma tag com prefixo ollama: em models para usar o servidor local
+  # Gateways compatíveis com OpenAI sob teto de custo (C5): exigem preço em prices, a janela aqui e uso
+  # informado em chamadas anteriores. Ex.: context_limits: {"deepseek:deepseek-chat": 64000}
+  context_limits: {}
 
 agent_models:
   maestro: strong
@@ -51,6 +54,11 @@ agent_thinking:
   voice: off
   resolver: off
   reply: off
+
+memory:
+  allow_personal_retrieval: false  # consentimento explícito para notas pessoais na recuperação compartilhada
+  semantic_retrieval: false       # experimental; exige modelo local já instalado e autorizado
+  embeddings_model: ""           # pasta local; nunca baixa modelo automaticamente
 
 limits:
   max_task_length: 2000

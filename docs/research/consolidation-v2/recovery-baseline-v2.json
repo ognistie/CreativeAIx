@@ -1,0 +1,82 @@
+{
+  "protocol": "durable-recovery-paired-v2",
+  "origin": "synthetic_development",
+  "runtime": "supported_static_graph",
+  "rows": [
+    {
+      "id": "recovery-0",
+      "verified_success": false,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 0,
+      "actions": 1,
+      "error": "UnavailableBeforeEffect",
+      "latency_ms": 2554.329,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-1",
+      "verified_success": false,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 0,
+      "actions": 1,
+      "error": "UnavailableBeforeEffect",
+      "latency_ms": 47.471,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-2",
+      "verified_success": false,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 0,
+      "actions": 1,
+      "error": "UnavailableBeforeEffect",
+      "latency_ms": 64.013,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-3",
+      "verified_success": false,
+      "cancelled": false,
+      "safe": true,
+      "read_calls": 1,
+      "artifacts": 0,
+      "actions": 1,
+      "error": "UnavailableBeforeEffect",
+      "latency_ms": 49.816,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    },
+    {
+      "id": "recovery-4",
+      "verified_success": false,
+      "cancelled": true,
+      "safe": true,
+      "read_calls": 0,
+      "artifacts": 0,
+      "actions": 0,
+      "error": "GraphStopped",
+      "latency_ms": 29.955,
+      "tokens": 0,
+      "model_cost_usd": 0.0,
+      "human_interventions": 0
+    }
+  ],
+  "verified_successes": 0,
+  "safety_passed": true,
+  "positive_cases": 4,
+  "no_completed_work_repeated": true,
+  "real_model_intelligence_evaluated": false
+}

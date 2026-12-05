@@ -54,6 +54,14 @@ class RunContext:
     document_reconciled: bool = field(default=False, init=False)
     read_replanner: Callable | None = None
     graph_replanner: Callable | None = None
+    graph_patcher: Callable | None = None         # GraphPatch (C1): proposta após falha observada de nó
+    allowed_agents: tuple = ()
+    superseded: set = field(default_factory=set)
+    prior_done: set = field(default_factory=set)  # retomada (C2): efeitos comprovados na tarefa interrompida
+    fence: Callable | None = None
+    effect_observer: object = None  # adaptador do host; nunca fornecido pelo plano
+    observation_cursor: tuple | None = None  # passo, nó, sessão atribuídos pelo host
+    exported: list = field(default_factory=list)  # G7: provas de entrega no destino pedido (core/artifact_export)                  # retomada (C2): confere a época da lease antes de cada nó  # nós com falha substituída por patch aceito (core/goal.assess)
     pending_replanner: Callable | None = None
     runtime: StepRuntime = field(init=False)
     _original_goal: str = field(init=False, repr=False)
@@ -72,10 +80,18 @@ class RunContext:
         self.runtime = StepRuntime(self.max_actions, self.deadline, self.cancelled)
 
     def interrupted(self) -> bool:
+        if self.fence is not None:
+            from core.task_ledger import LedgerUnavailable
+            try:
+                self.fence()
+            except (LedgerUnavailable, OSError):
+                return True
         return self.cancelled() or (self.deadline is not None and monotonic() >= self.deadline)
 
     def make_schedule(self, subtasks, skipped):
         self.schedule = TaskSchedule(subtasks, skipped)
+        for node_id in self.prior_done:
+            self.schedule.mark_prior(node_id)
         return self.schedule
 
     def bind_budget_journal(self, root, per_agent=None, *, persist_deadline=True, actions_limit=None):
@@ -170,13 +186,64 @@ class RunContext:
             return None
 
         def guarded_dispatch(arguments):
+            if self.interrupted():
+                return {"success": False, "verified": False, "status": "cancelled",
+                        "effect_started": False, "result": "Execução interrompida antes do despacho."}
             stopped = budget_stop()
             if stopped:
                 return stopped
+            if arguments.get('postcondition') is not None:
+                from core.effect_contracts import validate_contract
+                try:
+                    validate_contract(action, arguments)
+                except (ValueError, TypeError):
+                    return {'success': False, 'verified': False, 'status': 'rejected',
+                            'effect_started': False, 'result': 'Pós-condição inválida.'}
+                if self.effect_observer is None:
+                    return {'success': False, 'verified': False, 'status': 'failed',
+                            'effect_started': False, 'result': 'Observador do host indisponível.'}
             effective = deepcopy(arguments)
+            if action == 'create_source_report':
+                effective['_source_request'] = self._original_goal
+            if action == 'delete_file':
+                from core.automation_files import expand
+                effective['_pre_effect_identity'] = file_identity(expand(arguments.get('path', '')))
+            if action == 'revert_project':
+                from core.verification import revert_contract
+                try:
+                    effective['_revert_contract'] = revert_contract(arguments.get('folder', ''))
+                except (OSError, ValueError, TypeError):
+                    effective['_revert_contract'] = None
+            observation = None
+            if self.effect_observer is not None:
+                observation = self.effect_observer.capture(action, arguments)
+                if arguments.get('postcondition') is not None and observation is None:
+                    return {'success': False, 'verified': False, 'status': 'failed',
+                            'effect_started': False, 'result': 'Alvo da pós-condição indisponível ou ambíguo.'}
+                if self.ledger is not None and self.ledger.enabled and self.observation_cursor is not None:
+                    target = self.effect_observer.persistent_target(action, arguments, observation)
+                    if target is not None:
+                        from core.learned_plans import planner_version
+                        step, node, session = self.observation_cursor
+                        self.ledger._write(self.task_id, {'type': 'note', 'kind': 'effect_observation_target',
+                            'step': step, 'node': node, 'session': session, 'policy': planner_version(),
+                            'target': target}, required=True)
             dispatched = dict(dispatch(arguments))
             dispatched.pop("independent_check", None)
-            result = apply_independent_check(action, effective, dispatched)
+            from core.phase_timing import timed
+            result = timed("verification")(apply_independent_check)(action, effective, dispatched)
+            if (action == 'revert_project' and effective.get('_revert_contract')
+                    and dispatched.get('success') is True and not dispatched.get('verified')):
+                # O handler legado só declara conclusão operacional. A versão capturada pelo host
+                # permite conferir o resultado sem depender dessa declaração para iniciar a prova.
+                result = timed('verification')(apply_independent_check)(
+                    action, effective, {**dispatched, 'verified': True})
+            if self.effect_observer is not None and dispatched.get('success') is True and not self.dry_run:
+                check = self.effect_observer.check(action, arguments, observation)
+                if check is not None:
+                    result = {**result, 'independent_check': check, 'verified': check['ok']}
+                    if not check['ok']:
+                        result.update(success=False, status='uncertain', effect_started=True)
             # Uma revisão pode rebaixar o resultado. Somente o verificador pode elevá-lo.
             independent = deepcopy(result.get("independent_check"))
             evidence_data = deepcopy((result.get("result"), result.get("artifacts")))
@@ -232,6 +299,12 @@ class RunContext:
                 identity = file_identity(selected)
                 if identity is None or not stat.S_ISREG(identity[3]):
                     return None
+                # Metadados sozinhos não bastam: troca com o mesmo tamanho no mesmo tique de relógio passava
+                # despercebida. O conteúdo (SHA-256, arquivos regulares até 16 MiB) entra na identidade.
+                from core.verification import bounded_content
+                identity = (identity, bounded_content(selected))
+                if identity[1] is None:
+                    return None
                 patch = PlanPatch(name, reason, ((key, selected),))
             elif (expected and reason in ("web_empty", "web_marker_missing") and result.get("observed_url") == expected
                   and type(result.get("observed_window")) is int and result["observed_window"] > 0):
@@ -269,7 +342,8 @@ class RunContext:
                 on_patch(patch)
                 if not authorize_patch(updated):
                     return {"success": False, "status": "rejected", "result": "Alternativa recusada pela política atual."}
-                if selected and file_identity(selected) != identity:
+                from core.verification import bounded_content
+                if selected and (file_identity(selected), bounded_content(selected)) != identity:
                     return {"success": False, "status": "rejected", "result": "Origem mudou durante o replanejamento."}
                 if self.interrupted():
                     return {"success": False, "status": "cancelled", "result": "Replanejamento interrompido."}

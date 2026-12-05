@@ -29,7 +29,8 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 MAX_TURNS = 200          # conversa inteira (o contexto do modelo usa so as ultimas)
-SESSIONS_DIR = Path(__file__).resolve().parent.parent / "memory" / "sessions"
+from core.runtime_paths import state_path
+SESSIONS_DIR = state_path("memory/sessions", Path(__file__).resolve().parent.parent / "memory" / "sessions")
 
 
 def _alive(hwnd) -> bool:
@@ -80,6 +81,9 @@ class Turn:
     # "manda a mesma mensagem" depende disto: antes o contexto cortava o pedido em 160 letras.
     content: str = ""
     artifacts: dict = field(default_factory=dict)
+    session_id: Optional[str] = None  # proprietário atribuído pelo host; legado usa o contêiner Session
+    valid_until: Optional[str] = None
+    superseded_by: Optional[str] = None
 
 
 class Session:
@@ -145,7 +149,7 @@ class Session:
     def add_turn(self, said: str, resolved: str, kind: str, agents: list = None,
                  success: Optional[bool] = None, summary: str = "", content: str = "") -> Turn:
         turn = Turn(said, resolved, kind, list(agents or []), success,
-                    (summary or "")[:400], content=(content or "")[:CONTENT_MAX])
+                    (summary or "")[:400], content=(content or "")[:CONTENT_MAX], session_id=self.id)
         self.turns.append(turn)
         self.turns = self.turns[-MAX_TURNS:]
         return turn
@@ -180,13 +184,39 @@ class Session:
     # ── contexto para o modelo ────────────────────────────────────
     DONE_LOG_CHARS = 1400            # memoria da conversa inteira (alem dos pedidos detalhados)
 
+    def _prompt_allowed(self) -> bool:
+        from core.memory_retrieval import record_eligible
+        return record_eligible({}, kind='trabalho', source=f'session:{self.id}',
+                               origin_session=self.id, session_fallback=self.id)
+
+    def prompt_turns(self) -> list[Turn]:
+        """Cópias elegíveis e mascaradas; não são prova independente de execução.
+
+        O histórico bruto continua disponível para edição/persistência. Consumidores
+        de prompts devem usar esta interface, sem trocar o escopo ativo do host.
+        """
+        from core.memory_retrieval import record_eligible, prompt_value
+        if not self._prompt_allowed():
+            return []
+        out = []
+        for index, turn in enumerate(self.turns):
+            row = asdict(turn)
+            owner = row.pop('session_id')
+            if record_eligible(row, kind='episodica', source=f'session:{self.id}/turn:{index}',
+                               origin_session=owner if owner is not None else self.id, session_fallback=self.id):
+                out.append(Turn(**prompt_value(row), session_id=owner))
+        return out
+
     def done_log(self, skip_last: int = 6, max_chars: int = DONE_LOG_CHARS) -> str:
         """O que foi FEITO na conversa inteira, uma linha por pedido executado (memoria episodica).
 
         Os ultimos pedidos ja vao detalhados no contexto; aqui ficam os anteriores, curtos, para uma
         conversa de horas nao "esquecer" o que o assistente fez (antes o modelo so via os 6 ultimos).
         Deterministico, sem modelo: so o que o registro da conversa garante. Corta pelos mais antigos."""
-        older = self.turns[:-skip_last] if skip_last else list(self.turns)
+        if not self._prompt_allowed() or max_chars <= 0:
+            return ''
+        turns = self.prompt_turns()
+        older = turns[:-skip_last] if skip_last else turns
         lines = []
         for t in older:
             if not t.agents and t.kind not in ("question",):
@@ -203,15 +233,18 @@ class Session:
         while lines and len("\n".join(lines)) > max_chars:
             lines.pop(0)
             omitted += 1
-        head = f"FEITO NESTA CONVERSA ANTES (mais antigo -> mais recente{f'; {omitted} mais antigos omitidos' if omitted else ''}):"
+        head = f"FEITO NESTA CONVERSA ANTES (histórico declarado, não prova verificada; mais antigo -> mais recente{f'; {omitted} mais antigos omitidos' if omitted else ''}):"
         return "\n".join([head] + lines)
 
     def context_block(self, max_chars: int = 3200) -> str:
         """Resumo da conversa + o que esta aberto (para resolver, voz e Maestro).
         Os pedidos recentes vao inteiros (com o conteudo literal); se passar do limite,
         saem os pedidos MAIS ANTIGOS — nunca o ultimo, o que esta aberto ou a pergunta pendente."""
+        from core.memory_retrieval import prompt_text, prompt_value
+        if not self._prompt_allowed() or max_chars <= 0:
+            return ''
         turns = []
-        recent = self.turns[-6:]
+        recent = self.prompt_turns()[-6:]
         for i, t in enumerate(recent, 1):
             fresh = i > len(recent) - 3          # os 3 ultimos pedidos: sem cortar o essencial
             ok = "" if t.success is None else (" [ok]" if t.success else " [falhou]")
@@ -230,7 +263,7 @@ class Session:
                 g.append(f"   assistente: \"{t.reply[:240 if fresh else 160]}\"")
             turns.append("\n".join(g))
         lines = []
-        tg = self.targets()
+        tg = prompt_value(self.targets())
         if tg:
             lines.append("ABERTO AGORA (alvos de continuacao):")
             for name, v in tg.items():
@@ -248,17 +281,18 @@ class Session:
                 elif v["type"] == "folder":
                     lines.append(f"- folder: {v['path']}{mark}")
         if self.pending:
-            lines.append(f"PERGUNTA PENDENTE: \"{self.pending['question']}\" "
-                         f"(pedido original: \"{self.pending['task'][:400]}\")")
+            pending = prompt_value(self.pending)
+            lines.append(f"PERGUNTA PENDENTE: \"{pending['question']}\" "
+                         f"(pedido original: \"{pending['task'][:400]}\")")
         tail = "\n".join(lines)
         log = self.done_log()
-        head = ([log] if log else []) + ["CONVERSA (mais antigo -> mais recente):"]
+        head = ([log] if log else []) + ["CONVERSA (histórico declarado, não prova verificada; mais antigo -> mais recente):"]
         while turns:
-            text = "\n".join(head + turns + ([tail] if tail else []))
+            text = prompt_text("\n".join(head + turns + ([tail] if tail else [])))
             if len(text) <= max_chars or len(turns) == 1:
                 return text[:max_chars] if len(turns) > 1 else text[-max_chars:]
             turns.pop(0)                         # sai o pedido mais antigo
-        return tail[:max_chars]
+        return prompt_text(tail)[:max_chars]
 
     def set_last_reply(self, reply: str) -> None:
         if self.turns:

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "source_digest": "b5ab23a7ef8b1f6054ba99dd29196e3553de8bba1bbd59b34ed34e9cfd9fcc8a",
+  "source_unchanged": true,
+  "checks": {
+    "engineering": true,
+    "corpus_250": true,
+    "native_resume": true,
+    "native_artifacts": true,
+    "effect_observers": true,
+    "cli_and_signed_slots": true
+  },
+  "local_checks_passed": true,
+  "code_ready": true,
+  "main_ready": true,
+  "production_ready": false,
+  "independent_evaluation_ready": false,
+  "external_pending": [
+    "holdout de 250 tarefas sob custódia e identidades distintas",
+    "assinatura de distribuição e autoridade externa aprovadas",
+    "ensaios humanos de áudio e contas reais de teste"
+  ],
+  "paid_summary": {
+    "authorized_cap_usd": 3,
+    "recorded_cost_sum_usd": "0.123062",
+    "approximately": true,
+    "precision_note": "voice runner reports cost rounded to four decimals",
+    "admitted_calls": 25,
+    "records": [
+      "paid-v2/results.json",
+      "paid-final/accounting-recovered.json",
+      "paid-qualified/results.json",
+      "voice-model.json"
+    ],
+    "paid_tests_finished": true
+  },
+  "qualification_mode": "mesmos checks locais executados diretamente; runners encadeados interrompidos não concedem aprovação"
+}

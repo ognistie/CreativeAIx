@@ -57,6 +57,10 @@ def start(view, root, report, finish):
         if row.get('success') or row.get('goal_verified'):
             done('false_full_success')
             return
+        if row.get('outcome') != 'partial' or (row.get('runtime') or {}).get('false_successes', 0):
+            done('source_verification_failed')
+            return
+        report['source_outcome'] = 'partial'
         def click(label, callback):
             # So clica no que a pessoa ve: a tela de abertura deixa o app "invisible" com os botoes no DOM
             js = '''(() => { if (document.querySelector('[role="dialog"][data-phase]')) return false;
