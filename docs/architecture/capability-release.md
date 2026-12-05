@@ -1,6 +1,6 @@
 # Liberação por capacidade e desbloqueios pendentes
 
-Estado em 05/12/2026 (branch `dev/handoff-2026-12-05`). `PRODUCTION_READY` continua falso.
+Estado em 05/12/2026 (branch `desenvolvimento`). `PRODUCTION_READY` continua falso.
 Cada linha diz o que já está provado localmente, o que falta e o que só o dono do projeto pode fazer.
 Nada aqui foi simulado para parecer liberado: o que depende de recurso externo está marcado como bloqueado.
 

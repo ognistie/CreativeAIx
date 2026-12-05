@@ -1,7 +1,7 @@
 # Creative AIx — handoff para continuidade do desenvolvimento
 
 Data: 05/12/2026. Repositório local: `C:\Users\Guilherme\Desktop\CreativeAIx`.
-Branch de desenvolvimento: `dev/handoff-2026-12-05` (criada a partir de `main` em `9419ba8`; sem push).
+Branch de desenvolvimento: `desenvolvimento` (criada a partir de `main` em `9419ba8`; publicada em `origin/desenvolvimento`).
 
 ## Situação desta entrega
 
