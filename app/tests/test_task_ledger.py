@@ -187,13 +187,14 @@ class ControllerIntegration(unittest.TestCase):
 
     def run_task(self, results, ledger, cancel_at=None, retryable=False, action="wait", *,
                  goal="fazer", domain="DESKTOP", steps=None, execute_step=None, agent_plan=None,
-                 subtasks=None, agents=None, context_factory=None, session_id=None, config=None):
+                 subtasks=None, agents=None, context_factory=None, session_id=None, config=None, voice=False):
         from desktop.controller import Controller
         c = Controller.__new__(Controller)
         c.state = {"running": True}
         c._lock = threading.Lock()
         c._run_id = 1
         c._tls = threading.local()
+        c._tls.voice = voice
         c._cancel_event = threading.Event()
         c._plan_gate = threading.Event()
         c._plan_ok, c._plan_token = False, ""
@@ -471,6 +472,51 @@ class ControllerIntegration(unittest.TestCase):
         controller.engine.execute.assert_not_called()
         self.assertIn('CODE', controller._after_turn.call_args.args[3]['error'])
 
+    # Caracterização do execute_subtask antes da decomposição: plano vazio, contexto extraído e parada no passo falho.
+    def test_empty_agent_plan_fails_with_the_reason_before_dispatch(self):
+        controller = self.run_task([], self.ledger, agent_plan={"steps": [], "error": "sem caminho"})
+        controller.engine.execute.assert_not_called()
+        entry = controller._after_turn.call_args.args[3]
+        self.assertIn("não montou o plano: sem caminho", entry["error"])
+
+    def test_extracted_context_reaches_history_entry_and_turn_summary(self):
+        extracted = {"folder": "C:/saida", "files": ["C:/saida/a.txt"], "url": "https://exemplo.test/",
+                     "summary": "resumo do passo"}
+        context = lambda: Mock(prepare_subtask=lambda s, i: s, extract=Mock(return_value=extracted),
+                               extract_from_results=Mock(return_value={}), after_subtask=Mock(), has_folder=False)
+        controller = self.run_task([{"success": True, "verified": True, "status": "succeeded", "result": "ok"}],
+                                   self.ledger, context_factory=context)
+        turn, entry = controller._after_turn.call_args.args[2:4]
+        self.assertEqual(entry["artifacts"]["folder"], "C:/saida")
+        self.assertEqual(entry["artifacts"]["files"], ["C:/saida/a.txt"])
+        self.assertEqual(entry["artifacts"]["url"], "https://exemplo.test/")
+        self.assertEqual(turn["summary"], "resumo do passo")
+
+    def test_failed_step_stops_the_remaining_steps_of_the_node(self):
+        controller = self.run_task([{"success": False, "status": "failed", "result": "falhou"},
+                                    {"success": True, "verified": True, "result": "não deveria rodar"}], self.ledger)
+        self.assertEqual(controller.engine.execute.call_count, 1)
+        self.assertEqual(self.only_task()["state"], "failed")
+
+    def test_history_entry_records_duration_and_failures_per_tool(self):
+        controller = self.run_task([{"success": True, "verified": True, "result": "ok"},
+                                    {"success": False, "status": "failed", "result": "falhou"}], self.ledger,
+                                   steps=[{"action": "wait", "params": {"seconds": 0}},
+                                          {"action": "open_app", "params": {"app": "notepad"}}])
+        tools = controller._after_turn.call_args.args[3]["tools"]
+        self.assertEqual({name: (row["calls"], row["failures"]) for name, row in tools.items()},
+                         {"wait": (1, 0), "open_app": (1, 1)})
+        self.assertTrue(all(row["ms"] >= 0 for row in tools.values()))
+
+    def test_run_metrics_are_the_delta_per_model(self):
+        from desktop.controller_telemetry import TelemetryMixin
+        before = {"calls_by_model": {"sonnet": {"calls": 2, "in_tokens": 10, "out_tokens": 5, "cost_usd": 0.01, "ms": 300}}}
+        after = {"calls_by_model": {"sonnet": {"calls": 3, "in_tokens": 25, "out_tokens": 9, "cost_usd": 0.015, "ms": 420},
+                                    "haiku": {"calls": 1, "in_tokens": 4, "out_tokens": 2, "cost_usd": 0.0001, "ms": 50}}}
+        self.assertEqual(TelemetryMixin._metrics_delta(before, after)["by_model"], {
+            "sonnet": {"calls": 1, "in_tokens": 15, "out_tokens": 4, "cost_usd": 0.005, "ms": 120},
+            "haiku": {"calls": 1, "in_tokens": 4, "out_tokens": 2, "cost_usd": 0.0001, "ms": 50}})
+
     def test_pdf_goal_refuses_docx_plan_before_dispatch(self):
         manifest = {'name': 'r', 'title': 'T', 'blocks': [{'type': 'paragraph', 'text': 'x'}]}
         controller = self.run_task([], self.ledger, goal='Gere um relatório PDF e entregue na conversa', domain='CODE',
@@ -584,6 +630,65 @@ class ControllerIntegration(unittest.TestCase):
         self.assertEqual([row["action"] for row in task["steps_done"]], ["create_folder", "copy_file"])
         transitions = [e for e in self.ledger.events(task["id"]) if e.get("kind") == "replan"]
         self.assertEqual([row["step"] for row in transitions], [2])
+
+    def test_voice_runs_the_same_runtime_permissions_and_context_as_text(self):
+        """Item 09: o mesmo pedido falado e digitado passa pelo mesmo _run, agente, escopo e política;
+        só a origem registrada e o canal da confirmação mudam (a confirmação continua exigida)."""
+        from core.action_policy import authorize
+        from core.automation_files import FileActions
+        root = Path(self.tmp.name)
+        seen = {}
+        for voice in (False, True):
+            target = root / ("voz" if voice else "texto") / "nova"
+            goal = f'Crie a pasta "{target}"'
+            ledger = TaskLedger(root / ("ledger-voz" if voice else "ledger-texto"))
+            agent = Mock(spec=["plan"])
+            agent.plan.return_value = {"steps": [{"action": "create_folder", "params": {"path": str(target)}}]}
+            c = self.run_task([], ledger, goal=goal, domain="FILE", agents={"FILE": agent}, voice=voice,
+                              execute_step=lambda name, params: getattr(FileActions(), f"_{name}")(params))
+            task = ledger.load(ledger.task_ids()[0])
+            payload = {k: v for k, v in agent.plan.call_args.args[0].items()}
+            c._wait_effect = Mock(return_value=False)
+            c.engine.confirm_effect("Confirmar?")
+            seen[voice] = {
+                "agent": c.engine.current_agent, "authorized": c.engine.authorized_task.replace(str(target), "<alvo>"),
+                "session": c.engine.effect_session == c.session.id, "scope": c.engine.effect_scope == task["id"],
+                "payload": {k: (v.replace(str(target), "<alvo>") if isinstance(v, str) else v) for k, v in payload.items()},
+                "verdicts": [bool(authorize(c.engine.current_agent, c.engine.authorized_task, action, params))
+                             for action, params in (("create_folder", {"path": str(target)}),
+                                                    ("run_command", {"command": "dir"}),
+                                                    ("delete_file", {"path": str(target)}))],
+                "done": [row["action"] for row in task["steps_done"]], "created": target.is_dir(),
+                "confirm": c._wait_effect.call_args.args, "source": task.get("source")}
+        text, spoken = seen[False], seen[True]
+        self.assertEqual(text["confirm"], ("Confirmar?", False))
+        self.assertEqual(spoken["confirm"], ("Confirmar?", True))
+        self.assertEqual((text["source"], spoken["source"]), ("texto", "voz"))
+        for row in (text, spoken):
+            del row["confirm"], row["source"]
+        self.assertEqual(text, spoken)
+        self.assertEqual(text["done"], ["create_folder"])
+        self.assertTrue(text["created"] and text["session"] and text["scope"])
+        # authorize devolve '' quando permite: criar a pasta pedida passa; shell e exclusão negados nos dois canais
+        self.assertEqual(text["verdicts"], [False, True, True])
+
+    def test_internal_failure_reaches_the_screen_as_a_sentence_without_traceback(self):
+        """Item 15: exceção interna não vai crua (nome da classe, caminhos, traceback) para a interface."""
+        from desktop.controller import Controller, user_error
+        self.assertEqual(user_error(ValueError("Informe a pasta.")), "Informe a pasta.")
+        for raw in (KeyError("subtasks"), FileNotFoundError(2, "x"), ValueError(""), RuntimeError("a\nTraceback")):
+            self.assertNotIn(type(raw).__name__, user_error(raw))
+            self.assertTrue(user_error(raw).startswith("Algo deu errado"))
+        agent = Mock(spec=["plan"])
+        agent.plan.side_effect = KeyError("steps")
+        with patch.object(Controller, "_emit") as emit:
+            self.run_task([], self.ledger, domain="FILE", agents={"FILE": agent})
+        errors = [call.args[1] for call in emit.call_args_list if call.args[0] == "error"]
+        self.assertTrue(errors)
+        for payload in errors:
+            self.assertEqual(set(payload), {"msg"})
+            self.assertNotIn("KeyError", payload["msg"])
+            self.assertNotIn("Traceback", payload["msg"])
 
     def test_unverified_success_stays_visible_as_unverified(self):
         self.run_task([{"success": True, "verified": False, "status": "succeeded", "result": "ok"}], self.ledger)

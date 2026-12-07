@@ -35,7 +35,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Optional
 
-from core.atomic_io import replace_file
+from core.atomic_io import remove_tree, replace_file
 from core.lab_cases import ADAPTERS, DEFAULTS, relative_file, validate_cases
 from core.lab_budget import RequestLimit, current as request_budget
 
@@ -1074,7 +1074,7 @@ def _run_case(version: dict, case: dict, planner: Callable, dataset_hash: str, c
             result["metrics"]["actions"] = runtime.actions
             result["metrics"]["replans"] = runtime.replans
             result["metrics"]["recovered"] = runtime.recovered
-        shutil.rmtree(base, ignore_errors=True)
+        remove_tree(base)
 
 
 def summarize(run: dict) -> dict:

@@ -14,7 +14,12 @@ RRF_K = 60
 def _terms(text):
     from core.brain import _tokens
     return _tokens(text) - {'qual', 'quais', 'como', 'quando', 'quanto', 'onde', 'meu', 'minha',
-                            'favor', 'pode', 'voce', 'tem', 'esta', 'esse', 'essa', 'isso', 'preciso'}
+                            'favor', 'pode', 'voce', 'tem', 'esta', 'esse', 'essa', 'isso', 'preciso',
+                            # palavras funcionais não são evidência de assunto: "das", "mais" e "faz" casavam
+                            # com notas de exemplos e traziam Configurações do Windows para "gráfico das vendas"
+                            'mais', 'menos', 'das', 'dos', 'nas', 'nos', 'faz', 'fazer', 'faca', 'pelo', 'pela',
+                            'muito', 'tudo', 'algo', 'aqui', 'agora', 'este', 'pra', 'pro', 'quero', 'queria',
+                            'gostaria'}
 
 
 def _metadata(text):
@@ -22,9 +27,16 @@ def _metadata(text):
     return _frontmatter(text)
 
 
+# Material de teste: as frases dessas notas são pedidos de exemplo ("pesquise receita de bolo"), não fatos. Antes
+# "receita de bolo de cenoura" e "cotação do dólar" traziam o Roteiro de testes como conhecimento citado.
+_TEST_MATERIAL = {'avaliacao', 'benchmark', 'roteiro-de-testes', 'template'}
+
+
 def _accepted(rel, text, agent):
     info = _metadata(text)
     if info.get('estado') in ('retirado', 'planejado', 'experimental'):
+        return False
+    if info.get('tipo', '').strip().casefold() in _TEST_MATERIAL:
         return False
     if kind_of_source(rel) not in ('semantica', 'usuario'):
         return False

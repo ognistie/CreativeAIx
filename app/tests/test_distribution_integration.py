@@ -26,9 +26,8 @@ SPEC.loader.exec_module(sbom_module)
 class DistributionIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pwsh = shutil.which('pwsh')
-        if not cls.pwsh:
-            raise RuntimeError('PowerShell 7.4+ é necessário para a prova RSA-PSS real.')
+        from core.host_tools import require_powershell7
+        cls.pwsh = require_powershell7()          # prova RSA-PSS real; sem pwsh 7.4+ é dependência de ambiente
         code = """
 $rsa = [Security.Cryptography.RSA]::Create(2048)
 try {

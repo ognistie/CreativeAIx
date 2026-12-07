@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from functools import lru_cache
 import threading
 import unicodedata
 from dataclasses import dataclass, field
@@ -49,6 +50,13 @@ def _phonetic(s: str) -> str:
         t = t.replace(a, b)
     t = re.sub(r"^i(?=s[^aeiou])", "", t)          # "espoti" -> "spoti"
     return re.sub(r"(.)\1+", r"\1", t)
+
+
+@lru_cache(maxsize=8192)
+def _word(variant: str) -> "re.Pattern[str]":
+    """Variação como palavra inteira. Compilada uma vez: o dicionário passa do cache de 512 padrões do `re`,
+    que recompilava milhares de padrões a cada pedido."""
+    return re.compile(rf"(?<![\w]){re.escape(variant)}(?![\w])")
 
 
 @dataclass
@@ -123,7 +131,7 @@ class Lexicon:
     # ── usos ──────────────────────────────────────────────────────
     @staticmethod
     def _has(text_n: str, variant: str) -> bool:
-        return re.search(rf"(?<![\w]){re.escape(variant)}(?![\w])", text_n) is not None
+        return _word(variant).search(text_n) is not None
 
     def apps_in(self, text: str) -> list[tuple[str, str]]:
         """Apps/sites citados na fala (o mais longo vence: 'google maps' antes de 'google')."""
@@ -131,7 +139,7 @@ class Lexicon:
         found, spans = [], []
         cands = [(v, e) for e in self.table(APPS) for v in e.variants]
         for v, e in sorted(cands, key=lambda x: -len(x[0])):
-            m = re.search(rf"(?<![\w]){re.escape(v)}(?![\w])", t)
+            m = _word(v).search(t)
             if not m or any(a <= m.start() < b for a, b in spans):
                 continue
             spans.append((m.start(), m.end()))
@@ -195,7 +203,7 @@ class Lexicon:
                 continue
             for v in sorted(e.variants, key=len, reverse=True):
                 if len(v) >= 4 and self._has(t, v):
-                    t = re.sub(rf"(?<![\w]){re.escape(v)}(?![\w])", e.meaning, t)
+                    t = _word(v).sub(e.meaning, t)
         return re.sub(r"\s+", " ", t).strip()
 
     def relevant(self, text: str, limit: int = 24) -> list[str]:

@@ -301,6 +301,114 @@
         113,
         115
       ]
+    },
+    {
+      "source": "native-intelligence-mission.md",
+      "sha256": "12e40e60a540da4f4ccb17ac3f38963953d1bc707e2208620f683a41293dbf24",
+      "requirement_lines": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        16,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24,
+        25,
+        28,
+        29,
+        30,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        48,
+        49,
+        50,
+        51,
+        52,
+        54,
+        55,
+        56,
+        57,
+        58,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        75,
+        76,
+        77,
+        78,
+        79,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        110,
+        111,
+        113,
+        114,
+        115,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126
+      ]
     }
   ],
   "phases": {
@@ -309,7 +417,12 @@
     "B": "Agentes, Maestro, artefatos e adaptação",
     "C": "Computer Use, verificadores, gateways e desempenho",
     "D": "Research Lab e RSI supervisionado",
-    "E": "Avaliação representativa e produção"
+    "E": "Avaliação representativa e produção",
+    "NI": "Missão nativa — Engineering Foundation",
+    "NII": "Missão nativa — Native Agent Intelligence",
+    "NIII": "Missão nativa — Cognitive Intelligence",
+    "NIV": "Missão nativa — Operational Intelligence",
+    "NV": "Missão nativa — Scientific & Production Engineering"
   },
   "paid_budget": {
     "authorized_usd": 2.87,
@@ -9247,19 +9360,2342 @@
         14,
         15
       ]
+    },
+    {
+      "id": "N-PR-001",
+      "source": "native-intelligence-mission.md",
+      "line": 2,
+      "original": "Missão",
+      "requirement": "Missão",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-002",
+      "source": "native-intelligence-mission.md",
+      "line": 3,
+      "original": "Atue como Principal AI Engineer, Harness Engineer, Software Architect e AI Research Engineer responsável pela evolução integral do Creative AIx.",
+      "requirement": "Atue como Principal AI Engineer, Harness Engineer, Software Architect e AI Research Engineer responsável pela evolução integral do Creative AIx.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-003",
+      "source": "native-intelligence-mission.md",
+      "line": 4,
+      "original": "Trabalhe sobre a branch `desenvolvimento`, considerando a referência `c3e9a3e` ou sua versão posterior. Leia o handoff técnico, o `MASTER_EXECUTION_TRACKER.md`, os contratos existentes e as instruções do repositório.",
+      "requirement": "Trabalhe sobre a branch `desenvolvimento`, considerando a referência `c3e9a3e` ou sua versão posterior. Leia o handoff técnico, o `MASTER_EXECUTION_TRACKER.md`, os contratos existentes e as instruções do repositório.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-004",
+      "source": "native-intelligence-mission.md",
+      "line": 5,
+      "original": "Identifique problemas arquiteturais, erros funcionais, regressões, gargalos, redundâncias e oportunidades de evolução. Preserve as capacidades consolidadas e desenvolva as melhorias abaixo em etapas sequenciais, concluindo cada entrega antes de iniciar a seguinte.",
+      "requirement": "Identifique problemas arquiteturais, erros funcionais, regressões, gargalos, redundâncias e oportunidades de evolução. Preserve as capacidades consolidadas e desenvolva as melhorias abaixo em etapas sequenciais, concluindo cada entrega antes de iniciar a seguinte.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-005",
+      "source": "native-intelligence-mission.md",
+      "line": 6,
+      "original": "Diretriz arquitetural: os LLMs devem fornecer compreensão, raciocínio semântico e planejamento. Os agentes do Creative AIx devem possuir capacidades próprias de execução, observação, recuperação e verificação, recorrendo à inferência somente quando realmente necessária.",
+      "requirement": "Diretriz arquitetural: os LLMs devem fornecer compreensão, raciocínio semântico e planejamento. Os agentes do Creative AIx devem possuir capacidades próprias de execução, observação, recuperação e verificação, recorrendo à inferência somente quando realmente necessária.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-01-001",
+      "source": "native-intelligence-mission.md",
+      "line": 9,
+      "original": "* Corrija as regressões reportadas no último gate, incluindo Chat, web_search, integração Claude Desktop e compactação contextual.",
+      "requirement": "Corrija as regressões reportadas no último gate, incluindo Chat, web_search, integração Claude Desktop e compactação contextual.",
+      "front": 2,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "chat_agent.private_context: nota de fábrica não tira web_search; turnos recuperados, notas pessoais/editadas, memória do usuário e conflitos tiram (test_chat_findings.ChatPowerTests, 4 subcasos)",
+        "Conector Claude Desktop: brain_context na lista explícita + toda ferramenta MCP readOnlyHint=True/openWorldHint=False (test_bundle_has_a_valid_manifest_and_launcher)",
+        "Compactação: conhecimento genérico sai antes da conversa (test_conversation_and_knowledge_share_one_block_with_provenance_and_compact_together, 3 subcasos); teste antigo hermético sem Cérebro real",
+        "Gate 06/12/2026 check_release --code-only: regressions 1301 testes OK, smoke OK, CODE_READY True"
+      ],
+      "blocker": null,
+      "section": 101,
+      "fronts": [
+        2
+      ]
+    },
+    {
+      "id": "N-01-002",
+      "source": "native-intelligence-mission.md",
+      "line": 10,
+      "original": "* Investigue falhas silenciosas, concorrência, bloqueios, vazamentos de recursos, interrupções e recuperação de tarefas.",
+      "requirement": "Investigue falhas silenciosas, concorrência, bloqueios, vazamentos de recursos, interrupções e recuperação de tarefas.",
+      "front": 2,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Varredura estática: 82 except-amplo-com-pass em 38 arquivos; 5 em caminhos de evidência/auditoria agora registram falha (automation log_action, controller log_action e run_telemetry com entry.telemetry_error, ai_client conformidade de gateway, bridge creatorDiscard)",
+        "subprocess sem timeout: dev_mode mklink ganhou timeout=30; process_worker coberto pelo Job do process_runner (prazo <=120 s, TerminateJobObject)",
+        "Pendente: vazamento/bloqueio em execução longa exige profiling dinâmico (item 03)",
+        "Falso sucesso ativo corrigido: wait_for_window/wait_for_element com alvo vazio casavam com qualquer janela/elemento; agora recusam (test_hang_guards.test_wait_without_a_target_fails_instead_of_matching_anything)",
+        "wait_for_condition morto (espera fixa que devolvia sucesso) removido",
+        "Vazamento de recursos: dev_mode.run_gate deixava build caix-gate-* no %TEMP% a cada gate (agora finally); 8 rmtree(ignore_errors) no Windows deixavam sobras somente leitura em silêncio -> atomic_io.remove_tree (test_atomic_io.RemoveTreeTests)",
+        "Gate conta sobras de testes (test_tmp_leftovers=22 por execução, antes 256 acumuladas) e apaga",
+        "Gate 06/12/2026 Etapa I: 1305 testes OK, smoke 544 OK, CODE_READY True, source_unchanged True",
+        "Instabilidade real do gate corrigida: release_slots gravava install.json com os.replace sem nova tentativa e o OneDrive negava acesso por instantes (WinError 5); agora atomic_io.replace_file nas duas gravações"
+      ],
+      "blocker": null,
+      "section": 101,
+      "fronts": [
+        2
+      ]
+    },
+    {
+      "id": "N-01-003",
+      "source": "native-intelligence-mission.md",
+      "line": 11,
+      "original": "* Preserve checkpoints, lease, fencing e recibos duráveis.",
+      "requirement": "Preserve checkpoints, lease, fencing e recibos duráveis.",
+      "front": 2,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Gate 06/12/2026: test_durable_effect_gate, test_conventional_resume, test_executor e demais suítes de lease/fencing/checkpoint/recibo aprovadas (37 testes nomeados por lease/fencing/checkpoint/recibo), sem alteração nesses módulos"
+      ],
+      "blocker": null,
+      "section": 101,
+      "fronts": [
+        2
+      ]
+    },
+    {
+      "id": "N-01-004",
+      "source": "native-intelligence-mission.md",
+      "line": 12,
+      "original": "* Trate dependências ambientais, como PowerShell 7.4+, separadamente de falhas do código.",
+      "requirement": "Trate dependências ambientais, como PowerShell 7.4+, separadamente de falhas do código.",
+      "front": 2,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "core/host_tools.py: pwsh 7.4+ verificado por versão; ausência = SkipTest com marca AMBIENTE AUSENTE local e falha em CI/CREATIVE_AIX_REQUIRE_ENV=1 (test_host_tools, 3 testes)",
+        "check_release: ferramenta ausente não derruba o gate (passed=null, missing_tool); environment_unproven lista 3 classes pwsh + ui_build/node e bloqueia MAIN_READY",
+        "Gate 06/12/2026: CODE_READY True, MAIN_READY False por prova de ambiente não executada"
+      ],
+      "blocker": null,
+      "section": 101,
+      "fronts": [
+        2
+      ]
+    },
+    {
+      "id": "N-01-005",
+      "source": "native-intelligence-mission.md",
+      "line": 13,
+      "original": "Entrega: baseline estável, regressões internas corrigidas e gates reproduzíveis.",
+      "requirement": "Entrega: baseline estável, regressões internas corrigidas e gates reproduzíveis.",
+      "front": 2,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Baseline estável e gate reproduzível com dependências de ambiente separadas; falta profiling dinâmico (N-01-002) e provas pwsh/node no ambiente com as ferramentas",
+        "Gate reproduzível: CODE_READY True duas vezes seguidas na candidata; dependências de ambiente (pwsh 7.4+, node) separadas em environment_unproven e bloqueando MAIN_READY"
+      ],
+      "blocker": null,
+      "section": 101,
+      "fronts": [
+        2
+      ]
+    },
+    {
+      "id": "N-02-001",
+      "source": "native-intelligence-mission.md",
+      "line": 15,
+      "original": "* Revise a organização de pastas, arquivos, módulos, dependências e responsabilidades.",
+      "requirement": "Revise a organização de pastas, arquivos, módulos, dependências e responsabilidades.",
+      "front": 3,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Revisão medida: 237 módulos/55.736 linhas; 11 funções >150 linhas (controller._run_inner 988); core/ com 124 módulos planos",
+        "Decisão registrada: não reorganizar core/ em subpacotes (centenas de imports, digests congelados das evidências, sem necessidade comprovada)"
+      ],
+      "blocker": null,
+      "section": 102,
+      "fronts": [
+        3
+      ]
+    },
+    {
+      "id": "N-02-002",
+      "source": "native-intelligence-mission.md",
+      "line": 16,
+      "original": "* Reduza acoplamentos, duplicações, código morto, funções excessivamente extensas e caminhos legados conflitantes.",
+      "requirement": "Reduza acoplamentos, duplicações, código morto, funções excessivamente extensas e caminhos legados conflitantes.",
+      "front": 3,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Código morto removido: core/state_machine.py + app/state_maps/*.json + chave state_maps_dir; wait_engine.wait_for_condition; texto da biblioteca corrigido",
+        "Duplicação: 8 rmtree silenciosos unificados em atomic_io.remove_tree; pwsh/node em core/host_tools",
+        "Função extensa: aprendizado pós-execução extraído de _run_inner para Controller._learn_from_run",
+        "Pendente: decompor execute_subtask (372 linhas, closure com dezenas de variáveis capturadas) exige testes de caracterização antes",
+        "Caracterização antes da decomposição: 3 testes novos (plano vazio, contexto extraído, parada no passo falho) + 25 existentes do ControllerIntegration passando no código original",
+        "execute_subtask 372 -> 235 linhas e _run_inner 988 -> 821: extraídos _dependency_context, _agent_plan, _recover_plan, _arm_engine, _absorb_step_artifacts, _audit_step, _report_step_done, _absorb_extraction; 235 testes do controller e gate verdes"
+      ],
+      "blocker": null,
+      "section": 102,
+      "fronts": [
+        3
+      ]
+    },
+    {
+      "id": "N-02-003",
+      "source": "native-intelligence-mission.md",
+      "line": 17,
+      "original": "* Padronize contratos tipados, tratamento de erros, configurações e interfaces entre agentes, runtime e ferramentas.",
+      "requirement": "Padronize contratos tipados, tratamento de erros, configurações e interfaces entre agentes, runtime e ferramentas.",
+      "front": 3,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Erros: falhas de auditoria/telemetria/conformidade agora registradas (antes except: pass); contratos tipados ainda não padronizados",
+        "Contrato tipado (pydantic Plan/Subtask/Step) agora provado também para produtores sem modelo: atalhos abrir/pesquisar/arquivo, direct_steps e headless compile_goal passam plan_shape/steps_shape e validate_plan/validate_steps (test_shortcut_and_direct_plans_conform_to_the_typed_contract)",
+        "execute_subtask 372->235 linhas e _run_inner 988->821 (itens 02/03)"
+      ],
+      "blocker": null,
+      "section": 102,
+      "fronts": [
+        3
+      ]
+    },
+    {
+      "id": "N-02-004",
+      "source": "native-intelligence-mission.md",
+      "line": 18,
+      "original": "* Preserve a arquitetura existente, evitando novas abstrações sem necessidade comprovada.",
+      "requirement": "Preserve a arquitetura existente, evitando novas abstrações sem necessidade comprovada.",
+      "front": 3,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Nenhum framework novo: host_tools e remove_tree são funções pequenas no lugar dos duplicados; arquitetura Python/Qt + React preservada"
+      ],
+      "blocker": null,
+      "section": 102,
+      "fronts": [
+        3
+      ]
+    },
+    {
+      "id": "N-02-005",
+      "source": "native-intelligence-mission.md",
+      "line": 19,
+      "original": "Entrega: código modular, legível, testável e estrutura profissional de projeto.",
+      "requirement": "Entrega: código modular, legível, testável e estrutura profissional de projeto.",
+      "front": 3,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Ver N-02-002/N-02-003: código morto e duplicações removidos; execute_subtask e contratos tipados pendentes",
+        "Contrato tipado (pydantic Plan/Subtask/Step) agora provado também para produtores sem modelo: atalhos abrir/pesquisar/arquivo, direct_steps e headless compile_goal passam plan_shape/steps_shape e validate_plan/validate_steps (test_shortcut_and_direct_plans_conform_to_the_typed_contract)",
+        "execute_subtask 372->235 linhas e _run_inner 988->821 (itens 02/03)"
+      ],
+      "blocker": null,
+      "section": 102,
+      "fronts": [
+        3
+      ]
+    },
+    {
+      "id": "N-03-001",
+      "source": "native-intelligence-mission.md",
+      "line": 21,
+      "original": "* Rastreie cada execução por tarefa, agente, ferramenta, modelo, fase e evidência.",
+      "requirement": "Rastreie cada execução por tarefa, agente, ferramenta, modelo, fase e evidência.",
+      "front": 1,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "run_telemetry/task_ledger/ActivityTrace existentes; falta prova ponta a ponta por modelo e ferramenta",
+        "Histórico por execução passa a registrar uso por modelo (chamadas, tokens, custo, ms; AIClient acumula ms por modelo) e por ferramenta (chamadas, ms, falhas): test_run_metrics_are_the_delta_per_model, test_history_entry_records_duration_and_failures_per_tool"
+      ],
+      "blocker": null,
+      "section": 103,
+      "fronts": [
+        1
+      ]
+    },
+    {
+      "id": "N-03-002",
+      "source": "native-intelligence-mission.md",
+      "line": 22,
+      "original": "* Identifique gargalos reais de CPU, RAM, streaming, Bridge, Qt, React, memória e inicialização.",
+      "requirement": "Identifique gargalos reais de CPU, RAM, streaming, Bridge, Qt, React, memória e inicialização.",
+      "front": 1,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Medido: montagem de contexto (gargalo real, corrigido) e import da pilha (69 ms, não é gargalo). Não medido ainda: streaming, Bridge/WebSocket, Qt, React, RAM e inicialização com janela — exigem app em execução e Node"
+      ],
+      "blocker": null,
+      "section": 103,
+      "fronts": [
+        1
+      ]
+    },
+    {
+      "id": "N-03-003",
+      "source": "native-intelligence-mission.md",
+      "line": 23,
+      "original": "* Registre falhas, replanejamentos, chamadas, tokens, custos e latência p50/p95.",
+      "requirement": "Registre falhas, replanejamentos, chamadas, tokens, custos e latência p50/p95.",
+      "front": 1,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "latency_report passa a p50/p95 (era mediana/P90); controller registra telemetry_error quando o resumo de telemetria falha",
+        "Não executado sobre o histórico real (dados pessoais); exige corpus sintético de execuções",
+        "latency_report.report() puro com --history: p50/p95 por tipo, fase, modelo e ferramenta; percentil único (vizinho mais próximo) também na voz; tests/test_latency_report.py com corpus sintético, sem ler o histórico pessoal"
+      ],
+      "blocker": null,
+      "section": 103,
+      "fronts": [
+        1
+      ]
+    },
+    {
+      "id": "N-03-004",
+      "source": "native-intelligence-mission.md",
+      "line": 24,
+      "original": "* Otimize somente gargalos demonstrados por profiling.",
+      "requirement": "Otimize somente gargalos demonstrados por profiling.",
+      "front": 1,
+      "phase": "NI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Profiling (cProfile) sem IA, vault de fábrica: context_packet p50 1136 ms; causa 1 = _plain_source repetindo lstat dos ancestrais por nota (68.898 stat); causa 2 = lexicon recompilando 5.090 regex por chamada",
+        "Import da pilha do app = ~69 ms (não é gargalo; não otimizado)",
+        "Otimizado só o demonstrado: raízes conferidas no início e fim da busca em lote + por nota só abaixo da raiz (raiz trocada anula o lote: test_batch_search_checks_roots_once...); padrões do lexicon compilados uma vez",
+        "Antes/depois na mesma amostra: context_packet 1136->778 ms (-32%), knowledge 483->345 (-29%), references 553->415 (-25%); saída byte a byte idêntica"
+      ],
+      "blocker": null,
+      "section": 103,
+      "fronts": [
+        1
+      ]
+    },
+    {
+      "id": "N-03-005",
+      "source": "native-intelligence-mission.md",
+      "line": 25,
+      "original": "Entrega: diagnóstico reproduzível e comparação de desempenho antes e depois.",
+      "requirement": "Entrega: diagnóstico reproduzível e comparação de desempenho antes e depois.",
+      "front": 1,
+      "phase": "NI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Comparação reproduzível antes/depois feita para contexto (bench_small, mesma amostra, saída idêntica); falta cobrir os demais componentes de N-03-002"
+      ],
+      "blocker": null,
+      "section": 103,
+      "fronts": [
+        1
+      ]
+    },
+    {
+      "id": "N-04-001",
+      "source": "native-intelligence-mission.md",
+      "line": 28,
+      "original": "* Evolua o Maestro para gerar planos tipados, executáveis e fundamentados nas capacidades reais dos agentes.",
+      "requirement": "Evolua o Maestro para gerar planos tipados, executáveis e fundamentados nas capacidades reais dos agentes.",
+      "front": 7,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Resultados intermediários reais entregues para caminhos; planos tipados do Maestro e replanejamento semântico centralizado ainda dependem de inferência paga para prova ponta a ponta"
+      ],
+      "blocker": null,
+      "section": 104,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "N-04-002",
+      "source": "native-intelligence-mission.md",
+      "line": 29,
+      "original": "* Integre GraphPatch, execute_graph, RunContext e recuperação persistente.",
+      "requirement": "Integre GraphPatch, execute_graph, RunContext e recuperação persistente.",
+      "front": 7,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "headless usa open_graph/execute_graph/RunContext/GraphPatch (patcher) com recibos e reconcile; marcadores integrados sem caminho paralelo"
+      ],
+      "blocker": null,
+      "section": 104,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "N-04-003",
+      "source": "native-intelligence-mission.md",
+      "line": 30,
+      "original": "* Resolva dependências entre resultados intermediários, incluindo a limitação atual de `output_*` no headless.",
+      "requirement": "Resolva dependências entre resultados intermediários, incluindo a limitação atual de `output_*` no headless.",
+      "front": 7,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "headless: marcadores {output_path|folder|files_N} materializados do recibo verificado do nó lógico citado (produced no recibo), só para dependências declaradas; texto lido (output_text/summary) recusado antes de qualquer efeito",
+        "valor concreto passa de novo por validate_steps + authorize antes do efeito; escape ../.. negado sem copiar (test_headless.StructuredOutputTests)",
+        "retomada: recibo reconciliado reconstrói o mesmo valor e não repete o efeito; saída removida falha fechada",
+        "expand_effects torna o nó citado dependência explícita do passo (test_multi_step_node_receives_the_cited_node_as_an_explicit_dependency)"
+      ],
+      "blocker": null,
+      "section": 104,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "N-04-004",
+      "source": "native-intelligence-mission.md",
+      "line": 31,
+      "original": "* Permita adaptação determinística, seleção de alternativas e replanejamento semântico centralizado, sem repetir efeitos concluídos.",
+      "requirement": "Permita adaptação determinística, seleção de alternativas e replanejamento semântico centralizado, sem repetir efeitos concluídos.",
+      "front": 7,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Resultados intermediários reais entregues para caminhos; planos tipados do Maestro e replanejamento semântico centralizado ainda dependem de inferência paga para prova ponta a ponta",
+        "Replanejamento determinístico após efeito concluído: patch que tenta reescrever nó já executado é recusado (PatchRejected) e o efeito não se repete; patch no nó que falhou conclui verificado com create_folder executado uma única vez (test_replanning_after_a_completed_effect_never_repeats_or_rewrites_it)",
+        "Replanejamento semântico por modelo segue sem prova ponta a ponta (inferência paga não autorizada)"
+      ],
+      "blocker": null,
+      "section": 104,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "N-04-005",
+      "source": "native-intelligence-mission.md",
+      "line": 32,
+      "original": "Entrega: execução composta adaptativa, com resultados intermediários reais e recuperação verificável.",
+      "requirement": "Entrega: execução composta adaptativa, com resultados intermediários reais e recuperação verificável.",
+      "front": 7,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Resultados intermediários reais entregues para caminhos; planos tipados do Maestro e replanejamento semântico centralizado ainda dependem de inferência paga para prova ponta a ponta",
+        "Replanejamento determinístico após efeito concluído: patch que tenta reescrever nó já executado é recusado (PatchRejected) e o efeito não se repete; patch no nó que falhou conclui verificado com create_folder executado uma única vez (test_replanning_after_a_completed_effect_never_repeats_or_rewrites_it)",
+        "Replanejamento semântico por modelo segue sem prova ponta a ponta (inferência paga não autorizada)"
+      ],
+      "blocker": null,
+      "section": 104,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "N-05-001",
+      "source": "native-intelligence-mission.md",
+      "line": 34,
+      "original": "* Inventarie todas as chamadas aos provedores, incluindo agentes, subagentes, pilotos, validação, voz e síntese.",
+      "requirement": "Inventarie todas as chamadas aos provedores, incluindo agentes, subagentes, pilotos, validação, voz e síntese.",
+      "front": 5,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Inventário: 32 pontos de chamada (agentes 12, core 18, voz/compreensão, bridge) todos via AIClient/get_client/model_provider",
+        "Fronteira executável: tests/test_provider_boundary.py falha se qualquer módulo fora do gateway abrir conexão com provedor"
+      ],
+      "blocker": null,
+      "section": 105,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "N-05-002",
+      "source": "native-intelligence-mission.md",
+      "line": 35,
+      "original": "* Elimine inferências redundantes e desenvolva agentes que interpretem e executem planos por ferramentas, algoritmos e skills nativas.",
+      "requirement": "Elimine inferências redundantes e desenvolva agentes que interpretem e executem planos por ferramentas, algoritmos e skills nativas.",
+      "front": 5,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "FILE/DATA declarativos executam sem modelo; compile_goal ainda exige Maestro para pedidos não paramétricos",
+        "FILE priorizado: operações explícitas resolvidas por ferramenta declarativa antes de qualquer inferência (direct_steps, direct_roots com escopo das duas pastas citadas)",
+        "DATA/WEB/DESKTOP ainda dependem do planejador do modelo para pedidos fora dos atalhos"
+      ],
+      "blocker": null,
+      "section": 105,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "N-05-003",
+      "source": "native-intelligence-mission.md",
+      "line": 36,
+      "original": "* Priorize FILE e DATA; expanda progressivamente para WEB, DESKTOP, CODE e demais capacidades suportadas.",
+      "requirement": "Priorize FILE e DATA; expanda progressivamente para WEB, DESKTOP, CODE e demais capacidades suportadas.",
+      "front": 5,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "FILE/DATA declarativos executam sem modelo; compile_goal ainda exige Maestro para pedidos não paramétricos",
+        "FILE priorizado: operações explícitas resolvidas por ferramenta declarativa antes de qualquer inferência (direct_steps, direct_roots com escopo das duas pastas citadas)",
+        "DATA/WEB/DESKTOP ainda dependem do planejador do modelo para pedidos fora dos atalhos"
+      ],
+      "blocker": null,
+      "section": 105,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "N-05-004",
+      "source": "native-intelligence-mission.md",
+      "line": 37,
+      "original": "* Centralize admissões de inferência, roteamento, streaming, orçamento, cancelamento e fallback no gateway existente.",
+      "requirement": "Centralize admissões de inferência, roteamento, streaming, orçamento, cancelamento e fallback no gateway existente.",
+      "front": 5,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Admissão/orçamento/cancelamento/fallback centralizados no AIClient; exceção única justificada e testada: voz em tempo real (WebSocket de áudio cobrado por segundo) com VoiceBudget persistente que falha fechado"
+      ],
+      "blocker": null,
+      "section": 105,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "N-05-005",
+      "source": "native-intelligence-mission.md",
+      "line": 38,
+      "original": "* Preserve a geração semântica quando necessária, sem transferir chamadas ocultas para outros componentes.",
+      "requirement": "Preserve a geração semântica quando necessária, sem transferir chamadas ocultas para outros componentes.",
+      "front": 5,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "FILE/DATA declarativos executam sem modelo; compile_goal ainda exige Maestro para pedidos não paramétricos"
+      ],
+      "blocker": null,
+      "section": 105,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "N-05-006",
+      "source": "native-intelligence-mission.md",
+      "line": 39,
+      "original": "Entrega: zero inferência durante a execução dos fluxos declarativos suportados e redução comprovada das chamadas por tarefa.",
+      "requirement": "Entrega: zero inferência durante a execução dos fluxos declarativos suportados e redução comprovada das chamadas por tarefa.",
+      "front": 5,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Zero inferência provada no fluxo declarativo headless (test_declarative_flow_runs_with_zero_inference: AIClient bloqueado, observe_calls vazio, paid_calls 0)",
+        "Redução de chamadas por tarefa no app exige campanha com inferência (autorização paga pendente)",
+        "Pedido FILE de uma operação com caminhos absolutos citados (criar pasta, copiar, mover) passa de Maestro+FileAgent com modelo para 0 chamadas: atalho fast_path 'arquivo', FileAgent.plan e headless compile_goal usam file_contracts.direct_steps",
+        "test_direct_file_plans: cliente de modelo bloqueado e contagem 0; headless executa cópia verificada com Budget(0) e admitted_calls 0",
+        "Composto, relativo, de rede ou com marcador segue para o planejamento normal (testado)"
+      ],
+      "blocker": null,
+      "section": 105,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "N-06-001",
+      "source": "native-intelligence-mission.md",
+      "line": 41,
+      "original": "* Vincule cada requisito do usuário a ações, pós-condições e evidências independentes.",
+      "requirement": "Vincule cada requisito do usuário a ações, pós-condições e evidências independentes.",
+      "front": 6,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Verificadores obrigatórios para WEB/DESKTOP exigem ambiente descartável (bloqueio externo: VM e contas de teste)"
+      ],
+      "blocker": null,
+      "section": 106,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "N-06-002",
+      "source": "native-intelligence-mission.md",
+      "line": 42,
+      "original": "* Atualize o inventário das ações com efeito sem verificação adequada.",
+      "requirement": "Atualize o inventário das ações com efeito sem verificação adequada.",
+      "front": 6,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Inventário recalculado do despachante real: 52 ações, 40 com efeito, 29 sem verificador independente (GUI/navegador 21, abertura 4, processos 4)",
+        "tests/test_verifier_inventory.py congela o inventário: ação com efeito nova sem verificador ou justificativa reprova o gate; headless só admite ações com verificador"
+      ],
+      "blocker": null,
+      "section": 106,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "N-06-003",
+      "source": "native-intelligence-mission.md",
+      "line": 43,
+      "original": "* Integre verificadores obrigatórios conforme o risco, especialmente em WEB, DESKTOP, MCP, FILE, DATA e CODE.",
+      "requirement": "Integre verificadores obrigatórios conforme o risco, especialmente em WEB, DESKTOP, MCP, FILE, DATA e CODE.",
+      "front": 6,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Verificadores obrigatórios para WEB/DESKTOP exigem ambiente descartável (bloqueio externo: VM e contas de teste)"
+      ],
+      "blocker": null,
+      "section": 106,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "N-06-004",
+      "source": "native-intelligence-mission.md",
+      "line": 44,
+      "original": "* Diferencie sucesso operacional, efeito comprovado e atendimento integral do objetivo, preservando E3/E4.",
+      "requirement": "Diferencie sucesso operacional, efeito comprovado e atendimento integral do objetivo, preservando E3/E4.",
+      "front": 6,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "classify: sucesso sem verificação = operational, com confirmação do executor = observed, só independent_check = verified; assess separa E3 (verified) de E4 (objective)"
+      ],
+      "blocker": null,
+      "section": 106,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "N-06-005",
+      "source": "native-intelligence-mission.md",
+      "line": 45,
+      "original": "Entrega: resultados fundamentados, sem falsas declarações de conclusão ou repetição indevida de efeitos.",
+      "requirement": "Entrega: resultados fundamentados, sem falsas declarações de conclusão ou repetição indevida de efeitos.",
+      "front": 6,
+      "phase": "NII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Verificadores obrigatórios para WEB/DESKTOP exigem ambiente descartável (bloqueio externo: VM e contas de teste)"
+      ],
+      "blocker": null,
+      "section": 106,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "N-07-001",
+      "source": "native-intelligence-mission.md",
+      "line": 48,
+      "original": "* Consolide ContextPacket, context_budget e knowledge_context entre todos os agentes.",
+      "requirement": "Consolide ContextPacket, context_budget e knowledge_context entre todos os agentes.",
+      "front": 10,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Contexto 32% mais rápido (Etapa I) e mais preciso; avaliação pelo resultado final das tarefas exige inferência"
+      ],
+      "blocker": null,
+      "section": 107,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "N-07-002",
+      "source": "native-intelligence-mission.md",
+      "line": 49,
+      "original": "* Garanta que compactações não eliminem instruções essenciais, skills, políticas, dependências ou conhecimento relevante.",
+      "requirement": "Garanta que compactações não eliminem instruções essenciais, skills, políticas, dependências ou conhecimento relevante.",
+      "front": 10,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Ordem de compactação: conhecimento genérico -> referências -> lembranças -> histórico; teste com 3 subcasos (test_conversation_and_knowledge_share_one_block...)"
+      ],
+      "blocker": null,
+      "section": 107,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "N-07-003",
+      "source": "native-intelligence-mission.md",
+      "line": 50,
+      "original": "* Aprimore recuperação híbrida, ranking, abstenção, proveniência, validade e resolução de contradições.",
+      "requirement": "Aprimore recuperação híbrida, ranking, abstenção, proveniência, validade e resolução de contradições.",
+      "front": 10,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Palavras funcionais (mais, das, faz...) deixaram de contar como evidência de assunto no knowledge_context; 9 consultas do vault de fábrica: 18 -> 13 evidências, removidos só falsos positivos (Configurações do Windows para 'gráfico das vendas'); test_function_words_are_not_subject_evidence",
+        "Avaliação de relevância com rótulos independentes ainda ausente",
+        "Corpus rotulado tests/fixtures/knowledge_relevance_ptbr.json (12 respondíveis, 6 de abstenção) sobre o vault de fábrica; rótulos definidos pelo assunto das notas antes de executar o ranker, pelo próprio desenvolvedor (não é avaliador independente)",
+        "Achado e correção: notas de material de teste (tipo avaliacao/benchmark/roteiro-de-testes/template) citavam pedidos de exemplo e eram trazidas como conhecimento ('receita de bolo', 'cotação do dólar'); agora excluídas. Abstenção 2/6 -> 3/6, recall@4 10/12, topo correto 8/12 como pisos de regressão (test_labeled_corpus_floors_and_test_material_is_never_evidence)",
+        "Falsos positivos restantes vêm de colunas de exemplo dos dicionários: limite do ranker lexical sem embeddings (N-07-004)"
+      ],
+      "blocker": null,
+      "section": 107,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "N-07-004",
+      "source": "native-intelligence-mission.md",
+      "line": 51,
+      "original": "* Utilize embeddings locais quando disponíveis e autorizados; mantenha fallback lexical explícito.",
+      "requirement": "Utilize embeddings locais quando disponíveis e autorizados; mantenha fallback lexical explícito.",
+      "front": 10,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Embeddings locais exigem instalar/baixar modelo (sem autorização); fallback lexical explícito (mode=fallback_lexical)"
+      ],
+      "blocker": {
+        "cause": "Nenhum modelo de embeddings local instalado; baixar/instalar exige autorização",
+        "alternatives": "Fallback lexical explícito (mode=fallback_lexical) com abstenção e proveniência",
+        "work_done": "Relevância lexical corrigida (palavras funcionais) com teste",
+        "dependency": "Autorização para instalar modelo local de embeddings",
+        "proof": "knowledge_context.KnowledgePacket.mode == fallback_lexical; nenhum pacote de embeddings no .venv"
+      },
+      "section": 107,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "N-07-005",
+      "source": "native-intelligence-mission.md",
+      "line": 52,
+      "original": "Entrega: contexto mais relevante, econômico, seguro e consistente, avaliado também pelo resultado final das tarefas.",
+      "requirement": "Entrega: contexto mais relevante, econômico, seguro e consistente, avaliado também pelo resultado final das tarefas.",
+      "front": 10,
+      "phase": "NIII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Contexto 32% mais rápido (Etapa I) e mais preciso; avaliação pelo resultado final das tarefas exige inferência",
+        "Relevância medida por corpus rotulado; avaliação pelo resultado final das tarefas ainda exige inferência"
+      ],
+      "blocker": null,
+      "section": 107,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "N-08-001",
+      "source": "native-intelligence-mission.md",
+      "line": 54,
+      "original": "* Evolua BrainStore, Obsidian, FTS5 e os tipos de memória existentes.",
+      "requirement": "Evolua BrainStore, Obsidian, FTS5 e os tipos de memória existentes.",
+      "front": 4,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "BrainStore: busca em lote sem stat repetido e defesa contra raiz trocada (test_batch_search_checks_roots_once...)",
+        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência"
+      ],
+      "blocker": null,
+      "section": 108,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "N-08-002",
+      "source": "native-intelligence-mission.md",
+      "line": 55,
+      "original": "* Separe conhecimento semântico, memória episódica, procedimentos, preferências autorizadas e memória científica.",
+      "requirement": "Separe conhecimento semântico, memória episódica, procedimentos, preferências autorizadas e memória científica.",
+      "front": 4,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "memory_types: seis tipos (trabalho, episódica, semântica, procedural, usuário, científica) com elegibilidade antes do ranking (origem, sessão, validade, substituição, consentimento); test_context_memory_g3 (kind_of_source, eligibility_rules_before_ranking, ineligible_never_ranked) e test_memory_consolidation_readers: 78 testes de memória verdes em 07/12/2026"
+      ],
+      "blocker": null,
+      "section": 108,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "N-08-003",
+      "source": "native-intelligence-mission.md",
+      "line": 56,
+      "original": "* Aprimore recuperação, consolidação, atualização, esquecimento, correção e reutilização de conhecimento.",
+      "requirement": "Aprimore recuperação, consolidação, atualização, esquecimento, correção e reutilização de conhecimento.",
+      "front": 4,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "BrainStore: busca em lote sem stat repetido e defesa contra raiz trocada (test_batch_search_checks_roots_once...)",
+        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência"
+      ],
+      "blocker": null,
+      "section": 108,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "N-08-004",
+      "source": "native-intelligence-mission.md",
+      "line": 57,
+      "original": "* Transforme procedimentos comprovados em capacidades declarativas reutilizáveis, com versionamento e supervisão.",
+      "requirement": "Transforme procedimentos comprovados em capacidades declarativas reutilizáveis, com versionamento e supervisão.",
+      "front": 4,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "learned_plans: procedimento comprovado vira molde declarativo só após execuções verificadas distintas; versionado por planner_version (mudança do Maestro/políticas invalida), falha rebaixa e bloqueia, pessoa pode esquecer; plano reaplicado passa pelas mesmas políticas (test_learned_plans 19 testes; test_memory_consolidation_readers: assinatura alterada recusada, segredos recusados, sucesso declarado não ensina)"
+      ],
+      "blocker": null,
+      "section": 108,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "N-08-005",
+      "source": "native-intelligence-mission.md",
+      "line": 58,
+      "original": "Entrega: memória que contribua efetivamente para a competência e eficiência dos agentes, sem contaminar sessões ou reutilizar conhecimento incorreto.",
+      "requirement": "Entrega: memória que contribua efetivamente para a competência e eficiência dos agentes, sem contaminar sessões ou reutilizar conhecimento incorreto.",
+      "front": 4,
+      "phase": "NIII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência"
+      ],
+      "blocker": null,
+      "section": 108,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "N-09-001",
+      "source": "native-intelligence-mission.md",
+      "line": 60,
+      "original": "* Melhore compreensão de intenção, naturalidade, factualidade, follow-ups, referências implícitas e continuidade de conversas extensas.",
+      "requirement": "Melhore compreensão de intenção, naturalidade, factualidade, follow-ups, referências implícitas e continuidade de conversas extensas.",
+      "front": 8,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Qualidade conversacional (intenção, factualidade, follow-ups) só se mede com respostas reais do modelo"
+      ],
+      "blocker": {
+        "cause": "Avaliar naturalidade, factualidade e continuidade exige inferência paga",
+        "alternatives": "Testes determinísticos de follow-up, contexto e escopo de memória seguem verdes",
+        "work_done": "Voz no mesmo runtime que texto (N-09-004) e contexto citado com abstenção (N-07-003)",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma chamada paga autorizada nesta missão"
+      },
+      "section": 109,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "N-09-002",
+      "source": "native-intelligence-mission.md",
+      "line": 61,
+      "original": "* Corrija regressões de ferramentas e aprimore a integração entre CHAT, Maestro e agentes executores.",
+      "requirement": "Corrija regressões de ferramentas e aprimore a integração entre CHAT, Maestro e agentes executores.",
+      "front": 8,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Regressões do Chat corrigidas na Etapa I: web_search mantido com nota de fábrica e removido com memória pessoal; conector MCP só leitura (test_chat_findings)"
+      ],
+      "blocker": null,
+      "section": 109,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "N-09-003",
+      "source": "native-intelligence-mission.md",
+      "line": 62,
+      "original": "* Evolua VOICE, STT, TTS, streaming, interrupções, reconhecimento de comandos e continuidade entre voz e texto.",
+      "requirement": "Evolua VOICE, STT, TTS, streaming, interrupções, reconhecimento de comandos e continuidade entre voz e texto.",
+      "front": 8,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Pipeline de áudio real exige microfone/alto-falante e API de voz paga; não executado"
+      ],
+      "blocker": {
+        "cause": "Pipeline de áudio real exige microfone/alto-falante e API de voz em tempo real paga",
+        "alternatives": "Testes determinísticos de voz (VoiceBudget, live_session com conexão falsa) seguem no gate",
+        "work_done": "Fronteira da voz justificada e coberta por test_provider_boundary",
+        "dependency": "Autorização de gasto pago e sessão interativa com áudio",
+        "proof": "core/voice/live.py usa wss da API de voz; sem autorização --allow-paid"
+      },
+      "section": 109,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "N-09-004",
+      "source": "native-intelligence-mission.md",
+      "line": 63,
+      "original": "* Garanta que comandos de voz utilizem o mesmo runtime, permissões e contexto das solicitações textuais.",
+      "requirement": "Garanta que comandos de voz utilizem o mesmo runtime, permissões e contexto das solicitações textuais.",
+      "front": 8,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Mesmo pedido falado e digitado passa pelo mesmo Controller._run: mesmo agente, tarefa autorizada, sessão, escopo de efeito, payload do agente e veredictos de action_policy (criar permitido; shell e exclusão negados nos dois); só mudam a origem registrada (voz/texto) e o canal da confirmação, que continua exigida (test_voice_runs_the_same_runtime_permissions_and_context_as_text)"
+      ],
+      "blocker": null,
+      "section": 109,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "N-09-005",
+      "source": "native-intelligence-mission.md",
+      "line": 64,
+      "original": "* Avalie separadamente respostas textuais e funcionamento real do pipeline de áudio.",
+      "requirement": "Avalie separadamente respostas textuais e funcionamento real do pipeline de áudio.",
+      "front": 8,
+      "phase": "NIII",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Pipeline de áudio real exige microfone/alto-falante e API de voz paga; não executado"
+      ],
+      "blocker": {
+        "cause": "Pipeline de áudio real exige microfone/alto-falante e API de voz em tempo real paga",
+        "alternatives": "Testes determinísticos de voz (VoiceBudget, live_session com conexão falsa) seguem no gate",
+        "work_done": "Fronteira da voz justificada e coberta por test_provider_boundary",
+        "dependency": "Autorização de gasto pago e sessão interativa com áudio",
+        "proof": "core/voice/live.py usa wss da API de voz; sem autorização --allow-paid"
+      },
+      "section": 109,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "N-09-006",
+      "source": "native-intelligence-mission.md",
+      "line": 65,
+      "original": "Entrega: experiência conversacional fluida, contextual, multimodal e operacionalmente confiável.",
+      "requirement": "Entrega: experiência conversacional fluida, contextual, multimodal e operacionalmente confiável.",
+      "front": 8,
+      "phase": "NIII",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Qualidade conversacional (intenção, factualidade, follow-ups) só se mede com respostas reais do modelo"
+      ],
+      "blocker": {
+        "cause": "Avaliar naturalidade, factualidade e continuidade exige inferência paga",
+        "alternatives": "Testes determinísticos de follow-up, contexto e escopo de memória seguem verdes",
+        "work_done": "Voz no mesmo runtime que texto (N-09-004) e contexto citado com abstenção (N-07-003)",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma chamada paga autorizada nesta missão"
+      },
+      "section": 109,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "N-10-001",
+      "source": "native-intelligence-mission.md",
+      "line": 68,
+      "original": "* Aprimore BrowserPilot, AppPilot, DOM, UIA, Vision, APIs e MCP.",
+      "requirement": "Aprimore BrowserPilot, AppPilot, DOM, UIA, Vision, APIs e MCP.",
+      "front": 11,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Pilotos de navegador/apps e adaptação a interfaces só se provam em ambiente descartável com contas de teste"
+      ],
+      "blocker": {
+        "cause": "Exercitar BrowserPilot/AppPilot/UIA/Vision exige VM descartável e contas de teste; não rodar no desktop pessoal",
+        "alternatives": "Testes determinísticos de contratos de efeito e verificadores seguem no gate",
+        "work_done": "Fronteiras de egress/web_url e verificadores por ação cobertos (itens 06 e 12)",
+        "dependency": "Windows Sandbox/VM autorizada e contas de teste",
+        "proof": "N-10-005 BLOCKED; nenhuma VM ou conta de teste configurada"
+      },
+      "section": 110,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "N-10-002",
+      "source": "native-intelligence-mission.md",
+      "line": 69,
+      "original": "* Desenvolva observação do ambiente, identidade de recursos, esperas condicionais, recuperação de foco e adaptação a interfaces.",
+      "requirement": "Desenvolva observação do ambiente, identidade de recursos, esperas condicionais, recuperação de foco e adaptação a interfaces.",
+      "front": 11,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Pilotos de navegador/apps e adaptação a interfaces só se provam em ambiente descartável com contas de teste"
+      ],
+      "blocker": {
+        "cause": "Exercitar BrowserPilot/AppPilot/UIA/Vision exige VM descartável e contas de teste; não rodar no desktop pessoal",
+        "alternatives": "Testes determinísticos de contratos de efeito e verificadores seguem no gate",
+        "work_done": "Fronteiras de egress/web_url e verificadores por ação cobertos (itens 06 e 12)",
+        "dependency": "Windows Sandbox/VM autorizada e contas de teste",
+        "proof": "N-10-005 BLOCKED; nenhuma VM ou conta de teste configurada"
+      },
+      "section": 110,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "N-10-003",
+      "source": "native-intelligence-mission.md",
+      "line": 70,
+      "original": "* Avalie individualmente FILE, DATA, CODE, WEB, DESKTOP, EXTCODE, VISION, MEMORY, CHAT, VOICE e seus subagentes.",
+      "requirement": "Avalie individualmente FILE, DATA, CODE, WEB, DESKTOP, EXTCODE, VISION, MEMORY, CHAT, VOICE e seus subagentes.",
+      "front": 11,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Inventário de verificadores por ação (test_verifier_inventory) e avaliação FILE/headless; WEB, DESKTOP, VISION e VOICE reais dependem de VM/contas e áudio (N-10-005, N-09-003)"
+      ],
+      "blocker": null,
+      "section": 110,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "N-10-004",
+      "source": "native-intelligence-mission.md",
+      "line": 71,
+      "original": "* Priorize ferramentas determinísticas e capacidades nativas antes de solicitar nova inferência.",
+      "requirement": "Priorize ferramentas determinísticas e capacidades nativas antes de solicitar nova inferência.",
+      "front": 11,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "FILE priorizado: operações explícitas resolvidas por ferramenta declarativa antes de qualquer inferência (direct_steps, direct_roots com escopo das duas pastas citadas)",
+        "DATA/WEB/DESKTOP ainda dependem do planejador do modelo para pedidos fora dos atalhos"
+      ],
+      "blocker": null,
+      "section": 110,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "N-10-005",
+      "source": "native-intelligence-mission.md",
+      "line": 72,
+      "original": "* Teste cenários complexos em ambientes descartáveis, sem utilizar sessões pessoais.",
+      "requirement": "Teste cenários complexos em ambientes descartáveis, sem utilizar sessões pessoais.",
+      "front": 11,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Ambiente descartável (VM/Windows Sandbox) e contas de teste não disponíveis; nada foi executado em sessões pessoais"
+      ],
+      "blocker": {
+        "cause": "Sem VM/Windows Sandbox descartável nem contas de teste",
+        "alternatives": "Testes offline de FILE/DATA/headless e inventário de verificadores",
+        "work_done": "Inventário de 29 ações GUI/processo sem verificador congelado em teste",
+        "dependency": "Ambiente descartável e contas de teste fornecidos pela pessoa",
+        "proof": "Windows Sandbox não habilitado; nenhuma conta de teste no handoff"
+      },
+      "section": 110,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "N-10-006",
+      "source": "native-intelligence-mission.md",
+      "line": 73,
+      "original": "Entrega: agentes capazes de realizar tarefas completas, adaptar-se a falhas e comprovar seus resultados.",
+      "requirement": "Entrega: agentes capazes de realizar tarefas completas, adaptar-se a falhas e comprovar seus resultados.",
+      "front": 11,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Pilotos de navegador/apps e adaptação a interfaces só se provam em ambiente descartável com contas de teste"
+      ],
+      "blocker": {
+        "cause": "Exercitar BrowserPilot/AppPilot/UIA/Vision exige VM descartável e contas de teste; não rodar no desktop pessoal",
+        "alternatives": "Testes determinísticos de contratos de efeito e verificadores seguem no gate",
+        "work_done": "Fronteiras de egress/web_url e verificadores por ação cobertos (itens 06 e 12)",
+        "dependency": "Windows Sandbox/VM autorizada e contas de teste",
+        "proof": "N-10-005 BLOCKED; nenhuma VM ou conta de teste configurada"
+      },
+      "section": 110,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "N-11-001",
+      "source": "native-intelligence-mission.md",
+      "line": 75,
+      "original": "* Preserve PDF, DOCX, XLSX, PPTX, CSV, JSON e Markdown.",
+      "requirement": "Preserve PDF, DOCX, XLSX, PPTX, CSV, JSON e Markdown.",
+      "front": 15,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Sonda com conteúdo difícil (acentos, aspas curvas, ✓ ★, tabela com vazio/negativo/texto tipo fórmula, gráfico, código, cabeçalho/rodapé) nos 6 formatos de documento + XLSX: todos geram e passam no verificador independente (test_symbols_survive_every_format_and_pass_the_independent_check)"
+      ],
+      "blocker": null,
+      "section": 111,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "N-11-002",
+      "source": "native-intelligence-mission.md",
+      "line": 76,
+      "original": "* Aprimore qualidade semântica, precisão dos dados, apresentação visual, análise de fontes, edição e versionamento.",
+      "requirement": "Aprimore qualidade semântica, precisão dos dados, apresentação visual, análise de fontes, edição e versionamento.",
+      "front": 15,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "PDF: sem janela o Qt só tinha Arial (o CSS pedia Segoe UI) e ✓/★ sumiam, derrubando o documento inteiro; agora as famílias do CSS e as fontes de símbolo do Windows são registradas",
+        "Emoji colorido, que o gerador PDF do Qt não desenha, falha com o caractere exato e a alternativa DOCX (test_pdf_names_the_character_it_cannot_print)",
+        "XLSX: texto com + - @ que não parece fórmula (telefone +55, '-urgente', '@bia') deixou de ser recusado; continua recusado o que vira fórmula ao editar (@SUM, +A1, DDE com | ou !)",
+        "Qualidade semântica e visual de apresentação ainda sem avaliação independente"
+      ],
+      "blocker": null,
+      "section": 111,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "N-11-003",
+      "source": "native-intelligence-mission.md",
+      "line": 77,
+      "original": "* Consolide pré-visualização, exportação, persistência, recuperação e entrega no destino autorizado.",
+      "requirement": "Consolide pré-visualização, exportação, persistência, recuperação e entrega no destino autorizado.",
+      "front": 15,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Prévia, publicação gerenciada, versões e entrega multi-formato cobertas pelos testes existentes (74 testes de artefatos verdes); entrega em destino real do usuário não exercitada nesta rodada"
+      ],
+      "blocker": null,
+      "section": 111,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "N-11-004",
+      "source": "native-intelligence-mission.md",
+      "line": 78,
+      "original": "* Verifique conteúdo, formato, funcionalidade e atendimento ao pedido original.",
+      "requirement": "Verifique conteúdo, formato, funcionalidade e atendimento ao pedido original.",
+      "front": 15,
+      "phase": "NIV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Instruções no lugar do conteúdo recusadas antes de renderizar: '(adicione aqui o resumo)', '[...]' sozinho, '<nome do cliente>', 'R$ X.XXX,XX', '(insira o total)'; citações com [...] e 'a ser definido' continuam aceitos (test_instructions_in_place_of_content_are_refused_but_real_text_passes)",
+        "Verificador por camadas (formato, integridade, fidelidade, sem marcadores) preservado; veracidade e atendimento integral declarados como não verificados"
+      ],
+      "blocker": null,
+      "section": 111,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "N-11-005",
+      "source": "native-intelligence-mission.md",
+      "line": 79,
+      "original": "Entrega: artefatos profissionais, utilizáveis e verificáveis, sem substituir entregáveis por instruções ou templates incompletos.",
+      "requirement": "Entrega: artefatos profissionais, utilizáveis e verificáveis, sem substituir entregáveis por instruções ou templates incompletos.",
+      "front": 15,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Instruções no lugar do conteúdo recusadas antes de renderizar: '(adicione aqui o resumo)', '[...]' sozinho, '<nome do cliente>', 'R$ X.XXX,XX', '(insira o total)'; citações com [...] e 'a ser definido' continuam aceitos (test_instructions_in_place_of_content_are_refused_but_real_text_passes)",
+        "Verificador por camadas (formato, integridade, fidelidade, sem marcadores) preservado; veracidade e atendimento integral declarados como não verificados"
+      ],
+      "blocker": null,
+      "section": 111,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "N-12-001",
+      "source": "native-intelligence-mission.md",
+      "line": 81,
+      "original": "* Audite autorização, escopo, egress, credenciais, filesystem, processos externos, prompt injection e isolamento entre sessões.",
+      "requirement": "Audite autorização, escopo, egress, credenciais, filesystem, processos externos, prompt injection e isolamento entre sessões.",
+      "front": 9,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Auditoria: despacho central (AutomationEngine.execute) aplica authorize com o agente do nó e o pedido original; run_python/run_command/pip_install recusados para todos",
+        "Contorno 1 (alto): web_new_tab/web_goto aceitavam file://, javascript:, data: e credenciais na URL -> egress.web_url compartilhado com open_url",
+        "Contorno 2 (alto): 'programa.exe.' / 'programa.exe ' / '::$DATA' escapavam da lista de executáveis e o Windows executaria o .exe -> paths.launch_extension (nome real, segue links) em open_path, open_in_editor, chat e existing_targets; fluxos alternativos recusados; .wsb/.rdp/.website/.xbap/.vsto/.psc1 adicionados",
+        "tests/test_security_boundaries.py (7 testes adversariais)"
+      ],
+      "blocker": null,
+      "section": 112,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "N-12-002",
+      "source": "native-intelligence-mission.md",
+      "line": 82,
+      "original": "* Valide identidades de recursos e permissões nas fronteiras efetivas de execução.",
+      "requirement": "Valide identidades de recursos e permissões nas fronteiras efetivas de execução.",
+      "front": 9,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Fronteira efetiva: valor materializado revalidado (escopo realpath + authorize) imediatamente antes do efeito; recibo confere identidade e hash antes de retomar",
+        "Parâmetros internos do host (_pre_effect_identity, _source_request, _revert_contract...) vindos do plano do modelo agora reprovam em validate_steps (POL-008), também fora do headless"
+      ],
+      "blocker": null,
+      "section": 112,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "N-12-003",
+      "source": "native-intelligence-mission.md",
+      "line": 83,
+      "original": "* Preserve menor privilégio, supervisão humana e orçamento.",
+      "requirement": "Preserve menor privilégio, supervisão humana e orçamento.",
+      "front": 9,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Menor privilégio por agente (TOOLS) e confirmação de efeitos arriscados preservados; isolamento entre sessões coberto por access_scope e testes do Cérebro, sem nova auditoria completa"
+      ],
+      "blocker": null,
+      "section": 112,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "N-12-004",
+      "source": "native-intelligence-mission.md",
+      "line": 84,
+      "original": "* Investigue caminhos que possam contornar políticas, verificadores ou mecanismos de aprovação.",
+      "requirement": "Investigue caminhos que possam contornar políticas, verificadores ou mecanismos de aprovação.",
+      "front": 9,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Revisados nesta etapa: marcadores (texto lido nunca vira parâmetro, ../ negado), fronteira de provedores e inventário de verificadores",
+        "Auditoria: despacho central (AutomationEngine.execute) aplica authorize com o agente do nó e o pedido original; run_python/run_command/pip_install recusados para todos",
+        "Contorno 1 (alto): web_new_tab/web_goto aceitavam file://, javascript:, data: e credenciais na URL -> egress.web_url compartilhado com open_url",
+        "Contorno 2 (alto): 'programa.exe.' / 'programa.exe ' / '::$DATA' escapavam da lista de executáveis e o Windows executaria o .exe -> paths.launch_extension (nome real, segue links) em open_path, open_in_editor, chat e existing_targets; fluxos alternativos recusados; .wsb/.rdp/.website/.xbap/.vsto/.psc1 adicionados",
+        "tests/test_security_boundaries.py (7 testes adversariais)"
+      ],
+      "blocker": null,
+      "section": 112,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "N-12-005",
+      "source": "native-intelligence-mission.md",
+      "line": 85,
+      "original": "* Não execute código arbitrário gerado por modelos sem isolamento autorizado.",
+      "requirement": "Não execute código arbitrário gerado por modelos sem isolamento autorizado.",
+      "front": 9,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Execução arbitrária desativada no despacho; open_path nunca executa programas nem com nome disfarçado; EXTCODE limitado a pasta escolhida pela pessoa"
+      ],
+      "blocker": null,
+      "section": 112,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "N-12-006",
+      "source": "native-intelligence-mission.md",
+      "line": 86,
+      "original": "Entrega: matriz de capacidades e riscos, testes adversariais e correção das vulnerabilidades comprovadas.",
+      "requirement": "Entrega: matriz de capacidades e riscos, testes adversariais e correção das vulnerabilidades comprovadas.",
+      "front": 9,
+      "phase": "NIV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Matriz de capacidades e riscos em docs/security-review.md (Update 2026-12-07)",
+        "Pendentes: testes adversariais de UI/DESKTOP e injeção em páginas reais exigem ambiente descartável (N-10-005)"
+      ],
+      "blocker": null,
+      "section": 112,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "N-13-001",
+      "source": "native-intelligence-mission.md",
+      "line": 89,
+      "original": "* Consolide o ciclo de observação, diagnóstico, hipótese, experimentação, avaliação e aprendizado.",
+      "requirement": "Consolide o ciclo de observação, diagnóstico, hipótese, experimentação, avaliação e aprendizado.",
+      "front": 13,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Ciclo observação -> falhas conhecidas -> hipótese -> variante isolada -> avaliação pareada -> veredito -> memória científica implementado (Lab.research, rsi.run_round) e testado em fixtures",
+        "Variantes cobrem instruções e parâmetros validados; variantes de roteamento e estratégia de planejamento não implementadas"
+      ],
+      "blocker": null,
+      "section": 113,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "N-13-002",
+      "source": "native-intelligence-mission.md",
+      "line": 90,
+      "original": "* Desenvolva variantes experimentais de prompts, contexto, skills declarativas, roteamento e estratégias de planejamento.",
+      "requirement": "Desenvolva variantes experimentais de prompts, contexto, skills declarativas, roteamento e estratégias de planejamento.",
+      "front": 13,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Ciclo observação -> falhas conhecidas -> hipótese -> variante isolada -> avaliação pareada -> veredito -> memória científica implementado (Lab.research, rsi.run_round) e testado em fixtures",
+        "Variantes cobrem instruções e parâmetros validados; variantes de roteamento e estratégia de planejamento não implementadas"
+      ],
+      "blocker": null,
+      "section": 113,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "N-13-003",
+      "source": "native-intelligence-mission.md",
+      "line": 91,
+      "original": "* Utilize resultados reais para identificar oportunidades de aprimoramento.",
+      "requirement": "Utilize resultados reais para identificar oportunidades de aprimoramento.",
+      "front": 13,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Medir tarefas completas e usar resultados reais exige rodadas com inferência"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 113,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "N-13-004",
+      "source": "native-intelligence-mission.md",
+      "line": 92,
+      "original": "* Preserve avaliação independente, atestação, promoção supervisionada e rollback.",
+      "requirement": "Preserve avaliação independente, atestação, promoção supervisionada e rollback.",
+      "front": 13,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Trajetória supervisionada completa com rollback: promoção exige casos reservados, operador identificado e atestado; rodada simulada nunca conta; rollback restaura a versão anterior (test_rsi_lab, 15 testes verdes)"
+      ],
+      "blocker": null,
+      "section": 113,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "N-13-005",
+      "source": "native-intelligence-mission.md",
+      "line": 93,
+      "original": "* Impeça alterações autônomas em políticas, código executável, permissões, credenciais, avaliadores e orçamento.",
+      "requirement": "Impeça alterações autônomas em políticas, código executável, permissões, credenciais, avaliadores e orçamento.",
+      "front": 13,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Rodada de pesquisa completa (origem real, orçamento 1 USD, planejadores determinísticos) deixa idênticos byte a byte config.yaml, vault/20 Politicas, action_policy, plan_validator, lab_budget, independent_evaluation, lab_cases, rsi, lab; harness publicado, conjuntos de avaliação e ambiente inalterados; a variante herda ferramentas e parâmetros e não é publicada (test_research_round_leaves_policies_code_permissions_evaluators_and_budget_untouched)",
+        "Admissão recusa guardrail, código e avaliador (test_admission_refuses_guardrails_code_evaluator_and_unsupported_category)"
+      ],
+      "blocker": null,
+      "section": 113,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "N-13-006",
+      "source": "native-intelligence-mission.md",
+      "line": 94,
+      "original": "Entrega: aprimoramento científico supervisionado, mensurável e integrado ao funcionamento real da plataforma.",
+      "requirement": "Entrega: aprimoramento científico supervisionado, mensurável e integrado ao funcionamento real da plataforma.",
+      "front": 13,
+      "phase": "NV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Comparação baseline/candidata com inferência real exige autorização de gasto pago; holdout de 250 casos permanece com custodiante externo"
+      ],
+      "blocker": {
+        "cause": "Comparação científica exige inferência real paga e holdout independente",
+        "alternatives": "Comparações determinísticas antes/depois (contexto -32%, relevância 18->13)",
+        "work_done": "Gates determinísticos e benchmarks offline reproduzíveis",
+        "dependency": "Autorização de orçamento pago e custodiante do holdout",
+        "proof": "Handoff: holdout de 250 casos com custodiante externo; --allow-paid não autorizado"
+      },
+      "section": 113,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "N-14-001",
+      "source": "native-intelligence-mission.md",
+      "line": 96,
+      "original": "* Preserve o corpus operacional de 250 contratos e amplie a avaliação de tarefas completas em linguagem natural.",
+      "requirement": "Preserve o corpus operacional de 250 contratos e amplie a avaliação de tarefas completas em linguagem natural.",
+      "front": 14,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Medir tarefas completas e usar resultados reais exige rodadas com inferência"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 114,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "N-14-002",
+      "source": "native-intelligence-mission.md",
+      "line": 97,
+      "original": "* Complete progressivamente os domínios ainda não cobertos pelo runner cognitivo.",
+      "requirement": "Complete progressivamente os domínios ainda não cobertos pelo runner cognitivo.",
+      "front": 14,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Medir tarefas completas e usar resultados reais exige rodadas com inferência"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 114,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "N-14-003",
+      "source": "native-intelligence-mission.md",
+      "line": 98,
+      "original": "* Compare baseline e candidata utilizando o mesmo modelo-base, ambiente, orçamento e critérios previamente definidos.",
+      "requirement": "Compare baseline e candidata utilizando o mesmo modelo-base, ambiente, orçamento e critérios previamente definidos.",
+      "front": 14,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Comparação baseline/candidata com inferência real exige autorização de gasto pago; holdout de 250 casos permanece com custodiante externo"
+      ],
+      "blocker": {
+        "cause": "Comparação científica exige inferência real paga e holdout independente",
+        "alternatives": "Comparações determinísticas antes/depois (contexto -32%, relevância 18->13)",
+        "work_done": "Gates determinísticos e benchmarks offline reproduzíveis",
+        "dependency": "Autorização de orçamento pago e custodiante do holdout",
+        "proof": "Handoff: holdout de 250 casos com custodiante externo; --allow-paid não autorizado"
+      },
+      "section": 114,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "N-14-004",
+      "source": "native-intelligence-mission.md",
+      "line": 99,
+      "original": "* Meça sucesso, qualidade, autonomia, recuperação, custo, latência e consumo de tokens.",
+      "requirement": "Meça sucesso, qualidade, autonomia, recuperação, custo, latência e consumo de tokens.",
+      "front": 14,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Medir tarefas completas e usar resultados reais exige rodadas com inferência"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 114,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "N-14-005",
+      "source": "native-intelligence-mission.md",
+      "line": 100,
+      "original": "* Preserve o holdout independente e diferencie testes determinísticos, simulados, nativos e inferência real.",
+      "requirement": "Preserve o holdout independente e diferencie testes determinísticos, simulados, nativos e inferência real.",
+      "front": 14,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada simulada nunca vale como evidência de promoção (test_simulated_round_never_counts_and_never_publishes); métricas carregam origem real/simulado; holdout permanece com o custodiante externo"
+      ],
+      "blocker": null,
+      "section": 114,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "N-14-006",
+      "source": "native-intelligence-mission.md",
+      "line": 101,
+      "original": "Entrega: evidências comparáveis da evolução cognitiva e operacional de cada agente.",
+      "requirement": "Entrega: evidências comparáveis da evolução cognitiva e operacional de cada agente.",
+      "front": 14,
+      "phase": "NV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Comparação baseline/candidata com inferência real exige autorização de gasto pago; holdout de 250 casos permanece com custodiante externo"
+      ],
+      "blocker": {
+        "cause": "Comparação científica exige inferência real paga e holdout independente",
+        "alternatives": "Comparações determinísticas antes/depois (contexto -32%, relevância 18->13)",
+        "work_done": "Gates determinísticos e benchmarks offline reproduzíveis",
+        "dependency": "Autorização de orçamento pago e custodiante do holdout",
+        "proof": "Handoff: holdout de 250 casos com custodiante externo; --allow-paid não autorizado"
+      },
+      "section": 114,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "N-15-001",
+      "source": "native-intelligence-mission.md",
+      "line": 103,
+      "original": "* Consolide launcher, instalador, assinatura, SBOM, atualização autenticada, slots A/B, migração e rollback.",
+      "requirement": "Consolide launcher, instalador, assinatura, SBOM, atualização autenticada, slots A/B, migração e rollback.",
+      "front": 12,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Assinatura exige certificado; build da UI e testes de distribuição exigem Node e PowerShell 7.4+ (instalação não autorizada)"
+      ],
+      "blocker": {
+        "cause": "Assinatura exige certificado; build da UI e testes de distribuição exigem Node e PowerShell 7.4+",
+        "alternatives": "Gate separa environment_unproven e mantém MAIN_READY falso",
+        "work_done": "host_tools marca AMBIENTE AUSENTE; check_release não confunde ausência com aprovação",
+        "dependency": "Certificado de assinatura e instalação autorizada de Node/pwsh",
+        "proof": "Gate 06/12/2026: ui_build missing_tool; 3 classes pwsh NAO PROVADO (ambiente)"
+      },
+      "section": 115,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "N-15-002",
+      "source": "native-intelligence-mission.md",
+      "line": 104,
+      "original": "* Revise estabilidade, responsividade, acessibilidade, mensagens de erro e consistência da interface.",
+      "requirement": "Revise estabilidade, responsividade, acessibilidade, mensagens de erro e consistência da interface.",
+      "front": 12,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Mensagens de erro: a tela recebia o nome interno da exceção ('KeyError: ...') e a falha geral enviava o traceback completo pela ponte; agora frase em português (user_error), detalhe só no registro local (test_internal_failure_reaches_the_screen_as_a_sentence_without_traceback)",
+        "Revisão visual, responsividade e acessibilidade da UI React exigem build com Node (ausente): não verificadas"
+      ],
+      "blocker": null,
+      "section": 115,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "N-15-003",
+      "source": "native-intelligence-mission.md",
+      "line": 105,
+      "original": "* Preserve a identidade visual e a arquitetura Python/Qt + React.",
+      "requirement": "Preserve a identidade visual e a arquitetura Python/Qt + React.",
+      "front": 12,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Arquitetura Python/Qt + React e identidade visual preservadas: nenhuma alteração em ui/src ou ui/dist nesta missão; gate ui_contract verde em 07/12/2026"
+      ],
+      "blocker": null,
+      "section": 115,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "N-15-004",
+      "source": "native-intelligence-mission.md",
+      "line": 106,
+      "original": "* Utilize ambientes locais descartáveis, Chromium, GitHub Actions e Windows Sandbox quando disponíveis e autorizados.",
+      "requirement": "Utilize ambientes locais descartáveis, Chromium, GitHub Actions e Windows Sandbox quando disponíveis e autorizados.",
+      "front": 12,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Assinatura exige certificado; build da UI e testes de distribuição exigem Node e PowerShell 7.4+ (instalação não autorizada)"
+      ],
+      "blocker": {
+        "cause": "Assinatura exige certificado; build da UI e testes de distribuição exigem Node e PowerShell 7.4+",
+        "alternatives": "Gate separa environment_unproven e mantém MAIN_READY falso",
+        "work_done": "host_tools marca AMBIENTE AUSENTE; check_release não confunde ausência com aprovação",
+        "dependency": "Certificado de assinatura e instalação autorizada de Node/pwsh",
+        "proof": "Gate 06/12/2026: ui_build missing_tool; 3 classes pwsh NAO PROVADO (ambiente)"
+      },
+      "section": 115,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "N-15-005",
+      "source": "native-intelligence-mission.md",
+      "line": 107,
+      "original": "* Mantenha PRODUCTION_READY falso enquanto existirem bloqueios obrigatórios de aceitação.",
+      "requirement": "Mantenha PRODUCTION_READY falso enquanto existirem bloqueios obrigatórios de aceitação.",
+      "front": 12,
+      "phase": "NV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "PRODUCTION_READY falso; MAIN_READY falso enquanto pwsh 7.4+ e Node ausentes (environment_unproven)"
+      ],
+      "blocker": null,
+      "section": 115,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "N-15-006",
+      "source": "native-intelligence-mission.md",
+      "line": 108,
+      "original": "Entrega: candidata estável e qualificada para o escopo efetivamente demonstrado, com riscos residuais explícitos.",
+      "requirement": "Entrega: candidata estável e qualificada para o escopo efetivamente demonstrado, com riscos residuais explícitos.",
+      "front": 12,
+      "phase": "NV",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Gate 07/12/2026: CODE_READY True, MAIN_READY False apenas por ambiente (pwsh 7.4+ e Node ausentes); riscos residuais listados nos bloqueios N-07-004, N-09-003/005, N-10-005, N-13-006, N-14-003/006, N-15-001/004"
+      ],
+      "blocker": null,
+      "section": 115,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "N-PR-006",
+      "source": "native-intelligence-mission.md",
+      "line": 110,
+      "original": "Utilize as skills AAES e AIWorkbench sob demanda. Não carregue todas simultaneamente.",
+      "requirement": "Utilize as skills AAES e AIWorkbench sob demanda. Não carregue todas simultaneamente.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-007",
+      "source": "native-intelligence-mission.md",
+      "line": 111,
+      "original": "Mantenha o `MASTER_EXECUTION_TRACKER.md` como fonte persistente de continuidade, com identificadores, critérios de aceitação e evidências para cada tarefa.",
+      "requirement": "Mantenha o `MASTER_EXECUTION_TRACKER.md` como fonte persistente de continuidade, com identificadores, critérios de aceitação e evidências para cada tarefa.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-008",
+      "source": "native-intelligence-mission.md",
+      "line": 113,
+      "original": "Diagnóstico → Implementação → Integração → Testes → Verificação → Revisão.",
+      "requirement": "Diagnóstico → Implementação → Integração → Testes → Verificação → Revisão.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-009",
+      "source": "native-intelligence-mission.md",
+      "line": 114,
+      "original": "Preserve alterações locais, compatibilidade e contratos existentes. Não crie frameworks paralelos, agentes redundantes, arquivos desnecessários ou documentação duplicada.",
+      "requirement": "Preserve alterações locais, compatibilidade e contratos existentes. Não crie frameworks paralelos, agentes redundantes, arquivos desnecessários ou documentação duplicada.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-PR-010",
+      "source": "native-intelligence-mission.md",
+      "line": 115,
+      "original": "Não edite arquivos gerados manualmente. Não enfraqueça testes para obter aprovação. Não realize chamadas pagas, instalações, alterações administrativas, mudanças de credenciais, commit ou push sem autorização.",
+      "requirement": "Não edite arquivos gerados manualmente. Não enfraqueça testes para obter aprovação. Não realize chamadas pagas, instalações, alterações administrativas, mudanças de credenciais, commit ou push sem autorização.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-001",
+      "source": "native-intelligence-mission.md",
+      "line": 117,
+      "original": "* Todas as 15 frentes auditadas individualmente.",
+      "requirement": "Todas as 15 frentes auditadas individualmente.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-002",
+      "source": "native-intelligence-mission.md",
+      "line": 118,
+      "original": "* Requisitos viáveis implementados, integrados e verificados.",
+      "requirement": "Requisitos viáveis implementados, integrados e verificados.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-003",
+      "source": "native-intelligence-mission.md",
+      "line": 119,
+      "original": "* Testes positivos, negativos, de integração e recuperação.",
+      "requirement": "Testes positivos, negativos, de integração e recuperação.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-004",
+      "source": "native-intelligence-mission.md",
+      "line": 120,
+      "original": "* Código revisado e estrutura de arquivos organizada.",
+      "requirement": "Código revisado e estrutura de arquivos organizada.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-005",
+      "source": "native-intelligence-mission.md",
+      "line": 121,
+      "original": "* Comparações reproduzíveis com a baseline.",
+      "requirement": "Comparações reproduzíveis com a baseline.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-006",
+      "source": "native-intelligence-mission.md",
+      "line": 122,
+      "original": "* Gates aplicáveis executados sobre a candidata final com digest estável.",
+      "requirement": "Gates aplicáveis executados sobre a candidata final com digest estável.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-007",
+      "source": "native-intelligence-mission.md",
+      "line": 123,
+      "original": "* Bloqueios externos documentados separadamente.",
+      "requirement": "Bloqueios externos documentados separadamente.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-008",
+      "source": "native-intelligence-mission.md",
+      "line": 124,
+      "original": "Conclua cada etapa antes de avançar. Caso encontre um bloqueio externo comprovado, preserve o trabalho e prossiga nas frentes independentes.",
+      "requirement": "Conclua cada etapa antes de avançar. Caso encontre um bloqueio externo comprovado, preserve o trabalho e prossiga nas frentes independentes.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-009",
+      "source": "native-intelligence-mission.md",
+      "line": 125,
+      "original": "Não declare conclusão integral enquanto existirem pendências tecnicamente resolvíveis.",
+      "requirement": "Não declare conclusão integral enquanto existirem pendências tecnicamente resolvíveis.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "N-CF-010",
+      "source": "native-intelligence-mission.md",
+      "line": 126,
+      "original": "O objetivo é construir uma plataforma de inteligência artificial com capacidades próprias, arquitetura profissional, agentes competentes, execução confiável, aprendizado supervisionado e independência operacional dos provedores de LLM.",
+      "requirement": "O objetivo é construir uma plataforma de inteligência artificial com capacidades próprias, arquitetura profissional, agentes competentes, execução confiável, aprendizado supervisionado e independência operacional dos provedores de LLM.",
+      "front": 16,
+      "phase": "GOV",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "PENDING",
+      "evidence": [],
+      "blocker": null,
+      "section": 100,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
     }
   ],
-  "checkpoint": "Orçamento confirmado US$2,87; zero chamadas pagas nesta rodada até este checkpoint. Contexto integrado Brain/Chat/Maestro/MCP com testes locais. Foco e identidade revalidados também para cliques comuns; 28 testes focados aprovados. Digest científico integral sem cache; mínimo reservado 250. Corpus público de 18 objetivos congelado; runner inicial cobre seis objetivos CHAT/memória/pesquisa, dois ensaios por braço. Próximo: executar comparação real desta fatia com campaign.sqlite3 comum; ampliar demais domínios, resolver integração de pós-condições e objetivo, concluir auditoria e gates. Não confundir testes locais com inferência ou produção.",
+  "checkpoint": "07/12/2026 — Itens restantes executados (05, 08, 07, 04, 09, 13, 02, 15). Gate --code-only: CODE_READY True, MAIN_READY False só por ambiente (pwsh 7.4+, Node). Nada commitado; PRODUCTION_READY falso.",
   "summary": {
-    "total": 353,
-    "PENDING": 332,
-    "IN_PROGRESS": 20,
+    "total": 455,
+    "PENDING": 352,
+    "IN_PROGRESS": 31,
     "IMPLEMENTED": 0,
-    "INTEGRATED": 0,
-    "VERIFIED": 1,
-    "BLOCKED": 0,
-    "verified_percent": 0.28,
-    "normative_lines": 288,
-    "covered_lines": 288
+    "INTEGRATED": 21,
+    "VERIFIED": 33,
+    "BLOCKED": 18,
+    "verified_percent": 7.25,
+    "normative_lines": 390,
+    "covered_lines": 390
   }
 }

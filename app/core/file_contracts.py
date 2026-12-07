@@ -1,6 +1,7 @@
 """Declarative FILE plans. No shell, Python or executable-open tool in this domain."""
 import contextvars
 import os
+import re
 from pathlib import Path
 
 FIELDS = {'open_path': ('path',), 'list_files': ('path',), 'find_files': ('path', 'pattern'), 'read_file': ('path',),
@@ -41,7 +42,11 @@ def request_roots(task):
     from agents.subagents import PathResolver
     from core.paths import extract_path
     roots = PathResolver().run(task).data['folders']
+    transfer = direct_roots(task)
     explicit = extract_path(task)
+    if transfer:
+        # Copiar/mover explícito: as duas pastas citadas; o item movido não vira raiz (mover a raiz é proibido).
+        return sorted({os.path.realpath(p) for p in transfer + list(CONVERSATION_ROOTS.get()) if p})
     if explicit:
         roots.append(explicit)
     # Lote explícito de leitura: cada arquivo citado concede somente seu próprio caminho.
@@ -89,3 +94,47 @@ def validate(steps, roots, allow_delete=False):
             if action in ('delete_file', 'move_file') and path in roots:
                 return 'Operar a raiz inteira exige um procedimento separado; escolha arquivos internos.'
     return ''
+
+
+_QUOTED = r'"([^"\r\n]+)"'
+_DRIVE = re.compile(r'[A-Za-z]:[\\/]')
+_CREATE = re.compile(r'(?:crie|criar|cria)\s+(?:a\s+|uma\s+)?(?:nova\s+)?pasta\s+' + _QUOTED, re.I)
+_TRANSFER = re.compile(r'(copie|copiar|copia|mova|mover|move)\s+(?:o\s+arquivo\s+|a\s+pasta\s+)?' + _QUOTED
+                       + r'\s+para\s+(a\s+pasta\s+)?' + _QUOTED, re.I)
+
+
+def direct_steps(task):
+    """Pedido de UMA operação com caminhos absolutos entre aspas -> passos declarativos, sem modelo.
+    "Crie a pasta "C:\\x"", "Copie "C:\\a.txt" para a pasta "C:\\b"", "Mova "C:\\a" para "C:\\c"". Composto,
+    relativo, de rede ou ambíguo devolve None e segue para o planejamento normal."""
+    from core.paths import is_network_path
+    text = (task or '').strip().rstrip('.!')
+    created = _CREATE.fullmatch(text)
+    if created:
+        paths = [created[1]]
+        steps = [{'step': 1, 'action': 'create_folder', 'params': {'path': created[1]},
+                  'description': f'Criar a pasta {created[1]}'}]
+    else:
+        moved = _TRANSFER.fullmatch(text)
+        if not moved:
+            return None
+        verb, source, into, target = moved.groups()
+        action = 'copy_file' if verb.lower().startswith('cop') else 'move_file'
+        # "para a pasta X" ou X que já é pasta: o item entra nela com o mesmo nome; senão X é o novo caminho.
+        name = os.path.basename(source.rstrip('\\/'))
+        destination = os.path.join(target, name) if (into or os.path.isdir(target)) and name else target
+        paths = [source, target]
+        steps = [{'step': 1, 'action': action, 'params': {'source': source, 'destination': destination},
+                  'description': f'{"Copiar" if action == "copy_file" else "Mover"} {name or source}'}]
+    if any(not _DRIVE.match(path) or is_network_path(path) or '{' in path for path in paths):
+        return None
+    return steps
+
+
+def direct_roots(task):
+    """Escopo de uma transferência explícita: a pasta da origem e a do destino, ambas citadas pela pessoa."""
+    steps = direct_steps(task)
+    if not steps or steps[0]['action'] not in ('copy_file', 'move_file'):
+        return []
+    params = steps[0]['params']
+    return [os.path.dirname(params['source'].rstrip('\\/')), os.path.dirname(params['destination'])]

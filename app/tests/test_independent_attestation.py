@@ -15,6 +15,8 @@ from core.independent_evaluation import verify_attestation
 class IndependentAttestationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from core.host_tools import require_powershell7
+        pwsh = require_powershell7()
         cls.now = datetime.now(timezone.utc)
         cls.expected = {'run_id': 'fixture-run', 'candidate_sha256': 'a' * 64, 'baseline_sha256': 'b' * 64,
                         'dataset_sha256': 'c' * 64, 'evaluation_sha256': 'd' * 64,
@@ -36,7 +38,7 @@ try { @{ modulus=[Convert]::ToBase64String($rsa.ExportParameters($false).Modulus
  [Security.Cryptography.RSASignaturePadding]::Pss)) } | ConvertTo-Json -Compress
 } finally { $rsa.Dispose() }
 ''', encoding='utf-8')
-            process = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-File', str(script)],
+            process = subprocess.run([pwsh, '-NoProfile', '-NonInteractive', '-File', str(script)],
                                      input=cls.body.decode(), capture_output=True, text=True, timeout=15, check=True)
         signed = json.loads(process.stdout)
         cls.signature = base64.b64decode(signed['signature'])

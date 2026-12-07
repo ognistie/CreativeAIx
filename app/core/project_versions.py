@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 
 # Troca atomica com nova tentativa curta quando o Windows devolve "arquivo em uso" (antivirus/OneDrive segurando o
 # arquivo recem-gravado). Com os.replace puro, edicoes e "desfazer" falhavam de vez em quando sob carga.
-from core.atomic_io import replace_file
+from core.atomic_io import remove_tree, replace_file
 
 _edit_lock = threading.RLock()
 
@@ -246,7 +246,7 @@ def _versions(folder: str) -> list[str]:
 
 def _prune(folder: str) -> None:
     for old in _versions(folder)[:-MAX_VERSIONS]:
-        shutil.rmtree(os.path.join(folder, VERSIONS_DIR, old), ignore_errors=True)
+        remove_tree(os.path.join(folder, VERSIONS_DIR, old))
 
 
 def revert_last(folder: str) -> dict:

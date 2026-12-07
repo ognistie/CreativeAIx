@@ -47,6 +47,24 @@ def _fold(text: str) -> str:
     return "".join(c for c in text if not unicodedata.combining(c)).lower().strip()
 
 
+def _plain_below(root: Path, path: Path) -> bool:
+    """Como resumable_reads._plain_source, mas só abaixo de `root` (já conferida pelo chamador)."""
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        return False
+    node = root
+    for part in parts:
+        node = node / part
+        try:
+            info = node.lstat()
+        except FileNotFoundError:
+            return node == path
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            return False
+    return True
+
+
 def _hidden(rel: str) -> bool:
     return any(part.startswith(".") for part in PurePosixPath(rel).parts)
 
@@ -109,6 +127,8 @@ class BrainStore:
         self._db: Optional[sqlite3.Connection] = None
         self._fts = True
         self._removed_cache: tuple = (None, frozenset())
+        # Busca em lote (search_memory): raízes conferidas no início e no fim; por nota, só abaixo delas
+        self._batch = threading.local()
 
     # ── camadas ───────────────────────────────────────────────────────
     @property
@@ -222,12 +242,14 @@ class BrainStore:
         try:
             rel = clean_rel(rel)
             # Verifica os caminhos antes de resolve() apagar a evidência de links/junções.
-            if not _plain_source(self.base) or (self.personal and not _plain_source(self.personal)):
+            roots_checked = getattr(self._batch, "roots_checked", False)
+            if not roots_checked and not self._roots_plain():
                 return ""
-            candidate = self.base / rel
+            candidate, root = self.base / rel, self.base
             if self.personal and (self.personal / rel).is_file():
-                candidate = self.personal / rel
-            if not _plain_source(candidate):
+                candidate, root = self.personal / rel, self.personal
+            plain = (lambda: _plain_below(root, candidate)) if roots_checked else (lambda: _plain_source(candidate))
+            if not plain():
                 return ""
             path = self.resolve(rel)
             if path is None or path != candidate:
@@ -241,7 +263,7 @@ class BrainStore:
                     return ""
                 raw = stream.read(before[4] + 1)
             if (len(raw) != before[4] or file_identity(str(path)) != before
-                    or not _plain_source(candidate) or self.resolve(rel) != path):
+                    or not plain() or self.resolve(rel) != path):
                 return ""
             text = raw.decode("utf-8")
             personal = self.personal is not None and path.is_relative_to(self.personal)
@@ -580,7 +602,10 @@ class BrainStore:
         """
         if limit <= 0 or not any(len(word) >= 2 for word in re.findall(r"\w+", _fold(query))):
             return []
+        if not self._roots_plain():
+            return []
         db = sqlite3.connect(':memory:')
+        self._batch.roots_checked = True
         try:
             try:
                 db.execute("CREATE VIRTUAL TABLE notas USING fts5(rel UNINDEXED, titulo, corpo, "
@@ -589,15 +614,21 @@ class BrainStore:
             except sqlite3.OperationalError:
                 db.execute("CREATE TABLE notas (rel TEXT, titulo TEXT, corpo TEXT)")
                 fts = False
+            from core.memory_retrieval import prompt_text
             for rel, _ in self.files():
                 text = self.read_memory(rel)
                 if text and (accept is None or accept(rel, text)):
-                    from core.memory_retrieval import prompt_text
                     db.execute("INSERT INTO notas VALUES (?, ?, ?)",
                                (rel, prompt_text(_title_of(rel)), text))
-            return self._query_index(db, query, limit, fts)
+            # Raiz trocada por link/junção durante a busca: nada do lote vale
+            return self._query_index(db, query, limit, fts) if self._roots_plain() else []
         finally:
+            self._batch.roots_checked = False
             db.close()
+
+    def _roots_plain(self) -> bool:
+        from core.resumable_reads import _plain_source
+        return _plain_source(self.base) and (not self.personal or _plain_source(self.personal))
 
     def _search(self, query: str, limit: int) -> list[dict]:
         words = [w for w in re.findall(r"\w+", _fold(query)) if len(w) >= 2][:8]

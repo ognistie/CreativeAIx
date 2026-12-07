@@ -19,7 +19,19 @@ REPO = APP.parent
 sys.path.insert(0, str(APP))
 
 
+from core.atomic_io import remove_tree
+from core.host_tools import ENVIRONMENT_MARK, strict_environment
 from core.source_revision import source_digest
+
+
+def environment_skips(path):
+    """Provas que não rodaram por falta de ferramenta do host (testes pulados com a marca de ambiente)."""
+    try:
+        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        return []
+    found = re.compile(r"^(.*?) \.\.\. skipped '" + re.escape(ENVIRONMENT_MARK) + r"\s*(.*)'$")
+    return sorted({f'{m[1].strip()}: {m[2]}' for m in map(found.match, lines) if m})
 
 
 def failure_excerpt(path, limit=120):
@@ -47,12 +59,15 @@ def main():
     args = parser.parse_args()
     logs = APP / 'memory' / 'release-check'
     logs.mkdir(parents=True, exist_ok=True)
-    tmp = APP / 'memory' / 'test_tmp'; tmp.mkdir(parents=True, exist_ok=True)
+    # Pasta do gate: começa vazia, e o que os testes deixarem é contado (vazamento visível) e apagado no fim
+    tmp = APP / 'memory' / 'test_tmp'
+    remove_tree(tmp)
+    tmp.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, 'TMP': str(tmp), 'TEMP': str(tmp), 'PYTHONIOENCODING': 'utf-8',
            # registro de acoes dos testes fora do logs/actions.jsonl real (core/action_logger.py)
            'CREATIVE_AIX_ACTION_LOG': str(tmp / 'actions.jsonl')}
     report = {'schema': 1, 'python': sys.version.split()[0], 'source_digest_schema': 2,
-              'source_digest': source_digest(), 'checks': []}
+              'source_digest': source_digest(), 'checks': [], 'environment_unproven': []}
     commands = [
         ('dependencies', [sys.executable, '-m', 'pip', 'check']),
         ('compile', [sys.executable, '-m', 'compileall', '-q', *[str(APP / name) for name in ('agents', 'core', 'desktop', 'scripts', 'tests', 'main.py', 'mcp_server.py')]]),
@@ -74,10 +89,17 @@ def main():
                 passed, code = process.returncode == 0, process.returncode
             except subprocess.TimeoutExpired:
                 passed, code = False, 'timeout'
+            except FileNotFoundError:
+                # Ferramenta do host ausente (ex.: node): a verificação não rodou; não é aprovação nem defeito
+                log.write(f'{ENVIRONMENT_MARK} {command[0]}\n')
+                passed, code = (False if strict_environment() else None), 'missing_tool'
+                report['environment_unproven'].append(f'{name}: {command[0]} ausente')
         row = {'name': name, 'passed': passed, 'exit_code': code, 'seconds': round(time.monotonic() - started, 2)}
+        if name == 'regressions':
+            report['environment_unproven'] += environment_skips(logs / (name + '.txt'))
         report['checks'].append(row)
         print(json.dumps(row), flush=True)
-        if not passed:
+        if passed is False:
             excerpt = failure_excerpt(logs / (name + '.txt'))
             print(excerpt, flush=True)
             if os.environ.get('GITHUB_ACTIONS'):
@@ -123,8 +145,13 @@ def main():
             secret_files.append(relative)
     report['suspected_secret_files'] = secret_files  # never print matched values
     report['source_unchanged'] = report['source_digest'] == source_digest()
-    report['code_ready'] = all(row['passed'] for row in report['checks']) and not secret_files and report['source_unchanged']
-    report['main_ready'] = report['code_ready'] and report['pending_vault_deletions'] == 0 and not report['curation_errors']
+    report['test_tmp_leftovers'] = sum(1 for entry in tmp.iterdir() if entry.name != 'actions.jsonl')
+    remove_tree(tmp)
+    # CODE_READY: tudo o que rodou passou. Prova não executada por ambiente fica listada e impede MAIN_READY.
+    report['code_ready'] = (all(row['passed'] is not False for row in report['checks'])
+                            and not secret_files and report['source_unchanged'])
+    report['main_ready'] = (report['code_ready'] and not report['environment_unproven']
+                            and report['pending_vault_deletions'] == 0 and not report['curation_errors'])
     report['production_ready'] = False
     report['production_pending'] = [
         'representative native-app end-to-end coverage',
@@ -135,6 +162,8 @@ def main():
     ]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
+    for item in report['environment_unproven']:
+        print('NAO PROVADO (ambiente) |', item, flush=True)
     print('CODE_READY', report['code_ready'], 'MAIN_READY', report['main_ready'], 'PENDING_VAULT_DELETIONS', report['pending_vault_deletions'])
     return 0 if (report['code_ready'] if args.code_only else report['main_ready']) else 1
 

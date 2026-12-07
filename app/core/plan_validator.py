@@ -193,6 +193,11 @@ def validate_steps(agent: str, subtask: dict, steps: list, task: str) -> Validat
     if shape:
         v.add("POL-000", shape)
         return v
+    # Parâmetros com "_" são do host (identidade antes do efeito, contrato de reversão, âncoras de leitura):
+    # o plano do modelo nunca os fornece; o runtime os acrescenta depois desta validação.
+    if any(str(key).startswith('_') for step in steps for key in (step.get('params') or {})):
+        v.add('POL-008', 'Parâmetro interno do executor não pode vir do plano.')
+        return v
     from core.effect_contracts import validate_contract
     for step in steps:
         try:

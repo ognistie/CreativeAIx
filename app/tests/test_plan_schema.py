@@ -93,5 +93,35 @@ class MalformedPlansProperty(unittest.TestCase):
                 self.assertFalse(validate_plan("organizar a pasta Downloads", plan).approved)
 
 
+
+class DeterministicProducers(unittest.TestCase):
+    """Item 02: planos montados sem modelo (atalhos do Maestro, FILE direto, headless) obedecem ao MESMO contrato
+    tipado e às mesmas políticas que um plano do modelo; não há formato paralelo para o caminho rápido."""
+
+    def test_shortcut_and_direct_plans_conform_to_the_typed_contract(self):
+        import os
+        import tempfile
+        from agents.maestro import shortcut_open_plan
+        from core.file_contracts import FIELDS, direct_steps
+        from core.headless import compile_goal
+        from core.lab_budget import Budget
+        with tempfile.TemporaryDirectory() as root:
+            folder = os.path.join(root, "nova")
+            requests = {"abra o bloco de notas": "abrir", "abra as configurações de bluetooth": "abrir",
+                        "pesquise receita de bolo no google": "pesquisar", f'Crie a pasta "{folder}"': "arquivo"}
+            for task, kind in requests.items():
+                with self.subTest(task=task):
+                    plan = shortcut_open_plan(task)
+                    self.assertEqual(plan["fast_path"], kind)
+                    self.assertEqual(plan_shape(plan), (None, {}))
+                    self.assertTrue(validate_plan(task, plan).approved)
+            task = f'Crie a pasta "{folder}"'
+            steps = direct_steps(task)
+            self.assertIsNone(steps_shape(steps))
+            self.assertTrue(validate_steps("FILE", {"agent": "FILE", "task": task}, steps, task).approved)
+            self.assertTrue(all(set(FIELDS[s["action"]]) <= set(s["params"]) for s in steps))
+            request = compile_goal(task, "A", budget=Budget(0, 30, 0, 10000, lambda: False))
+            self.assertEqual(plan_shape(request["plan"]), (None, {}))
+
 if __name__ == "__main__":
     unittest.main()

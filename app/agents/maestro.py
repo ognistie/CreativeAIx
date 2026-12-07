@@ -320,6 +320,18 @@ def _compound(t: str) -> bool:
     return bool(re.search(r"\s(?:e|depois|entao|tambem)\s", t) or "," in t)
 
 
+def fast_file_plan(task: str, continue_in: str = "") -> Optional[dict]:
+    """'Crie a pasta "C:\\x"' / 'Copie "C:\\a" para a pasta "C:\\b"' -> FILE, sem modelo (core/file_contracts)."""
+    if continue_in:
+        return None
+    from core.file_contracts import direct_steps
+    steps = direct_steps(task)
+    if not steps:
+        return None
+    return {"analysis": f"{steps[0]['description']} (atalho, sem IA)", "skills": [], "fast_path": "arquivo",
+            "subtasks": [{"agent": "FILE", "task": task, "original_task": task, "params": {}}]}
+
+
 def fast_system_plan(task: str, continue_in: str = "") -> Optional[dict]:
     """'abre a pasta downloads' / 'abre as configuracoes de bluetooth' -> DESKTOP, sem modelo."""
     if continue_in:
@@ -371,7 +383,7 @@ def shortcut_open_plan(task: str, continue_in: str = "") -> Optional[dict]:
     if _detect_ambiguity(task):
         return None
     fast = fast_open_plan(task, continue_in) or fast_system_plan(task, continue_in) \
-        or fast_search_plan(task, continue_in)
+        or fast_search_plan(task, continue_in) or fast_file_plan(task, continue_in)
     if not fast:
         return None
     from core.plan_validator import validate_plan

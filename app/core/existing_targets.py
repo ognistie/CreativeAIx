@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Optional
 
 from core.lexicon import norm
-from core.paths import EXECUTABLE_EXT, OPEN_REFUSED_EXT, _ALIASES, is_open_folder_request, known_folder
+from core.paths import EXECUTABLE_EXT, OPEN_REFUSED_EXT, launch_extension, _ALIASES, is_open_folder_request, known_folder
 
 _OPEN = re.compile(r"\b(?:abr\w*|abre|mostr\w*|ver|veja|exib\w*|acess\w*|entr\w*|rod\w*|execut\w*|traz\w*|traga|"
                    r"volt\w*|clic\w*|cliqu\w*)\b")
@@ -339,7 +339,7 @@ def existing_steps(existing: dict) -> list:
     action = existing.get("action")
     if action == "open_path":
         path = str(existing.get("path") or "")
-        if not os.path.exists(path) or os.path.splitext(path)[1].lower() in OPEN_REFUSED_EXT:
+        if not os.path.exists(path) or launch_extension(path) in OPEN_REFUSED_EXT:
             return []
         return [{"step": 1, "action": "open_path", "params": {"path": path},
                  "description": f"Abrir {os.path.basename(path) or path}", "agent": "DESKTOP"}]
@@ -347,7 +347,7 @@ def existing_steps(existing: dict) -> list:
         path = str(existing.get("path") or "")
         if not os.path.isdir(path) and not os.path.isfile(path):
             return []
-        if os.path.splitext(path)[1].lower() in EXECUTABLE_EXT:
+        if launch_extension(path) in EXECUTABLE_EXT:
             return []
         return [{"step": 1, "action": "open_in_editor", "params": {"path": path},
                  "description": f"Abrir {os.path.basename(path.rstrip(os.sep)) or path} no VS Code", "agent": "DESKTOP"}]

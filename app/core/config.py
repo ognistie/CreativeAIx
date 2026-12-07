@@ -71,7 +71,6 @@ DEFAULTS = {
         "reports_dir": "reports",
         "logs_dir": "logs",
         "workflows_dir": "memory/workflows",
-        "state_maps_dir": "state_maps",
     },
 
     # Agentes → modelos

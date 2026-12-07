@@ -30,7 +30,14 @@ MAX_REFERENCES = 100
 # Marcadores de template. Em texto corrido também vale {{campo}}; em células e blocos de código (trechos citados
 # do código-fonte, como JSX) só os marcadores explícitos contam, para não recusar evidência legítima.
 PLACEHOLDER_MARKER = re.compile(r"\[\s*(?:PREENCHER|TODO|INSERIR|XXX|FILL)\b|lorem ipsum", re.I)
-PLACEHOLDER = re.compile(PLACEHOLDER_MARKER.pattern + r"|\{\{\s*\w[\w .-]*\s*\}\}", re.I)
+# Instrução no lugar do conteúdo ("(adicione aqui o resumo)", "[...]" sozinho, "<nome do cliente>", "R$ X.XXX,XX"):
+# o documento parece pronto e não está. Só em texto corrido; células e código ficam de fora. "[...]" dentro de
+# citação (supressão, ABNT) e "a ser definido" (plano de projeto) são conteúdo legítimo e passam.
+_INSTRUCTION = (r"|\(\s*(?:adicione|insira|inserir|preencha|preencher|escreva|coloque|descreva)\b[^)]{0,80}\)"
+                r"|^\s*\[\s*(?:\.\.\.|…)\s*\]\s*$"
+                r"|<\s*(?:nome|data|valor|empresa|cliente|endere[cç]o|insira|inserir)\b[^>]{0,40}>"
+                r"|\bR\$\s*X[X.,]*X\b")
+PLACEHOLDER = re.compile(PLACEHOLDER_MARKER.pattern + r"|\{\{\s*\w[\w .-]*\s*\}\}" + _INSTRUCTION, re.I)
 BLOCK_TYPES = ("heading", "paragraph", "list", "table", "quote", "note", "code", "chart", "page_break")
 _FORMATS = ("pdf", "docx")
 
@@ -207,7 +214,7 @@ def chart_png(block: dict, width=1200, height=560) -> bytes:
 # ── PDF ──────────────────────────────────────────────────────────────────────────────────────────────
 # O QTextDocument entende só parte do CSS: margens por lado (sem atalho), cores, tamanhos e bordas de tabela.
 _CSS = """
-body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; color: #1f2933; }
+body { font-family: 'Segoe UI', 'Segoe UI Symbol', 'Segoe UI Emoji', Arial, sans-serif; font-size: 10.5pt; color: #1f2933; }
 h1 { font-size: 19pt; color: #102a43; margin-top: 16pt; margin-bottom: 6pt; }
 h2 { font-size: 14pt; color: #243b53; margin-top: 12pt; margin-bottom: 4pt; }
 h3 { font-size: 12pt; color: #334e68; margin-top: 9pt; margin-bottom: 3pt; }

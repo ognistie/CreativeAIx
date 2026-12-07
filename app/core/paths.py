@@ -36,11 +36,26 @@ EXECUTABLE_EXT = {".exe", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".ps1xml", "
                   ".appref-ms", ".appx", ".appxbundle", ".msix", ".msixbundle", ".appinstaller",
                   ".settingcontent-ms", ".library-ms", ".search-ms", ".searchconnector-ms", ".diagcab",
                   ".iso", ".img", ".vhd", ".vhdx", ".sys", ".dll", ".ocx",
-                  ".xll", ".wsc", ".sct", ".pyc", ".pyo"}
+                  ".xll", ".wsc", ".sct", ".pyc", ".pyo",
+                  # Sandbox com LogonCommand, conexão remota (envia credenciais), atalhos web e add-ins
+                  ".wsb", ".rdp", ".website", ".xbap", ".vsto", ".psc1"}
 # Scripts que o Windows EXECUTA com duplo clique quando o Python esta instalado. Abrir no editor e
 # legitimo (open_in_editor); abrir pelo sistema (open_path / os.startfile) roda o script.
 PYTHON_EXT = {".py", ".pyw", ".pyz", ".pyzw"}
 OPEN_REFUSED_EXT = EXECUTABLE_EXT | PYTHON_EXT
+
+
+def launch_extension(path: str) -> str:
+    """Extensão que o Windows usa ao abrir o arquivo. O Win32 descarta ponto/espaço final e "::$DATA":
+    "programa.exe." tinha extensão "." para o Python, passava pela lista e o sistema executava o .exe."""
+    name = os.path.basename(os.path.realpath(path))
+    name = name.split(":", 1)[0].rstrip(" .")
+    return os.path.splitext(name)[1].lower()
+
+
+def is_alternate_stream(path: str) -> bool:
+    drive, rest = os.path.splitdrive(path or "")
+    return ":" in rest
 
 
 def is_network_path(path: str) -> bool:

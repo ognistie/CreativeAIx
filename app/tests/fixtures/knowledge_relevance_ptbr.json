@@ -1,0 +1,24 @@
+{
+  "descricao": "Avaliação de relevância do knowledge_context sobre o vault de fábrica. Rótulos definidos pelo título e assunto de cada nota, antes de executar o ranker; 'aceitas' = notas que respondem; vazio = a resposta correta é abster-se.",
+  "versao": 1,
+  "casos": [
+    {"consulta": "qual o atalho de teclado para copiar e colar", "aceitas": ["70 Dicionario/Atalhos de teclado.md"]},
+    {"consulta": "onde fica a configuração de bluetooth no Windows", "aceitas": ["70 Dicionario/Configuracoes do Windows.md"]},
+    {"consulta": "o que significa a gíria 'de boa'", "aceitas": ["70 Dicionario/Girias e expressoes.md"]},
+    {"consulta": "como falar datas e horários por voz", "aceitas": ["70 Dicionario/Numeros e tempo.md", "70 Dicionario/Dicionario de voz.md"]},
+    {"consulta": "transcrição confundiu palavras parecidas", "aceitas": ["70 Dicionario/Confusoes de transcricao.md"]},
+    {"consulta": "política de segredos e dados pessoais", "aceitas": ["20 Politicas/SEC-001.md"]},
+    {"consulta": "ações destrutivas exigem confirmação", "aceitas": ["20 Politicas/AGT-001.md"]},
+    {"consulta": "conteúdo não confiável de páginas da web", "aceitas": ["20 Politicas/AGT-002.md"]},
+    {"consulta": "evidência de conclusão de uma tarefa", "aceitas": ["20 Politicas/AUD-001.md"]},
+    {"consulta": "lições aprendidas com falhas reais", "aceitas": ["60 Aprendizados/Licoes aprendidas.md"]},
+    {"consulta": "como o Maestro faz o roteamento entre agentes", "aceitas": ["00 Maestro/Roteamento.md", "00 Maestro/Mapa de roteamento.md", "00 Maestro/Maestro.md"]},
+    {"consulta": "persona do assistente e tom de voz", "aceitas": ["00 Maestro/Persona do assistente.md", "00 Maestro/Modo voz.md"]},
+    {"consulta": "receita de bolo de cenoura com cobertura", "aceitas": []},
+    {"consulta": "previsão do tempo para amanhã em Curitiba", "aceitas": []},
+    {"consulta": "cotação do dólar hoje", "aceitas": []},
+    {"consulta": "resultado do jogo do Corinthians", "aceitas": []},
+    {"consulta": "quais remédios tomar para dor de cabeça", "aceitas": []},
+    {"consulta": "gráfico das vendas do trimestre", "aceitas": []}
+  ]
+}

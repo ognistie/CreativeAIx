@@ -1,7 +1,6 @@
 """Modo Desenvolvedor (E3): niveis 1 e 2 validados por esquema; nivel 3 em worktree com lista fixa de
 pastas, gate antes de aplicar, merge local e revert. Repositorio git de brinquedo, agente de codigo falso."""
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,6 +11,7 @@ from unittest.mock import patch
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP))
 from core import dev_mode
+from core.atomic_io import remove_tree
 from core.dev_mode import DevMode, path_violation
 
 
@@ -63,7 +63,7 @@ class DevWorktreeTests(unittest.TestCase):
         # GIT_CONFIG_KEY/ VALUE incompletos após outros testes mexerem no ambiente.
         self.enterContext(patch.dict(os.environ, {"GIT_CONFIG_COUNT": "0"}))
         base = Path(tempfile.mkdtemp(prefix="devmode-"))
-        self.addCleanup(shutil.rmtree, base, True)
+        self.addCleanup(remove_tree, base)         # repo git: objetos somente leitura
         self.repo = base / "repo"
         (self.repo / "ui" / "src" / "views").mkdir(parents=True)
         (self.repo / "app" / "core").mkdir(parents=True)

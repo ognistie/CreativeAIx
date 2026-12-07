@@ -35,7 +35,7 @@ def main():
     repo = Path(__file__).resolve().parents[2]
     with native_workspace() as temp:
         root = Path(temp)
-        folders = ("app/agents", "app/core", "app/desktop", "app/design", "app/state_maps", "vault", "ui/dist")
+        folders = ("app/agents", "app/core", "app/desktop", "app/design", "vault", "ui/dist")
         for folder in folders:
             shutil.copytree(repo / folder, root / folder,
                             ignore=shutil.ignore_patterns("data", "__pycache__", ".git", ".obsidian", ".env"))

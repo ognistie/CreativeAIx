@@ -1,5 +1,19 @@
 """Compila passos de um nó lógico em fronteiras duráveis de um único efeito."""
 from copy import deepcopy
+import json
+import re
+
+# Só artefatos estruturados de um nó anterior; texto lido nunca vira parâmetro de efeito.
+STRUCTURED_OUTPUT = re.compile(r"\{output_(path|folder|files)_(\d+)\}")
+ANY_OUTPUT = re.compile(r"\{output_[^{}]*\}")
+
+
+def output_references(value):
+    """Nós lógicos citados por marcadores estruturados; recusa marcador textual ou desconhecido."""
+    text = json.dumps(value, ensure_ascii=False, default=str)
+    if len(ANY_OUTPUT.findall(text)) != len(STRUCTURED_OUTPUT.findall(text)):
+        raise ValueError('Este plano exige resultado intermediário ainda não materializado.')
+    return sorted({int(number) for _kind, number in STRUCTURED_OUTPUT.findall(text)})
 
 
 def expand_effects(nodes):
@@ -16,10 +30,12 @@ def expand_effects(nodes):
             child = {key: deepcopy(value) for key, value in node.items()
                      if key not in ('steps', 'depends_on', 'requires')}
             child.update(steps=[deepcopy(step)], logical_node=logical_id, logical_step=ordinal)
-            if predecessors:
-                child['depends_on'] = predecessors[0]
-                if len(predecessors) > 1:
-                    child['requires'] = predecessors[1:]
+            sources = predecessors + [tails[ref] for ref in output_references(step)
+                                      if tails[ref] not in predecessors]
+            if sources:
+                child['depends_on'] = sources[0]
+                if len(sources) > 1:
+                    child['requires'] = sources[1:]
             expanded.append(child)
             predecessors = [len(expanded)]
         tails[logical_id] = len(expanded)

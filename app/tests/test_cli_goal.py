@@ -44,6 +44,42 @@ class GoalCliTests(unittest.TestCase):
             self.assertEqual(result['status'], 'verified')
             self.assertEqual(count[0], 2)
             self.assertTrue(any(e['type'] == 'graph_patch' for e in ledger.events('adaptive-cli')))
+    def test_replanning_after_a_completed_effect_never_repeats_or_rewrites_it(self):
+        """Item 04: nó 1 cria a pasta; nó 2 falha antes do efeito; só o nó 2 pode mudar e o nó 1 roda uma vez."""
+        from core.automation import AutomationEngine
+        from core.graph_patch import PatchRejected
+        for wrong in (True, False):
+            with self.subTest(wrong=wrong), TemporaryDirectory() as root:
+                folder = Path(root)
+                source = folder / 'entrada.txt'; source.write_text('dado real', encoding='utf-8')
+                created = folder / 'saida'
+                goal = f'Na pasta "{folder}", crie a pasta saida e leia o arquivo entrada.txt'
+                request = {'goal': goal, 'session': 'A', 'plan': {'subtasks': [
+                    {'agent': 'FILE', 'task': 'criar a pasta', 'steps': [{'action': 'create_folder', 'params': {'path': str(created)}}]},
+                    {'agent': 'FILE', 'task': 'ler a origem', 'depends_on': 1,
+                     'steps': [{'action': 'read_file', 'params': {'path': str(folder / 'ausente.txt')}}]}]}}
+                engine = AutomationEngine(headless=True)
+                original, calls = engine.execute, []
+                def dispatch(action, params):
+                    calls.append(action)
+                    return original(action, params)
+                engine.execute = dispatch
+                def propose(state):
+                    node, path = (1, created) if wrong else (2, source)
+                    action = 'create_folder' if wrong else 'read_file'
+                    return {'base': state['base'], 'reason': 'replanejar', 'replace': [
+                        {'node': node, 'with': {'agent': 'FILE', 'task': 'alternativa', 'params': {
+                            'steps': [{'action': action, 'params': {'path': str(path)}}]}}}]}
+                ledger = TaskLedger(folder / 'ledger')
+                if wrong:
+                    with self.assertRaises(PatchRejected):
+                        execute(request, ledger, 'replan', executor=engine, patcher=propose)
+                else:
+                    self.assertEqual(execute(request, ledger, 'replan', executor=engine, patcher=propose)['status'], 'verified')
+                    self.assertIn('graph_patch', [e['type'] for e in ledger.events('replan')])
+                self.assertEqual(calls.count('create_folder'), 1)
+                self.assertTrue(created.is_dir())
+
     def test_explicit_read_executes_without_model(self):
         with TemporaryDirectory() as root:
             path = Path(root) / 'fixture.txt'; path.write_text('evidência sintética', encoding='utf-8')
@@ -61,7 +97,10 @@ class GoalCliTests(unittest.TestCase):
 
     def test_existing_agents_compile_plan_and_gui_scope_is_refused(self):
         with TemporaryDirectory() as root:
-            goal = f'Crie a pasta "{root}"'
+            # Pedido de uma operação com caminho absoluto citado não passa por modelo algum (item 05).
+            direct = compile_goal(f'Crie a pasta "{root}"', 'A', budget=Budget(0, 30, 0, 10000, lambda: False))
+            self.assertEqual(direct['plan']['subtasks'][0]['steps'][0]['action'], 'create_folder')
+            goal = f'Organize os relatórios na pasta "{root}"'
             maestro = Mock()
             maestro.analyze.return_value = {'subtasks': [{'agent': 'FILE', 'task': goal}]}
             agent = Mock()

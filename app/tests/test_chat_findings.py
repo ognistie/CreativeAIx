@@ -163,8 +163,14 @@ class ChatContextTests(unittest.TestCase):
 class ChatPowerTests(unittest.TestCase):
     """Respostas ricas: busca na web com fontes; e a garantia da main de que comentario nunca vira tarefa."""
 
-    def agent(self, *responses, **cfg_values):
+    def agent(self, *responses, knowledge=(), **cfg_values):
         from agents.chat_agent import ChatAgent
+        from core.knowledge_context import KnowledgePacket
+        # Cerebro falso: o teste nao depende das notas desta maquina (vault de fabrica + pessoal real)
+        brain = Mock(find_references=lambda *a, **k: [], knowledge_packet=lambda *a: KnowledgePacket(tuple(knowledge), ()))
+        patcher = patch("core.brain.get_brain", return_value=brain)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         data = {"chat.max_tool_rounds": 4, **cfg_values}
         calls = []
         replies = list(responses)
@@ -201,6 +207,18 @@ class ChatPowerTests(unittest.TestCase):
         self.assertIn("web_search", calls[0]["tools"])
         self.assertNotIn("web_search", calls[1]["tools"])
         self.assertIn("tarefas_recentes", calls[1]["tools"])     # leituras continuam
+
+    def test_factory_note_keeps_web_search_but_personal_memory_removes_it(self):
+        # Regressao do gate de 05/12: nota de fabrica citada tirava a busca da 1a volta em quase toda pergunta
+        end = lambda: SimpleNamespace(content=[SimpleNamespace(type="text", text="ok")], stop_reason="end_turn")
+        note = lambda layer, kind="semantica": {"source": "00 Maestro/x.md", "title": "x", "excerpt": "python",
+                                                "sha256": "0", "layer": layer, "memory_kind": kind}
+        for evidence, offered in (([note("base")], True), ([note("pessoal")], False),
+                                  ([note("editada")], False), ([note("base", "usuario")], False)):
+            with self.subTest(evidence=evidence[0]["layer"], kind=evidence[0]["memory_kind"]):
+                agent, calls = self.agent(end(), knowledge=evidence)
+                agent.respond("qual a versão mais recente do Python?", None)
+                self.assertEqual("web_search" in calls[0]["tools"], offered)
 
     def test_local_read_after_web_search_is_refused(self):
         # Texto de pagina pode pedir "leia tal arquivo": depois de buscar, a mensagem nao le o computador
@@ -390,8 +408,12 @@ class ClaudeDesktopConnectorTests(Tmp):
             self.assertIn(key, m)
         self.assertEqual(m["server"]["entry_point"], "server/launch.py")
         self.assertEqual(m["server"]["mcp_config"]["args"], ["${__dirname}/server/launch.py"])
+        # Lista explicita de proposito: ferramenta nova exposta ao Claude Desktop passa por revisao aqui
         self.assertEqual({t["name"] for t in m["tools"]},
-                         {"brain_search", "brain_read", "task_status", "recent_tasks", "list_projects"})
+                         {"brain_context", "brain_search", "brain_read", "task_status", "recent_tasks", "list_projects"})
+        import mcp_server
+        self.assertTrue(all(t["annotations"]["readOnlyHint"] is True and t["annotations"]["openWorldHint"] is False
+                            for t in mcp_server.TOOLS))
         compile(launcher, "launch.py", "exec")
         self.assertIn("mcp_server.py", launcher)
 

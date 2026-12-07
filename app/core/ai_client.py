@@ -151,7 +151,7 @@ def _observe_gateway(name, base_url, **result):
         from core.gateway_conformance import observe
         observe(name, base_url, **result)
     except Exception:
-        pass
+        logger.warning("Conformidade do gateway %s não registrada", name, exc_info=True)
 
 
 class LLMCancelled(RuntimeError):
@@ -667,9 +667,10 @@ class AIClient:
             m["total_llm_ms"] = m.get("total_llm_ms", 0) + duration_ms
 
             per = m["calls_by_model"].setdefault(
-                short, {"calls": 0, "in_tokens": 0, "out_tokens": 0, "cost_usd": 0.0}
+                short, {"calls": 0, "in_tokens": 0, "out_tokens": 0, "cost_usd": 0.0, "ms": 0}
             )
             per["calls"] += 1
+            per["ms"] = per.get("ms", 0) + duration_ms
             per["in_tokens"] += input_tokens
             per["out_tokens"] += output_tokens
             per["cost_usd"] = round(per["cost_usd"] + cost, 6)

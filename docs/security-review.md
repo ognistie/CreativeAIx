@@ -62,3 +62,26 @@ Re-checked at commit `84bd85d` plus the repository cleanup that followed.
   - Empty vault notes and IDE settings were removed from version control.
   - Local marketing material is ignored.
   - CI fails if a `.env`, `.pem` or `.key` file is tracked.
+
+## Update — 2026-12-07: capability and risk matrix
+
+Re-checked on branch `desenvolvimento`. Every effect passes `AutomationEngine.execute`, which calls `action_policy.authorize`
+with the agent of the node (never one chosen by the model) and the user's original request. Arbitrary execution
+(`run_python`, `run_command`, `pip_install`) is rejected there for every agent.
+
+| Agent | Tools | Effect class | Boundary controls | Independent verifier | Residual risk |
+|---|---|---|---|---|---|
+| FILE | read/list/find, create_folder, copy/move, write, delete | Local files | Roots from the request only; realpath scope; UNC and `file:` refused; delete needs explicit confirmation; identity checked before delete | Yes (all) | Content of files the user points at is trusted as data only |
+| DATA, CODE | create_workbook/document/project, edit/revert_project, source report | Generated artifacts | Declarative renderers only; source report bound to the requested path; managed folders | Yes (all) | Semantic quality is not proven by the verifier |
+| WEB | open_url, web_*, browser_* | Navigation, typing in pages | `egress.web_url`: http(s) with host, no credentials; offline mode; typed text checked for send/publish effects (POL-009); read text never goes into a URL (POL-004) | Observation only | Pages may carry prompt injection; outcomes are at most `observed` |
+| DESKTOP | open_app/path, type/click/hotkey, UIA, vision | Real UI | Run/Start/terminal hotkeys blocked; `open_path` refuses executables by the extension Windows uses; point and window re-checked before each click; risky effects ask the user | Observation only | Needs a disposable VM for adversarial UI tests |
+| EXTCODE | ext_code_task | External coding agent | A folder the user chose, never the app folder; refused offline | No | Runs a third-party agent; isolation depends on that tool |
+| Headless | 9 declarative FILE/DATA/CODE actions | Local files and artifacts | Whole plan validated before effects; structured `{output_path/folder/files_N}` markers re-authorized with the concrete value | Yes (required) | — |
+| Providers | AIClient gateway | Paid inference | Budget, admission and cancellation centralized; only `ai_client`, `model_provider` and live voice may open provider connections (`test_provider_boundary`) | — | Live voice has its own per-second quota |
+
+### Fixed in this pass (adversarial tests: `app/tests/test_security_boundaries.py`)
+
+- **Local file read through the browser (High).** `web_new_tab` sent the model's URL straight to Playwright: `file:///…/.ssh/id_rsa`, `javascript:` and `data:` URLs were accepted. `web_goto` accepted `https://user:pass@host`. Both now go through `egress.web_url`, the same rule as `open_url`.
+- **Executable hidden by the file name (High).** `programa.exe.`, `programa.exe ` and `programa.exe::$DATA` had a non-executable extension for Python. Windows strips the trailing dot or space and runs the `.exe`. `paths.launch_extension` resolves the name Windows will use, and also follows links. It applies in `open_path`, `open_in_editor`, the chat open tool and the existing-target planner. Alternate data streams are refused.
+- **More launchers refused:** `.wsb` (Sandbox with LogonCommand), `.rdp` (sends credentials), `.website`, `.xbap`, `.vsto`, `.psc1`.
+- **Host-owned parameters (defense in depth).** A model plan with `_pre_effect_identity`, `_source_request`, `_revert_contract` or similar keys is now rejected by `validate_steps` (POL-008). Before this, the keys were overwritten for some actions only.

@@ -288,3 +288,66 @@ class DeliveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HardContentTests(unittest.TestCase):
+    """Item 11: conteúdo difícil (símbolos, acentos, texto parecido com fórmula) em todos os formatos."""
+
+    HARD = {"name": "conteudo-dificil", "title": "Relatório – Ação ✓", "subtitle": "Versão “final” ★",
+            "header": "Confidencial", "footer": "Rodapé", "blocks": [
+                {"type": "paragraph", "text": "Coração, açúcar; 50% < 70% > 10%; R$ 1.234,56; A → B ≥ C ✓."},
+                {"type": "list", "items": ["=SOMA(A1:A3) como texto", "-traço", "@menção", "+55 11"]},
+                {"type": "table", "header": ["Região", "Valor", "Obs"],
+                 "rows": [["Sul", 1200.5, ""], ["Norte", -30, "=HYPERLINK(\"http://x\")"]]}]}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_symbols_survive_every_format_and_pass_the_independent_check(self):
+        from core.verification import independent_check
+        fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+        for fmt in ("pdf", "docx", "pptx", "md", "csv", "json"):
+            if fmt == "pdf" and not (fonts / "seguisym.ttf").is_file():
+                continue
+            with self.subTest(fmt=fmt):
+                result = build_document(json.loads(json.dumps(self.HARD)), session="s1", run="r-" + fmt,
+                                        root=self.root, fmt=fmt)
+                check = independent_check("create_document", {"manifest": self.HARD, "format": fmt}, result)
+                self.assertTrue(check["ok"], check["observed"])
+
+    def test_pdf_names_the_character_it_cannot_print(self):
+        manifest = {"name": "emoji", "title": "T", "blocks": [{"type": "paragraph", "text": "Feito 😀 hoje."}]}
+        with self.assertRaises(ValueError) as raised:
+            build_document(manifest, session="s1", run="r1", root=self.root, fmt="pdf")
+        self.assertIn("😀", str(raised.exception))
+        self.assertIn("DOCX", str(raised.exception))
+        self.assertEqual(storage_usage(self.root)[0], 0)
+
+    def test_workbook_keeps_phone_like_text_as_text_never_formula(self):
+        from core.artifact_builder import build_workbook
+        result = build_workbook({"name": "contatos", "sheets": [{"title": "Contatos", "rows": [
+            ["Nome", "Telefone", "Obs"], ["Ana", "+55 (11) 99999-0000", "-urgente"], ["Bia", "@bia", "+1"]]}]},
+            root=self.root)
+        self.assertTrue(result["success"])
+        xml = zipfile.ZipFile(result["artifacts"]["files"][0]).read("xl/worksheets/sheet1.xml").decode()
+        self.assertNotIn("<f>", xml)
+        self.assertIn('<c r="B2" t="inlineStr"><is><t>+55 (11) 99999-0000</t>', xml)
+
+    def test_workbook_still_refuses_text_that_becomes_a_formula_when_edited(self):
+        from core.artifact_builder import validate_workbook
+        for value in ("@SUM(A1:A2)", "+A1", "-$B$2*3", "+HYPERLINK(\"http://x\")", "-2+3+cmd|' /C calc'!A0"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_workbook({"name": "x", "sheets": [{"title": "A", "rows": [["c"], [value]]}]})
+
+    def test_instructions_in_place_of_content_are_refused_but_real_text_passes(self):
+        def doc(text):
+            return {"name": "x", "title": "T", "blocks": [{"type": "paragraph", "text": text}]}
+        for text in ("(adicione aqui o resumo)", "[...]", "Prezado <nome do cliente>,", "Total: R$ X.XXX,XX",
+                     "Valor (insira o total)"):
+            with self.subTest(refused=text), self.assertRaises(ValueError):
+                normalize(doc(text))
+        for text in ("Ele disse que [...] não voltaria.", "Data a ser definida.", "O valor é R$ 10,00 (ver tabela 2)."):
+            with self.subTest(accepted=text):
+                self.assertEqual(normalize(doc(text))["blocks"][0]["text"], text)

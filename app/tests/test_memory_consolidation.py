@@ -66,6 +66,22 @@ class MemoryConsolidationTests(unittest.TestCase):
         self.assertEqual(self.store.search_memory('planilha', limit=0), [])
         self.assertEqual(self.store.search_memory('planilha', limit=-2), [])
 
+    def test_batch_search_checks_roots_once_but_never_trusts_a_swapped_root_or_linked_note(self):
+        # Desempenho: raízes conferidas no início e no fim da busca, por nota só abaixo delas.
+        # Segurança igual: raiz trocada durante o lote anula o lote; nota que é link continua recusada.
+        self.note('Notas/publica.md', 'planilha mensal')
+        self.assertEqual([r['rel'] for r in self.store.search_memory('planilha mensal')], ['Notas/publica.md'])
+        with patch.object(type(self.store), '_roots_plain', side_effect=[True, False]):
+            self.assertEqual(self.store.search_memory('planilha mensal'), [])
+        with patch.object(type(self.store), '_roots_plain', return_value=False):
+            self.assertEqual(self.store.search_memory('planilha mensal'), [])
+        self.assertFalse(getattr(self.store._batch, 'roots_checked', False))    # flag não vaza do lote
+        from core import brain_store
+        real = brain_store._plain_below
+        linked = lambda root, path: False if path.name == 'publica.md' else real(root, path)
+        with patch('core.brain_store._plain_below', side_effect=linked):
+            self.assertEqual(self.store.search_memory('planilha mensal'), [])
+
     def test_fallback_without_fts_uses_only_eligible_corpus(self):
         class NoFTS(sqlite3.Connection):
             def execute(self, sql, *args):

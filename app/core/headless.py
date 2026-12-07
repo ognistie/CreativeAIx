@@ -5,6 +5,7 @@ import stat
 
 from core.action_policy import authorize
 from core.composed_runtime import Stage, UnavailableBeforeEffect, execute_graph, open_graph
+from core.headless_plan import STRUCTURED_OUTPUT, output_references
 from core.plan_validator import validate_plan, validate_steps
 from core.run_context import RunContext
 from core.task_ledger import LedgerUnavailable
@@ -16,6 +17,53 @@ HEADLESS_ACTIONS = frozenset({
     'read_file', 'create_folder', 'copy_file', 'move_file',
     'create_project', 'edit_project', 'create_workbook', 'create_document', 'create_source_report',
 })
+
+
+def produced_outputs(action, params, result):
+    """Caminho, pasta e arquivo que o passo verificado produziu; ambíguo vira None."""
+    artifacts = result.get('artifacts') or {}
+    files = [path for path in artifacts.get('files') or [] if isinstance(path, str) and path]
+    folder = artifacts.get('folder') if isinstance(artifacts.get('folder'), str) and artifacts.get('folder') else None
+    if folder is None and action == 'create_folder':
+        folder = params.get('path')
+    declared = params.get('destination') or params.get('path')
+    path = files[0] if len(files) == 1 else (folder if not files else None)
+    if path is None and not files and isinstance(declared, str):
+        path = declared
+    return {'path': path, 'folder': folder, 'files': files[0] if len(files) == 1 else None}
+
+
+def _produced(kind, value):
+    if not isinstance(value, dict) or value.get('success') is False:
+        return None
+    produced = value.get('produced')
+    return produced.get(kind) if isinstance(produced, dict) else None
+
+
+def materialize(params, inputs, tails):
+    """Troca marcadores pelo artefato real do recibo do nó lógico citado; None se faltar evidência."""
+    missing = []
+
+    def value_for(match):
+        kind, logical = match.group(1), int(match.group(2))
+        tail = tails.get(logical)
+        produced = _produced(kind, inputs.get(tail)) if tail in inputs else None
+        if produced is None:
+            missing.append(match.group(0))
+            return match.group(0)
+        return produced
+
+    def walk(value):
+        if isinstance(value, str):
+            return STRUCTURED_OUTPUT.sub(value_for, value)
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        if isinstance(value, dict):
+            return {key: walk(item) for key, item in value.items()}
+        return value
+
+    concrete = walk(deepcopy(params))
+    return None if missing or '{output_' in json.dumps(concrete, ensure_ascii=True) else concrete
 
 
 def prepare(request):
@@ -35,8 +83,10 @@ def prepare(request):
         steps = node.get('steps')
         if not isinstance(steps, list) or not 1 <= len(steps) <= 40:
             raise ValueError('Cada nó deve declarar de 1 a 40 passos.')
-        checked = validate_steps(node['agent'], node, steps, goal)
-        if not checked.approved:
+        # Passo com marcador só tem caminho concreto na execução; lá é validado e autorizado de novo.
+        concrete_steps = [step for step in steps if not (isinstance(step, dict) and output_references(step))]
+        checked = validate_steps(node['agent'], node, concrete_steps or steps, goal)
+        if concrete_steps and not checked.approved:
             raise ValueError(checked.feedback())
         for step in steps:
             if not isinstance(step, dict) or step.get('action') not in HEADLESS_ACTIONS:
@@ -44,6 +94,12 @@ def prepare(request):
             params = step.get('params')
             if not isinstance(params, dict) or any(str(key).startswith('_') for key in params):
                 raise ValueError('Parâmetros internos não podem vir do plano.')
+            references = output_references(params)
+            declared = ({node['depends_on']} if node.get('depends_on') is not None else set()) | set(node.get('requires') or ())
+            if not set(references) <= declared:
+                raise ValueError('Marcador cita nó que não é dependência declarada.')
+            if references:
+                continue  # política reavaliada com o valor concreto, antes do efeito
             denied = authorize(node['agent'], goal, step['action'], params)
             if denied:
                 raise ValueError(denied)
@@ -69,20 +125,41 @@ def execute(request, ledger, task_id, *, resume=False, max_actions=100, cancelle
     executor.confirm_effect = lambda _question: False
     executor.should_stop = run.interrupted
     run.effect_observer = EffectObserver(executor)
+    tails = {}
+    for position, node in enumerate(nodes, 1):
+        tails[node.get('logical_node', position)] = position
+
     def stage_for(index):
         node = nodes[index]
         agent = node['agent']
         steps = node.get('steps') or (node.get('params') or {}).get('steps')
         if not isinstance(steps, list) or len(steps) != 1:
             raise ValueError('Nova estratégia precisa de um passo declarativo validável.')
-        checked = validate_steps(agent, node, steps, goal)
         step = steps[0]
         action, params = step['action'], step['params']
-        if (not checked.approved or not isinstance(params, dict) or action not in HEADLESS_ACTIONS
-                or any(str(key).startswith('_') for key in params) or authorize(agent, goal, action, params)):
+        templated = isinstance(params, dict) and bool(output_references(params))
+        checked = validate_steps(agent, node, steps, goal)
+        if ((not templated and not checked.approved) or not isinstance(params, dict) or action not in HEADLESS_ACTIONS
+                or any(str(key).startswith('_') for key in params)
+                or (not templated and authorize(agent, goal, action, params))):
             raise ValueError('Nova estratégia ultrapassa a política ou o contrato headless.')
 
-        def attempt(_inputs, agent=agent, action=action, params=params):
+        def concrete(inputs, agent=agent, action=action, params=params, node=node):
+            if not templated:
+                return params
+            value = materialize(params, inputs, tails)
+            if value is None:
+                raise UnavailableBeforeEffect('output_unavailable')
+            again = validate_steps(agent, node, [{'action': action, 'params': value}], goal)
+            denied = authorize(agent, goal, action, value)
+            if not again.approved or denied:
+                raise LedgerUnavailable('Valor materializado recusado pela política: ' + (denied or again.feedback()))
+            return value
+
+        used = {}  # parâmetros concretos da última tentativa, para o recibo desta etapa
+
+        def attempt(inputs, agent=agent, action=action):
+            params = used['params'] = concrete(inputs)
             error = run.artifact_source_error(agent, [{'action': action, 'params': params}])
             if error:
                 raise LedgerUnavailable(error)
@@ -94,11 +171,13 @@ def execute(request, ledger, task_id, *, resume=False, max_actions=100, cancelle
                 if result.get('effect_started') is False and result.get('outcome') == 'pre_effect_failure':
                     raise UnavailableBeforeEffect(result.get('failure_reason') or 'pre_effect_failure')
                 raise LedgerUnavailable('Etapa sem resultado independente completo: ' + str(result.get('status', 'unverified')))
-            return result
+            return {**result, 'produced': produced_outputs(action, params, result)}
 
-        def receipt(result, action=action, params=params):
+        def receipt(result, action=action):
+            params = used.get('params', step['params'])
             # Não persiste textos de arquivos nem respostas completas.
-            value = {'artifacts': result.get('artifacts', {}), 'source_evidence': result.get('source_evidence', {})}
+            value = {'artifacts': result.get('artifacts', {}), 'source_evidence': result.get('source_evidence', {}),
+                     'produced': result.get('produced') or produced_outputs(action, params, result)}
             paths = list(value['artifacts'].get('files') or [])
             if value['artifacts'].get('folder'):
                 paths.append(value['artifacts']['folder'])
@@ -121,7 +200,11 @@ def execute(request, ledger, task_id, *, resume=False, max_actions=100, cancelle
                 raise LedgerUnavailable('Recibo excedeu o limite persistente.')
             return value
 
-        def reconcile(saved, inputs, action=action, params=params, attempt=attempt):
+        def reconcile(saved, inputs, action=action, attempt=attempt):
+            try:
+                params = concrete(inputs)
+            except (UnavailableBeforeEffect, LedgerUnavailable):
+                return None  # sem a saída verificada do nó anterior não há como provar este passo
             for binding in saved.get('bindings', ()):
                 identity = file_identity(binding['path'])
                 original = binding['identity']
@@ -182,6 +265,15 @@ def compile_goal(goal, session, *, budget, allow_models=False, conversation='', 
         prepare(result)
         return result
 
+    from core.file_contracts import direct_steps
+    direct = direct_steps(goal)
+    if direct:
+        result = {'goal': goal, 'session': session, 'plan': {'subtasks': [
+            {'agent': 'FILE', 'task': goal, 'steps': [{'action': step['action'], 'params': step['params']}
+                                                      for step in direct]}]}}
+        prepare(result)
+        return result
+
     if not allow_models or budget.usd <= 0 or budget.calls_limit < 1:
         raise RequestLimit('Pedido exige planejamento: autorize modelos e forneça orçamento explícito; nada foi executado.')
     with budget_scope(budget), access_scope(session):
@@ -202,9 +294,8 @@ def compile_goal(goal, session, *, budget, allow_models=False, conversation='', 
         for index, sub in enumerate(proposed['subtasks'], 1):
             if sub['agent'] not in agents:
                 raise ValueError('O pedido exige agente fora das capacidades headless offline.')
-            # Dependências com placeholders precisam de execução/observação intermediária; nunca inventar suas saídas.
-            if '{output_' in json.dumps(sub, ensure_ascii=True):
-                raise ValueError('Este plano exige resultado intermediário ainda não materializado.')
+            # Só caminho/pasta/arquivo de nó anterior é materializável sem inventar saída; texto lido recusa aqui.
+            output_references(sub)
             plan = agents[sub['agent']].plan({**sub, 'original_task': goal}, context=conversation)
             steps = plan.get('steps')
             checked = validate_steps(sub['agent'], sub, steps, goal)

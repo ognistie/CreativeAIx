@@ -107,6 +107,23 @@ class A4_WaitsAndWatchdog(unittest.TestCase):
         self.assertFalse(r["success"])
         self.assertLess(time.time() - started, 5)
 
+    def test_wait_without_a_target_fails_instead_of_matching_anything(self):
+        # "" está em qualquer título e ".*.*" casa com qualquer elemento: era sucesso sem observar nada
+        from core import wait_engine
+        visible = [type("W", (), {"visible": True, "title": "Bloco de Notas"})()]
+        with patch("pygetwindow.getAllWindows", return_value=visible):
+            for title in ("", "   ", None):
+                with self.subTest(title=title):
+                    r = wait_engine.wait_for_window(title, 1)
+                    self.assertFalse(r["success"])
+                    self.assertIn("sem título", r["error"])
+        for element in ("", None):
+            with self.subTest(element=element):
+                r = wait_engine.wait_for_element("Bloco de Notas", element, 1)
+                self.assertFalse(r["success"])
+                self.assertIn("sem nome de elemento", r["error"])
+        self.assertFalse(hasattr(wait_engine, "wait_for_condition"))   # espera fixa que devolvia sucesso
+
     def test_wait_for_element_escapes_the_title(self):
         from core.wait_engine import wait_for_element
         r = wait_for_element("app(", "elemento[", 1, should_stop=lambda: True)

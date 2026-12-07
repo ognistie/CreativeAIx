@@ -53,6 +53,17 @@ def should_retry(action: str, result: dict, dry_run: bool = False) -> bool:
 
 
 MAX_TASK_LENGTH = 2000
+_FAILURE = "Algo deu errado do meu lado e a tarefa parou. O detalhe técnico ficou no registro local."
+
+
+def user_error(exc: BaseException) -> str:
+    """Mensagem de falha para a tela. Exceções de regra (ValueError, PermissionError...) já trazem frase pronta
+    para a pessoa; erro interno ("KeyError: 'x'", "[WinError 2]...") nunca vai cru para a interface."""
+    text = str(exc).strip()
+    if (isinstance(exc, (ValueError, PermissionError, RuntimeError, TimeoutError)) and text and len(text) <= 300
+            and "\n" not in text and "Traceback" not in text and not text.startswith("[WinError")):
+        return text
+    return _FAILURE
 
 
 # Parametros do plano que carregam CONTEUDO do usuario (o que "a mesma mensagem" retoma)
@@ -292,6 +303,205 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
         except Exception as error:
             print(f"  [Registro de tarefas] falhou: {type(error).__name__}")
 
+    def _learn_from_run(self, task, subtasks, run, entry, *, all_success, skipped, learn_source, records,
+                        task_id, goal_verified) -> None:
+        """O que a execução ensina, depois dos passos. Nenhuma falha daqui muda o resultado da tarefa.
+
+        Rota: agentes + tipo de ação (sem conteúdo), só com objetivo verificado. Plano aprendido: o resultado
+        ensina (ou desensina) o molde do pedido; só planos do Maestro ou já aprendidos (atalho sem IA não
+        precisa) e passo pulado na revisão não conta como sucesso do plano."""
+        if goal_verified:
+            try:
+                mem = self.memory.record(task, subtasks, all_success, run=run)
+                if mem.get("saved"):
+                    from core.panorama import activity
+                    activity("learning", agent="MAESTRO", status="completed", action="route_recorded")
+                    self._log("INFO", "MEMORY", f"Rota registrada ({'sucesso' if all_success else 'falha'})")
+            except Exception as mem_err:
+                self._log("WARN", "MEMORY", f"Falha ao registrar rota: {mem_err}")
+        if learn_source is None or not records or skipped \
+                or not (learn_source.get("learned_key") or not learn_source.get("fast_path")):
+            return
+        try:
+            from core.learned_plans import get_learned
+            status = (get_learned().observe_execution(task, learn_source, all_success, records=records,
+                                                      run_id=task_id, run=run) if self._alive() else None)
+            entry["learned"] = bool(learn_source.get("learned_key"))
+            if status == "promoted" and not learn_source.get("learned_key"):
+                from core.panorama import activity
+                activity("learning", agent="MAESTRO", status="verified", action="plan_promoted")
+                self._log("INFO", "MEMORY", "Aprendi este tipo de pedido: das próximas vezes, sem chamar a IA")
+            elif status in ("candidate", "blocked") and learn_source.get("learned_key"):
+                self._log("WARN", "MEMORY", "O plano aprendido falhou; volto a planejar com a IA")
+        except Exception as learn_err:
+            self._log("WARN", "MEMORY", f"Aprendizado não registrado: {type(learn_err).__name__}")
+
+    @staticmethod
+    def _dependency_context(ctx_mgr, dep):
+        """Saída já extraída do nó de que este depende, no formato que os agentes recebem."""
+        if dep is None:
+            return None
+        try:
+            extracted = ctx_mgr.get(int(dep))
+        except (ValueError, TypeError):
+            return None
+        if not extracted:
+            return None
+        return {"agent": extracted.get("agent"), "results": extracted.get("output", []),
+                "files": extracted.get("files", []), "folder": extracted.get("folder"),
+                "primary_path": extracted.get("primary_path"), "url": extracted.get("url")}
+
+    @staticmethod
+    def _agent_plan(agent, agent_name, agent_task, original_task, subtask_params, legacy_ctx):
+        # DESKTOP com app recebe os próprios parâmetros como contexto; os demais, a saída da dependência.
+        if agent_name == "DESKTOP" and subtask_params.get("app"):
+            return agent.plan({"task": agent_task, "params": subtask_params, "original_task": original_task},
+                              context=subtask_params)
+        return agent.plan({"task": agent_task, "original_task": original_task, "params": subtask_params},
+                          context=legacy_ctx)
+
+    def _recover_plan(self, run, node, agent, agent_name, agent_plan, agent_task, original_task,
+                      subtask_params, legacy_ctx, ledger, task_id):
+        """Plano pendente ilegível: recupera o exato ou pede ao mesmo agente de novo, antes de qualquer efeito."""
+        repaired = run.recover_pending_plan(node, agent_name, agent_plan)
+        if repaired is None:
+            def propose_again():
+                replacement = agent_task
+                if run.pending_replanner is not None:
+                    proposed = run.pending_replanner(node.id, agent_task)
+                    if (not isinstance(proposed, dict) or set(proposed) != {"node", "task"}
+                            or type(proposed["node"]) is not int or proposed["node"] != node.id
+                            or not isinstance(proposed["task"], str)
+                            or not 1 <= len(proposed["task"].strip()) <= 4000):
+                        return None
+                    replacement = proposed["task"]
+                context = dict(subtask_params if agent_name == "DESKTOP" and subtask_params.get("app")
+                               else legacy_ctx or {})
+                context["planning_observation"] = {
+                    "failure": "decode", "effect_started": False,
+                    "instruction": "Reconstrua o plano do mesmo pedido no formato exigido pelo agente."}
+                return agent.plan({"task": replacement, "original_task": original_task,
+                                   "params": subtask_params}, context=context)
+            repaired = run.replan_pending(node, agent_plan, propose_again)
+            if repaired is not None:
+                repaired = {**repaired, "recovery_strategy": "semantic_pending_plan"}
+        if not repaired:
+            return agent_plan
+        self._ledger_call(ledger.note, task_id, "planning_recovery",
+                          subtask=node.id, strategy=repaired["recovery_strategy"])
+        return repaired
+
+    def _absorb_step_artifacts(self, result, entry, si, agent_name):
+        """Só artefato com conferência independente aprovada entra no histórico da tarefa."""
+        artifacts = result.get("artifacts")
+        if not isinstance(artifacts, dict) or (result.get("independent_check") or {}).get("ok") is not True:
+            return
+        for field in ("folder", "files", "documents", "url"):
+            if artifacts.get(field):
+                entry["artifacts"][field] = artifacts[field]
+        if artifacts.get("documents"):
+            self.session.remember_files(artifacts.get("files", []))
+        self._emit("context_extracted", {"subtask": si + 1, "agent": agent_name, **artifacts})
+
+    def _audit_step(self, agent_name, action, params, result, start_time, entry):
+        duration = int((time.time() - start_time) * 1000)
+        tool = entry.setdefault("tools", {}).setdefault(action, {"calls": 0, "ms": 0, "failures": 0})
+        tool["calls"] += 1
+        tool["ms"] += duration
+        tool["failures"] += int(not result.get("success", False))
+        try:
+            from core.action_logger import log_action
+            log_action(agent_name, action, params, result, duration_ms=duration)
+        except Exception as exc:     # a trilha de auditoria falhou: avisa, sem derrubar o passo
+            self._log("WARN", agent_name, f"Registro de ação não gravado: {type(exc).__name__}")
+
+    def _arm_engine(self, run, agent_name, said, task_id, ledger, from_voice, dry_run, document_parent, current_step):
+        """Executor deste nó: parada, escopo do efeito, confirmação e rastro de progresso no registro."""
+        engine = self.engine
+        # Acoes longas (piloto do navegador) param no Esc e narram cada turno
+        engine.should_stop = run.interrupted
+        engine.current_agent = agent_name
+        engine.authorized_task = said
+        engine.effect_scope = task_id      # cada efeito no maximo uma vez nesta tarefa
+        engine.effect_session = self.session.id
+        engine.document_parent = document_parent
+        engine.confirm_effect = lambda question: self._wait_effect(question, from_voice)
+
+        def copy_probe(source, destination):
+            if not dry_run:
+                self._ledger_call(ledger.copy_intent, task_id, current_step(), source, destination)
+        engine.copy_probe = copy_probe
+
+        def on_progress(msg):
+            self._log("INFO", agent_name, msg)
+            # O piloto age por dentro de um passo: e o rastro do que ele ja fez se o app cair
+            self._ledger_call(ledger.progress, task_id, current_step(), msg)
+        engine.on_progress = on_progress
+
+    def _report_step_done(self, result, agent_name, action, desc, step_n, *, total, progress, capture):
+        cap = None
+        if capture and self._config.get("privacy.capture_enabled", False) and action not in NO_SCREENSHOT:
+            try:
+                cap = self.capture.capture_step(step_n, desc, action, result.get("result", ""))
+            except Exception:
+                pass
+        self._emit("step_done", {
+            "step": step_n, "total": total,
+            "ok": result.get("success", False),
+            "verified": result.get("verified") is True,
+            "outcome": result["outcome"],
+            "result": result.get("result", ""),
+            "desc": f"[{agent_name}] {desc}",
+            "action": action,
+            "screenshot": cap.get("filename") if cap and cap.get("filename") else None,
+            "progress": progress,
+        })
+
+    def _absorb_extraction(self, ctx_mgr, si, node_id, agent_name, subtask_params, sub_results, verified_text,
+                           ws_snapshot, entry, turn, sub_ok, ledger, task_id):
+        """Saída do nó vira contexto dos dependentes, do histórico e da sessão."""
+        extracted = ctx_mgr.extract(
+            subtask_index=si,
+            agent_name=agent_name,
+            step_results=sub_results,
+            engine_workspace=self.engine.workspace,
+            workspace_snapshot=ws_snapshot,
+            verified_text=tuple(verified_text),
+        )
+        if (extracted.get("files") or extracted.get("folder")
+                or extracted.get("url")):
+            self._emit("context_extracted", {
+                "subtask": si + 1,
+                "agent": agent_name,
+                "folder": extracted.get("folder"),
+                "files": extracted.get("files", []),
+                "primary_path": extracted.get("primary_path"),
+                "url": extracted.get("url"),
+            })
+            # Acumula no historico
+            if extracted.get("documents"):
+                entry["artifacts"]["documents"] = extracted["documents"]
+            if extracted.get("folder"):
+                entry["artifacts"]["folder"] = extracted.get("folder")
+            if extracted.get("files"):
+                entry["artifacts"]["files"] = extracted.get("files", [])
+            if extracted.get("url"):
+                entry["artifacts"]["url"] = extracted.get("url")
+        # O que ficou aberto vira contexto do proximo pedido
+        from core.observer import observe
+        if agent_name == "CODE" and extracted.get("documents"):
+            self.session.remember_files(extracted.get("files", []))
+            seen = None
+        else:
+            seen = observe(agent_name, subtask_params, extracted, self.session)
+        if seen:
+            self._log("INFO", agent_name, f"Sessao: {seen}")
+        if extracted.get("summary") or extracted.get("text"):
+            turn["summary"] = extracted.get("summary") or extracted.get("text", "")[:400]
+
+        if sub_ok:
+            ctx_mgr.persist_output(ledger, task_id, node_id, session=self.session.id)
+
     def _is_current(self) -> bool:
         """True na thread da execucao ativa (ou fora de qualquer execucao)."""
         rid = getattr(self._tls, "run_id", None)
@@ -382,7 +592,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
         except Exception as error:
             # Falha antes do try interno (registro, metricas): a tarefa termina com erro em vez de deixar o app
             # "ocupado" para sempre
-            self._emit("error", {"msg": f"Falha ao iniciar a tarefa: {type(error).__name__}: {error}"})
+            self._log("ERROR", "SYSTEM", f"Falha ao iniciar a tarefa: {type(error).__name__}: {error}",
+                      {"trace": traceback.format_exc()})
+            self._emit("error", {"msg": "Não consegui iniciar a tarefa. " + user_error(error)})
             self._emit("execution_finished", {"run_id": self._tls.run_id, "success": False, "status": "failed"})
         finally:
             bind_cancel(None)
@@ -844,21 +1056,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 self._emit("phase", {"phase": "agent", "msg": f"{agent_name} Agent..."})
                 self._log("INFO", agent_name, f"Iniciando: {agent_task[:80]}")
 
-                legacy_ctx = None
-                if dep is not None:
-                    try:
-                        extracted = ctx_mgr.get(int(dep))
-                        if extracted:
-                            legacy_ctx = {
-                                "agent": extracted.get("agent"),
-                                "results": extracted.get("output", []),
-                                "files": extracted.get("files", []),
-                                "folder": extracted.get("folder"),
-                                "primary_path": extracted.get("primary_path"),
-                                "url": extracted.get("url"),
-                            }
-                    except (ValueError, TypeError):
-                        pass
+                legacy_ctx = self._dependency_context(ctx_mgr, dep)
 
                 if agent_name == "CODE" and document_parent:
                     # Revisão de documento: a versão anterior entra como DADO de contexto, nunca como instrução
@@ -869,46 +1067,10 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     except (ValueError, OSError):
                         document_parent_missing.append(document_parent)
 
-                # Plano do agente
-                if agent_name == "DESKTOP" and subtask_params.get("app"):
-                    agent_plan = agent.plan(
-                        {"task": agent_task, "params": subtask_params,
-                         "original_task": original_task},
-                        context=subtask_params,
-                    )
-                else:
-                    # Propaga `original_task` no payload do agente. Agentes
-                    # que ignoram esse campo continuam funcionando normal
-                    # (backward-compat).
-                    payload = {"task": agent_task, "original_task": original_task,
-                               "params": subtask_params}
-                    agent_plan = agent.plan(payload, context=legacy_ctx)
-                repaired = run.recover_pending_plan(node, agent_name, agent_plan) if objective_replan else None
-                if objective_replan and repaired is None:
-                    def propose_again():
-                        replacement = agent_task
-                        if run.pending_replanner is not None:
-                            proposed = run.pending_replanner(node.id, agent_task)
-                            if (not isinstance(proposed, dict) or set(proposed) != {"node", "task"}
-                                    or type(proposed["node"]) is not int or proposed["node"] != node.id
-                                    or not isinstance(proposed["task"], str)
-                                    or not 1 <= len(proposed["task"].strip()) <= 4000):
-                                return None
-                            replacement = proposed["task"]
-                        context = dict(subtask_params if agent_name == "DESKTOP" and subtask_params.get("app")
-                                       else legacy_ctx or {})
-                        context["planning_observation"] = {
-                            "failure": "decode", "effect_started": False,
-                            "instruction": "Reconstrua o plano do mesmo pedido no formato exigido pelo agente."}
-                        return agent.plan({"task": replacement, "original_task": original_task,
-                                           "params": subtask_params}, context=context)
-                    repaired = run.replan_pending(node, agent_plan, propose_again)
-                    if repaired is not None:
-                        repaired = {**repaired, "recovery_strategy": "semantic_pending_plan"}
-                if repaired:
-                    self._ledger_call(ledger.note, task_id, "planning_recovery",
-                                      subtask=node.id, strategy=repaired["recovery_strategy"])
-                    agent_plan = repaired
+                agent_plan = self._agent_plan(agent, agent_name, agent_task, original_task, subtask_params, legacy_ctx)
+                if objective_replan:
+                    agent_plan = self._recover_plan(run, node, agent, agent_name, agent_plan, agent_task,
+                                                    original_task, subtask_params, legacy_ctx, ledger, task_id)
                 self._emit_usage()
                 lap("agent_plan")
 
@@ -964,23 +1126,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 sub_ok = True
                 is_desktop = agent_name == "DESKTOP"
                 ws_snapshot = dict(self.engine.workspace)
-                # Acoes longas (piloto do navegador) param no Esc e narram cada turno
-                self.engine.should_stop = run.interrupted
-                self.engine.current_agent = agent_name
-                self.engine.authorized_task = said
-                self.engine.effect_scope = task_id      # cada efeito no maximo uma vez nesta tarefa
-                self.engine.effect_session = self.session.id
-                self.engine.document_parent = document_parent if not document_parent_missing else None
-                self.engine.confirm_effect = lambda question: self._wait_effect(question, from_voice)
-                def copy_probe(source, destination):
-                    if not dry_run:
-                        self._ledger_call(ledger.copy_intent, task_id, step_n, source, destination)
-                self.engine.copy_probe = copy_probe
-                def on_progress(msg, _a=agent_name):
-                    self._log("INFO", _a, msg)
-                    # O piloto age por dentro de um passo: e o rastro do que ele ja fez se o app cair
-                    self._ledger_call(ledger.progress, task_id, step_n, msg)
-                self.engine.on_progress = on_progress
+                self._arm_engine(run, agent_name, said, task_id, ledger, from_voice, dry_run,
+                                 document_parent if not document_parent_missing else None, lambda: step_n)
 
                 from core.node_progress import record_contract, record_receipt, restore_step, steps_digest
                 from core.task_ledger import LedgerUnavailable
@@ -1059,14 +1206,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                         record_receipt(ledger, task_id, node.id, j + 1, step_n, agent_steps, result)
                     self._ledger_call(ledger.step_finished, task_id, step_n, action, result)
 
-                    artifacts = result.get("artifacts")
-                    if isinstance(artifacts, dict) and (result.get("independent_check") or {}).get("ok") is True:
-                        for field in ("folder", "files", "documents", "url"):
-                            if artifacts.get(field):
-                                entry["artifacts"][field] = artifacts[field]
-                        if artifacts.get("documents"):
-                            self.session.remember_files(artifacts.get("files", []))
-                        self._emit("context_extracted", {"subtask": si + 1, "agent": agent_name, **artifacts})
+                    self._absorb_step_artifacts(result, entry, si, agent_name)
 
                     if result.get("status") in ("needs_confirmation", "action_limit", "timeout", "cancelled",
                                                 "uncertain", "partial", "budget_limit"):
@@ -1088,42 +1228,16 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     else:
                         self._log("INFO", agent_name, f"OK: {action}")
 
-                    duration = int((time.time() - start_time) * 1000)
-                    try:
-                        from core.action_logger import log_action
-                        log_action(agent_name, action, params, result,
-                                   duration_ms=duration)
-                    except Exception:
-                        pass
+                    self._audit_step(agent_name, action, params, result, start_time, entry)
 
                     sub_results.append(result.get("result", ""))
                     if action == "read_file" and result.get("verified") is True and isinstance(result.get("result"), str):
                         verified_text.append(result["result"])
 
-                    cap = None
-                    if (self._config.get("privacy.capture_enabled", False)
-                            and not dry_run and action not in NO_SCREENSHOT
-                            and not is_desktop):
-                        try:
-                            cap = self.capture.capture_step(
-                                step_n, desc, action, result.get("result", "")
-                            )
-                        except Exception:
-                            pass
-
-                    self._emit("step_done", {
-                        "step": step_n,
-                        "total": step_n + len(agent_steps) - j - 1,
-                        "ok": result.get("success", False),
-                        "verified": result.get("verified") is True,
-                        "outcome": outcome,
-                        "result": result.get("result", ""),
-                        "desc": f"[{agent_name}] {desc}",
-                        "action": action,
-                        "screenshot": (cap.get("filename")
-                                       if cap and cap.get("filename") else None),
-                        "progress": round((si + 1) / max(1, len(subtasks)) * 100),
-                    })
+                    self._report_step_done(result, agent_name, action, desc, step_n,
+                                           total=step_n + len(agent_steps) - j - 1,
+                                           progress=round((si + 1) / max(1, len(subtasks)) * 100),
+                                           capture=not dry_run and not is_desktop)
                     if not result.get("success", False):
                         break  # subsequent actions may require the failed click/open/type
                     time.sleep(0.05)
@@ -1132,47 +1246,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     agent.report_result({"task": agent_task}, sub_ok)
 
                 if not dry_run:
-                    extracted = ctx_mgr.extract(
-                        subtask_index=si,
-                        agent_name=agent_name,
-                        step_results=sub_results,
-                        engine_workspace=self.engine.workspace,
-                        workspace_snapshot=ws_snapshot,
-                        verified_text=tuple(verified_text),
-                    )
-                    if (extracted.get("files") or extracted.get("folder")
-                            or extracted.get("url")):
-                        self._emit("context_extracted", {
-                            "subtask": si + 1,
-                            "agent": agent_name,
-                            "folder": extracted.get("folder"),
-                            "files": extracted.get("files", []),
-                            "primary_path": extracted.get("primary_path"),
-                            "url": extracted.get("url"),
-                        })
-                        # Acumula no historico
-                        if extracted.get("documents"):
-                            entry["artifacts"]["documents"] = extracted["documents"]
-                        if extracted.get("folder"):
-                            entry["artifacts"]["folder"] = extracted.get("folder")
-                        if extracted.get("files"):
-                            entry["artifacts"]["files"] = extracted.get("files", [])
-                        if extracted.get("url"):
-                            entry["artifacts"]["url"] = extracted.get("url")
-                    # O que ficou aberto vira contexto do proximo pedido
-                    from core.observer import observe
-                    if agent_name == "CODE" and extracted.get("documents"):
-                        self.session.remember_files(extracted.get("files", []))
-                        seen = None
-                    else:
-                        seen = observe(agent_name, subtask_params, extracted, self.session)
-                    if seen:
-                        self._log("INFO", agent_name, f"Sessao: {seen}")
-                    if extracted.get("summary") or extracted.get("text"):
-                        turn["summary"] = extracted.get("summary") or extracted.get("text", "")[:400]
-
-                    if sub_ok and not dry_run:
-                        ctx_mgr.persist_output(ledger, task_id, node.id, session=self.session.id)
+                    self._absorb_extraction(ctx_mgr, si, node.id, agent_name, subtask_params, sub_results,
+                                            verified_text, ws_snapshot, entry, turn, sub_ok, ledger, task_id)
 
                 return None if sub_ok else StageOutcome.FAILED
 
@@ -1263,39 +1338,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 except Exception:
                     pass
 
-            if all_success and not skipped_steps and assess(run, True).goal_verified:
-                # Registra a ROTA (agentes + tipo de acao, sem conteudo) com
-                # o resultado. Falhas tambem contam: rota que falha mais do
-                # que funciona deixa de ser sugerida ao Maestro.
-                try:
-                    mem = self.memory.record(task, subtasks, all_success, run=run)
-                    if mem.get("saved"):
-                        from core.panorama import activity
-                        activity("learning", agent="MAESTRO", status="completed", action="route_recorded")
-                        self._log("INFO", "MEMORY",
-                                  f"Rota registrada ({'sucesso' if all_success else 'falha'})")
-                except Exception as mem_err:
-                    self._log("WARN", "MEMORY", f"Falha ao registrar rota: {mem_err}")
-
-            # Auto-aperfeicoamento: o resultado ensina (ou desensina) o molde deste tipo de pedido. So planos do Maestro
-            # ou ja aprendidos; atalhos sem IA nao precisam. Passo pulado na revisao nao conta como sucesso do plano.
-            if learn_source is not None and all_records and not skipped_steps \
-                    and (learn_source.get("learned_key") or not learn_source.get("fast_path")):
-                try:
-                    if self._alive():
-                        status = get_learned().observe_execution(
-                            task, learn_source, all_success, records=all_records, run_id=task_id, run=run)
-                    else:
-                        status = None
-                    entry["learned"] = bool(learn_source.get("learned_key"))
-                    if status == "promoted" and not learn_source.get("learned_key"):
-                        from core.panorama import activity
-                        activity("learning", agent="MAESTRO", status="verified", action="plan_promoted")
-                        self._log("INFO", "MEMORY", "Aprendi este tipo de pedido: das próximas vezes, sem chamar a IA")
-                    elif status in ("candidate", "blocked") and learn_source.get("learned_key"):
-                        self._log("WARN", "MEMORY", "O plano aprendido falhou; volto a planejar com a IA")
-                except Exception as learn_err:
-                    self._log("WARN", "MEMORY", f"Aprendizado não registrado: {type(learn_err).__name__}")
+            self._learn_from_run(task, subtasks, run, entry, all_success=all_success, skipped=bool(skipped_steps),
+                                 learn_source=learn_source, records=all_records, task_id=task_id,
+                                 goal_verified=all_success and not skipped_steps and assess(run, True).goal_verified)
 
             # NB: o registro de execucoes vive em desktop/history_store.py
             # (gravado no finally desta funcao). Aprendizado de rotas vive
@@ -1339,9 +1384,10 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
 
         except Exception as e:
             tb = traceback.format_exc()
-            self._emit("error", {"msg": str(e), "trace": tb})
-            self._log("ERROR", "SYSTEM", f"Excecao: {e}", {"trace": tb})
-            entry["error"] = str(e)
+            # O traceback (caminhos, nomes internos) fica só no registro local; a tela recebe uma frase útil
+            self._emit("error", {"msg": user_error(e)})
+            self._log("ERROR", "SYSTEM", f"Excecao: {type(e).__name__}: {e}", {"trace": tb})
+            entry["error"] = user_error(e)
         finally:
             try:
                 if self._cancel_event.is_set():
@@ -1378,8 +1424,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 try:
                     from core.run_telemetry import summarize
                     entry.update(summarize(run))     # G1: requisito -> nó -> evidência; recusas por categoria
-                except Exception:
-                    pass
+                except Exception as exc:
+                    entry["telemetry_error"] = type(exc).__name__     # ausência de telemetria fica registrada
+                    self._log("WARN", "MAESTRO", f"Telemetria da execução não resumida: {type(exc).__name__}")
                 self._ledger_call(ledger.finish, task_id,
                                   "cancelled" if entry.get("status") == "cancelled"
                                   else "completed" if entry.get("success") else "failed",

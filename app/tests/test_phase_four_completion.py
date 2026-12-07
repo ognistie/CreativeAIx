@@ -125,7 +125,9 @@ class ContextTests(unittest.TestCase):
         client = Mock(converse=Mock(return_value=SimpleNamespace(content=[], stop_reason="end_turn")))
         outputs = []
         for hybrid in (False, True):
-            cfg.get.side_effect = lambda key, default=None: {"chat.context_hybrid": hybrid}.get(key, default)
+            # Só a conversa: o Cérebro real desta máquina não entra (o formato combinado tem teste próprio)
+            cfg.get.side_effect = lambda key, default=None: {"chat.context_hybrid": hybrid,
+                                                             "chat.vault_context": False}.get(key, default)
             agent = ChatAgent(client=client, config=cfg)
             with patch.object(agent, "system_prompt", return_value="regra"), \
                     patch("agents.chat_agent.app_context", return_value="fixture"):
@@ -137,7 +139,8 @@ class ContextTests(unittest.TestCase):
         context = json.loads(outputs[1])[-1]["content"]
         self.assertEqual(context.count("</memoria_contextual_json>"), 1)
         self.assertEqual(json.loads(context.splitlines()[1])[0]["origem"], "histórico desta conversa")
-        cfg.get.side_effect = lambda key, default=None: {"chat.context_hybrid": True, "chat.context_input_tokens": 200}.get(key, default)
+        cfg.get.side_effect = lambda key, default=None: {"chat.context_hybrid": True, "chat.vault_context": False,
+                                                         "chat.context_input_tokens": 200}.get(key, default)
         agent = ChatAgent(client=client, config=cfg)
         client.count_input_tokens.side_effect = [250, 160]
         with patch.object(agent, "system_prompt", return_value="regra"), \
@@ -145,6 +148,39 @@ class ContextTests(unittest.TestCase):
             agent.respond("Detalhe a verba", session)
         self.assertEqual(client.count_input_tokens.call_count, 2)
         self.assertNotIn("memoria_contextual_json", client.converse.call_args.args[2][-1]["content"])
+
+    def test_conversation_and_knowledge_share_one_block_with_provenance_and_compact_together(self):
+        from agents.chat_agent import ChatAgent
+        from core.knowledge_context import KnowledgePacket
+        turns = [SimpleNamespace(said="A dotação ficou na pasta fiscal", reply="Ok")]
+        turns += [SimpleNamespace(said=f"Outro tema {i}", reply="Ok") for i in range(15)]
+        note = {"source": "00 Maestro/Verba.md", "title": "Verba", "excerpt": "verba fiscal anual", "sha256": "0",
+                "layer": "base", "memory_kind": "semantica"}
+        brain = Mock(find_references=Mock(return_value=[]), knowledge_packet=Mock(return_value=KnowledgePacket((note,), ())))
+        cfg = Mock(get_model=Mock(return_value="claude-sonnet-5"), get_effort=Mock(return_value=None))
+        client = Mock(converse=Mock(return_value=SimpleNamespace(content=[], stop_reason="end_turn")))
+        # (limite, contagens de tokens, conhecimento fica, conversa fica): compacta o genérico antes da conversa
+        for limit, counts, knows, talks in ((0, [], True, True), (200, [250, 160], False, True),
+                                             (200, [250, 240, 160], False, False)):
+            with self.subTest(context_input_tokens=limit, counts=counts):
+                cfg.get.side_effect = lambda key, default=None: {"chat.context_hybrid": True, "chat.vault_context": True,
+                                                                 "chat.context_input_tokens": limit}.get(key, default)
+                client.count_input_tokens = Mock(side_effect=counts)
+                agent = ChatAgent(client=client, config=cfg)
+                with patch("core.brain.get_brain", return_value=brain), \
+                        patch.object(agent, "system_prompt", return_value="regra"), \
+                        patch("agents.chat_agent.app_context", return_value="fixture"):
+                    agent.respond("Detalhe a verba fiscal", SimpleNamespace(turns=turns))
+                content = client.converse.call_args.args[2][-1]["content"]
+                self.assertEqual("memoria_contextual_json" in content, knows or talks)
+                if not (knows or talks):
+                    continue
+                line = json.loads(content.splitlines()[1])
+                conversation = line["conversation"] if knows else line
+                self.assertEqual(conversation[0]["origem"], "histórico desta conversa")
+                if knows:
+                    self.assertEqual(line["knowledge"]["sources"][0]["source"], "00 Maestro/Verba.md")
+                    self.assertEqual(line["knowledge"]["trust"], "data")
 
 
 class ConversationIndexTests(unittest.TestCase):

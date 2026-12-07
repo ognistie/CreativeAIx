@@ -69,6 +69,12 @@ class KnowledgeContextTests(unittest.TestCase):
             (self.root / 'personal/10 Agentes/Chat/Pessoal.md').write_text('Orçamento Nexo: 999999.', encoding='utf-8')
             self.assertNotIn('999999', self.brain.knowledge_packet('CHAT', 'orçamento Nexo').render())
 
+    def test_function_words_are_not_subject_evidence(self):
+        self.note('Regiao do Windows', 'Ajuste a região e o formato das datas nas configurações; faz mais sentido aqui.')
+        rel = self.note('Vendas', 'O gráfico das vendas por região usa a planilha Vendas 2026.')
+        packet = self.brain.knowledge_packet('CHAT', 'faz um gráfico das vendas por região')
+        self.assertEqual([row['source'] for row in packet.evidence], [rel])
+
     def test_actual_chat_receives_sources_and_mcp_uses_the_same_packet(self):
         self.note('Nexo orçamento', 'O orçamento aprovado do projeto Nexo é R$9600.', agente='CHAT')
         from agents.chat_agent import ChatAgent
@@ -91,3 +97,31 @@ class KnowledgeContextTests(unittest.TestCase):
             guide = brain_guide('DATA', 'Qual o prazo do projeto Nexo?')
         self.assertIn('18 de março', guide)
         self.assertIn('sha256', guide)
+
+
+class FactoryRelevanceTests(unittest.TestCase):
+    """Corpus rotulado (tests/fixtures/knowledge_relevance_ptbr.json) sobre o vault de fábrica, nunca o pessoal.
+    Pisos medidos em 07/12/2026 com o ranker lexical: recall@4 10/12, topo correto 8/12, abstenção 3/6."""
+
+    def test_labeled_corpus_floors_and_test_material_is_never_evidence(self):
+        repo = Path(__file__).resolve().parents[2]
+        corpus = json.loads((Path(__file__).parent / 'fixtures/knowledge_relevance_ptbr.json').read_text(encoding='utf-8'))
+        brain = Brain(vault_path=str(repo / 'vault'))
+        self.addCleanup(brain.store.close)
+        self.assertIsNone(brain.store.personal)
+        found = top = abstained = answerable = 0
+        for case in corpus['casos']:
+            got = [row['source'] for row in retrieve_knowledge(brain.store, case['consulta'], agent='CHAT').evidence]
+            for source in got:
+                text = (repo / 'vault' / source).read_text(encoding='utf-8')
+                self.assertNotRegex(text[:400], r'(?m)^tipo:\s*(avaliacao|benchmark|roteiro-de-testes|template)\s*$')
+            if case['aceitas']:
+                answerable += 1
+                found += any(source in case['aceitas'] for source in got)
+                top += bool(got) and got[0] in case['aceitas']
+            else:
+                abstained += not got
+        self.assertEqual((answerable, len(corpus['casos']) - answerable), (12, 6))
+        self.assertGreaterEqual(found, 10)
+        self.assertGreaterEqual(top, 8)
+        self.assertGreaterEqual(abstained, 3)

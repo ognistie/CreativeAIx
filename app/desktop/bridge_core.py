@@ -16,6 +16,7 @@ Signal carrega, `True/False` em "runningChanged" ou None em "quickEntry". A casc
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 from pathlib import Path
@@ -975,8 +976,8 @@ class BridgeCore:
     def creatorDiscard(self, pid: str) -> None:
         try:
             self._creator().discard(pid)
-        except Exception:
-            pass
+        except Exception:                      # contrato devolve null: a falha fica no log, não some
+            logging.getLogger("bridge").warning("Descarte da proposta %s falhou", pid, exc_info=True)
 
     def suggestionsList(self) -> str:
         return self._brain_call(lambda: {"items": self._brain().suggestions.pending()})

@@ -159,9 +159,9 @@ def open_plan(raw: str, editor: bool, scope: ReadScope, trusted: Optional[ReadSc
     novo em existing_steps); conteudo ativo so abre dentro de `trusted` (pastas citadas pela pessoa ou criadas
     pelo app). No editor (VS Code) nada e executado."""
     from core.existing_targets import _plan
-    from core.paths import EXECUTABLE_EXT, OPEN_REFUSED_EXT
+    from core.paths import EXECUTABLE_EXT, OPEN_REFUSED_EXT, launch_extension
     path = scope.check(raw)
-    ext = path.suffix.lower()
+    ext = launch_extension(str(path))
     if (editor and ext in EXECUTABLE_EXT) or (not editor and ext in OPEN_REFUSED_EXT):
         raise ToolError(f"{path.name} é um programa ou script; não abro pelo sistema (posso ler o conteúdo)")
     if not editor and ext in ACTIVE_EXT:
@@ -182,6 +182,19 @@ def _turn_text(turn) -> str:
         status = "ok" if getattr(turn, "success", None) else "falhou" if getattr(turn, "success", None) is False else "?"
         reply = (reply + "\n" if reply else "") + f"[resultado registrado pelos agentes {', '.join(agents)}: {status}; registro não é prova independente]"
     return reply[:HISTORY_REPLY_CHARS] or "(sem resposta registrada)"
+
+
+def private_context(remembered, knowledge) -> bool:
+    """Memória injetada antes da 1ª volta que veio da pessoa: tira a busca na web desta mensagem (exfiltração).
+    Turnos antigos recuperados podem trazer arquivos lidos antes; notas pessoais/editadas e memória do usuário
+    são dados da pessoa; conflito de fatos não diz a origem. Notas de fábrica (camada 'base', referências
+    base_only) são públicas e não tiram a busca."""
+    if remembered:
+        return True
+    if knowledge is None:
+        return False
+    return bool(knowledge.conflicts) or any(
+        row.get("layer") != "base" or row.get("memory_kind") == "usuario" for row in knowledge.evidence)
 
 
 def history_messages(turns: list, limit: int = MAX_HISTORY_TURNS, *, request: str = "",
@@ -456,7 +469,7 @@ class ChatAgent:
             return historical + [{"role": "user", "content": context + content}]
 
         messages = initial_messages()
-        read_local = bool(remembered or references or knowledge and (knowledge.evidence or knowledge.conflicts))
+        read_local = private_context(remembered, knowledge)
         searched = False                           # buscou na web nesta mensagem: sem leitura local daqui em diante
         shown: list[str] = []
         tools_used: list[str] = []
@@ -486,12 +499,14 @@ class ChatAgent:
                     while self._client.count_input_tokens(self.model, system, messages, tools) > self.context_input_tokens:
                         if rounds != 1 or (not remembered and not references and not historical and not knowledge):
                             raise RequestLimit("Contexto excede o limite de entrada antes da geração.")
-                        if remembered:
-                            del remembered[len(remembered) // 2:]
+                        # Sai primeiro o que é genérico (conhecimento recuperado, playbooks); os turnos antigos
+                        # trazem restrições que a própria pessoa disse e só saem depois
+                        if knowledge:
+                            knowledge = None
                         elif references:
                             references.pop()
-                        elif knowledge:
-                            knowledge = None
+                        elif remembered:
+                            del remembered[len(remembered) // 2:]
                         else:
                             del historical[:max(2, len(historical) // 4 * 2)]
                         messages = initial_messages()

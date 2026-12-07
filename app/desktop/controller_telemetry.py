@@ -79,6 +79,18 @@ class TelemetryMixin:
                     "cost_usd": round(cur["cost_usd"] - prev.get("cost_usd", 0.0), 6),
                     "ms": cur.get("ms", 0) - prev.get("ms", 0),
                 }
+        by_model = {}
+        for model, cur in after.get("calls_by_model", {}).items():
+            prev = before.get("calls_by_model", {}).get(model, {})
+            calls = cur["calls"] - prev.get("calls", 0)
+            if calls:
+                by_model[model] = {
+                    "calls": calls,
+                    "in_tokens": cur.get("in_tokens", 0) - prev.get("in_tokens", 0),
+                    "out_tokens": cur.get("out_tokens", 0) - prev.get("out_tokens", 0),
+                    "cost_usd": round(cur["cost_usd"] - prev.get("cost_usd", 0.0), 6),
+                    "ms": cur.get("ms", 0) - prev.get("ms", 0),
+                }
         return {
             "api_calls": d("total_calls"),
             "tokens_est": (d("total_input_tokens") + d("total_output_tokens")
@@ -92,5 +104,6 @@ class TelemetryMixin:
             "cost_known": d("unknown_cost_calls") == 0,
             "llm_ms": d("total_llm_ms"),
             "by_agent": by_agent,
+            "by_model": by_model,
             "truncated": d("truncated"),
         }

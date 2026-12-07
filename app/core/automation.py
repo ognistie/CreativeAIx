@@ -7,6 +7,7 @@ core/automation_files.py; o navegador proprio (legado) em core/automation_web.py
 neste processo: run_python vai para o worker isolado (core/process_runner.py).
 """
 
+import logging
 import os
 import random
 import re
@@ -615,7 +616,8 @@ class AutomationEngine(FileActions, WebActions):
         try:
             from core.action_logger import log_action
             log_action("ENGINE", action, params, rec, duration_ms=duration)
-        except: pass
+        except Exception:                      # a trilha de auditoria falhou: avisa, sem derrubar a ação
+            logging.getLogger("automation").warning("Registro da ação %s não gravado", action, exc_info=True)
 
         self.executed_steps.append(rec)
         self.workspace[f"step_{len(self.executed_steps)}"] = rec
@@ -689,16 +691,10 @@ class AutomationEngine(FileActions, WebActions):
 
 
     def _open_url(self, p):
-        from urllib.parse import urlsplit
         import webbrowser
+        from core.egress import web_url
         url = p.get('url', '')
-        if not isinstance(url, str) or any(char.isspace() for char in url):
-            return '⛔ URL invalida.'
-        try:
-            parsed = urlsplit(url)
-        except ValueError:
-            return '⛔ URL invalida.'
-        if url != 'about:blank' and (parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password):
+        if web_url(url) is None:
             return '⛔ Apenas URLs HTTP/HTTPS sem credenciais sao permitidas.'
         opened = webbrowser.open_new_tab(url)
         return {'success': bool(opened), 'verified': False, 'result': 'Abertura solicitada: ' + url,
@@ -1207,7 +1203,7 @@ class AutomationEngine(FileActions, WebActions):
 
     def _open_path(self, p):
         """Abre pasta/arquivo direto (sem digitar no menu Iniciar). Nunca executa programas."""
-        from core.paths import resolve_path, is_network_path, OPEN_REFUSED_EXT
+        from core.paths import resolve_path, is_network_path, OPEN_REFUSED_EXT, launch_extension, is_alternate_stream
         raw = p.get("path", "")
         if re.match(r"^ms-settings:[\w-]*$", raw.strip()):
             # Paginas das Configuracoes do Windows (esquema fixo e seguro)
@@ -1228,7 +1224,8 @@ class AutomationEngine(FileActions, WebActions):
             # antes de os.path.exists: so consultar o caminho ja autentica no servidor remoto
             return "⛔ Não abro caminhos de rede (\\\\servidor\\...) por aqui."
         if not os.path.exists(path): return f"❌ Caminho não existe: {path}"
-        if os.path.isfile(path) and os.path.splitext(path)[1].lower() in OPEN_REFUSED_EXT:
+        if is_alternate_stream(path): return "⛔ Caminho com fluxo alternativo (:) recusado."
+        if os.path.isfile(path) and launch_extension(path) in OPEN_REFUSED_EXT:
             return f"⛔ Não abro executáveis/scripts por aqui: {os.path.basename(path)}"
         if self.dry_run: return f"[SIM] Abrir {path}"
         os.startfile(path)
@@ -1238,14 +1235,15 @@ class AutomationEngine(FileActions, WebActions):
     def _open_in_editor(self, p):
         """Abre uma pasta (ou arquivo) no VS Code passando o caminho ao editor: sem digitar no dialogo
         de abrir pasta, que gastava o limite de acoes. So pastas e arquivos que existem; nunca executaveis."""
-        from core.paths import resolve_path, is_network_path, EXECUTABLE_EXT
+        from core.paths import resolve_path, is_network_path, EXECUTABLE_EXT, launch_extension, is_alternate_stream
         raw = str(p.get("path", ""))
         path = resolve_path(raw)
         if not path: return "❌ Caminho vazio"
         if is_network_path(raw) or is_network_path(path):
             return "⛔ Não abro caminhos de rede (\\\\servidor\\...) por aqui."
         if not os.path.exists(path): return f"❌ Caminho não existe: {path}"
-        if os.path.isfile(path) and os.path.splitext(path)[1].lower() in EXECUTABLE_EXT:
+        if is_alternate_stream(path): return "⛔ Caminho com fluxo alternativo (:) recusado."
+        if os.path.isfile(path) and launch_extension(path) in EXECUTABLE_EXT:
             return f"⛔ Não abro executáveis/scripts por aqui: {os.path.basename(path)}"
         exe = vscode_exe()
         if not exe: return "❌ VS Code não encontrado neste computador"

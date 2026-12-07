@@ -119,7 +119,7 @@ def _link_node_modules(worktree: Path) -> None:
     if dst.exists() or not src.is_dir():
         return
     if os.name == "nt":
-        subprocess.run(["cmd", "/c", "mklink", "/J", str(dst), str(src)], capture_output=True,
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(dst), str(src)], capture_output=True, timeout=30,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     else:
         os.symlink(src, dst, target_is_directory=True)
@@ -143,6 +143,7 @@ def run_gate(worktree: Path, on_progress: Callable[[str], None]) -> dict:
         if line.startswith("{") or "READY" in line or "FAIL" in line or "error" in line.lower():
             on_progress(line[:200])
 
+    from core.atomic_io import remove_tree
     out_dir = tempfile.mkdtemp(prefix="caix-gate-")
     steps = [
         ("typecheck", [npm, "run", "typecheck"], ui),
@@ -150,13 +151,16 @@ def run_gate(worktree: Path, on_progress: Callable[[str], None]) -> dict:
         ("build da interface", [npm, "exec", "--", "vite", "build", "--outDir", out_dir, "--emptyOutDir"], ui),
         ("check_release", [sys.executable, str(app / "scripts" / "check_release.py"), "--code-only"], app),
     ]
-    for label, cmd, cwd in steps:
-        on_progress(f"gate: {label}")
-        res = stream_process(cmd, cwd=str(cwd), on_line=on_line, timeout=GATE_TIMEOUT_S)
-        if res.get("status") != "succeeded":
-            tail = "\n".join(lines[-12:])
-            why = res.get("result") or res.get("stderr", "")[-300:]
-            return {"ok": False, "detail": f"{label}: {res.get('status')} ({why})\n{tail}"}
+    try:
+        for label, cmd, cwd in steps:
+            on_progress(f"gate: {label}")
+            res = stream_process(cmd, cwd=str(cwd), on_line=on_line, timeout=GATE_TIMEOUT_S)
+            if res.get("status") != "succeeded":
+                tail = "\n".join(lines[-12:])
+                why = res.get("result") or res.get("stderr", "")[-300:]
+                return {"ok": False, "detail": f"{label}: {res.get('status')} ({why})\n{tail}"}
+    finally:
+        remove_tree(out_dir)                       # o build de conferência não fica no %TEMP% a cada gate
     ready = any("CODE_READY True" in line for line in lines)
     return {"ok": ready, "detail": "CODE_READY True" if ready else "gate sem CODE_READY True"}
 

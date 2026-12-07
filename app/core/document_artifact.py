@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
+from core.atomic_io import remove_tree, replace_file
 from core.resumable_reads import _plain_source
 
 _qt_app = None
@@ -79,6 +80,10 @@ def validate_document(manifest):
     return normalize(manifest)
 
 
+_PDF_FONTS = ("arial.ttf", "segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf",
+              "seguisym.ttf", "seguiemj.ttf", "consola.ttf", "consolab.ttf")
+
+
 def _application():
     global _qt_app
     from PySide6.QtWidgets import QApplication
@@ -86,10 +91,17 @@ def _application():
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         _qt_app = QApplication([])
     from PySide6.QtGui import QFontDatabase
+    families = set(QFontDatabase.families())
+    if {"Segoe UI", "Segoe UI Symbol", "Segoe UI Emoji"} <= families:
+        return
+    # Sem janela (headless/CLI) o Qt não carrega as fontes do sistema: só havia Arial, o CSS pedia Segoe UI e
+    # ✓, ★ e emoji sumiam do PDF (o verificador recusava o documento inteiro). Registra as famílias do CSS.
+    fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+    for name in _PDF_FONTS:
+        if (fonts / name).is_file():
+            QFontDatabase.addApplicationFont(str(fonts / name))
     if not QFontDatabase.families():
-        font = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arial.ttf"
-        if not font.is_file() or QFontDatabase.addApplicationFont(str(font)) < 0:
-            raise ValueError("Renderizador PDF sem fonte local disponível.")
+        raise ValueError("Renderizador PDF sem fonte local disponível.")
 
 
 def verify_pdf(path, texts=(), furniture=()):
@@ -121,6 +133,23 @@ def verify_pdf(path, texts=(), furniture=()):
     finally:
         document.close()
         del document
+
+
+def _unprinted(path, texts, limit=8):
+    """Símbolos do manifesto ausentes do texto extraído do PDF (ex.: emoji colorido): motivo acionável da recusa."""
+    from PySide6.QtPdf import QPdfDocument
+    document = QPdfDocument(None)
+    try:
+        if document.load(str(path)) != QPdfDocument.Error.None_:
+            return ""
+        actual = "".join(document.getAllText(i).text() for i in range(document.pageCount()))
+    finally:
+        document.close()
+    lost = []
+    for char in dict.fromkeys("".join(texts)):
+        if ord(char) > 0x2000 and not char.isspace() and char not in actual and char not in "️‍":
+            lost.append(char)
+    return " ".join(lost[:limit])
 
 
 def visual_qa(path, width=120, max_pages=40):
@@ -277,7 +306,9 @@ def build_document(manifest, *, session, run, root=None, should_stop=lambda: Fal
             pages = count if fmt == "pptx" else None
             ok = document_formats.verify(path, fmt, doc)
         if not ok:
-            raise ValueError(f"{fmt.upper()} sem comprovação de conteúdo.")
+            lost = _unprinted(path, expected) if fmt == "pdf" else ""
+            raise ValueError(f"{fmt.upper()} sem comprovação de conteúdo." + (
+                f" Caracteres que o PDF não imprime: {lost}. Reescreva sem eles ou use DOCX." if lost else ""))
         if should_stop():
             raise ValueError("Documento cancelado antes da publicação.")
         with (stage / "manifest.json").open("x", encoding="utf8") as stream:
@@ -300,7 +331,7 @@ def _publish(stage, path, parent, identifier, session, run, mime, lineage=None):
         stream.flush()
         os.fsync(stream.fileno())
     destination = parent / identifier
-    stage.rename(destination)
+    replace_file(stage, destination)  # OneDrive/antivírus seguram a pasta por instantes no Windows
     return {"success": True, "verified": True, "artifacts": {"folder": str(destination),
             "files": [str(destination / record["name"])], "documents": [record]}}
 
@@ -496,15 +527,15 @@ def cleanup(root=None, *, now=None, retention_days=0, staging_age_s=3600):
             age = now - entry.stat().st_mtime
             if entry.name.startswith(".staging-"):
                 if age > staging_age_s:
-                    shutil.rmtree(entry, ignore_errors=True)
+                    remove_tree(entry)
                     removed["staging"] += 1
             elif re.fullmatch(r"[a-f0-9]{32}", entry.name):
                 if not (entry / "artifact.json").is_file():
                     if age > staging_age_s:
-                        shutil.rmtree(entry, ignore_errors=True)
+                        remove_tree(entry)
                         removed["incomplete"] += 1
                 elif (retention_days > 0 and metadata_safe and age > retention_days * 86400
                       and (run_dir.parent.name, entry.name) not in parents):
-                    shutil.rmtree(entry, ignore_errors=True)
+                    remove_tree(entry)
                     removed["expired"] += 1
     return removed

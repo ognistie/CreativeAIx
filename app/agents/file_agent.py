@@ -296,6 +296,15 @@ class FileAgent(BaseAgent):
                                "description": f"Abrir {path}"}],
                     "agent": "FILE", "subagents": self._traces}
 
+        # Uma operação com caminhos absolutos citados (criar pasta, copiar, mover): passos fixos, sem modelo
+        from core.file_contracts import direct_steps
+        direct = direct_steps(task_text)
+        if direct:
+            self.logger.info(f"Operação direta sem modelo: {direct[0]['action']}")
+            self._metrics["total_plans"] += 1
+            self._metrics["successful_plans"] += 1
+            return {"steps": direct, "agent": "FILE", "subagents": self._traces}
+
         ctx = ""
         if context:
             ctx = "\nCONTEXTO: " + json.dumps(context)

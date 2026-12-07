@@ -25,6 +25,7 @@ import tempfile
 from threading import Lock
 from urllib.parse import urlsplit
 
+from core.atomic_io import replace_file
 from core.runtime_paths import state_path
 STATE = state_path("memory/gateway_conformance.json", Path(__file__).resolve().parents[1] / "memory" / "gateway_conformance.json")
 MIN_OBSERVED = 3          # chamadas com uso informado antes de confiar no gateway
@@ -75,7 +76,7 @@ def _save(path: Path, data: dict) -> None:
             json.dump(data, handle, ensure_ascii=False, sort_keys=True)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, path)
+        replace_file(tmp, path)  # OneDrive/antivírus seguram o arquivo por instantes no Windows
     except BaseException:
         try:
             os.unlink(tmp)

@@ -185,6 +185,32 @@ class RsiRound(unittest.TestCase):
         results = [r["result"] for r in ScientificMemory(self.lab).entries()]
         self.assertIn("promovida", results)
 
+    def test_research_round_leaves_policies_code_permissions_evaluators_and_budget_untouched(self):
+        """Item 13: uma rodada completa (proposta -> variante -> avaliação real com orçamento) só acrescenta
+        variante, execuções e memória científica. Política, executor, harness publicado, avaliadores, orçamento,
+        configuração e ambiente ficam idênticos; publicar continua sendo decisão do operador."""
+        import hashlib
+        import os
+        repo = Path(__file__).resolve().parents[2]
+        guarded = [repo / "config.yaml", *sorted((repo / "vault" / "20 Politicas").glob("*.md")),
+                   *(repo / "app" / "core" / name for name in ("action_policy.py", "plan_validator.py", "lab_budget.py",
+                     "independent_evaluation.py", "lab_cases.py", "rsi.py", "lab.py"))]
+        def snapshot():
+            return {"files": {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in guarded},
+                    "harness": self.h.load(), "published": self.published()["id"],
+                    "sets": [(row["name"], self.lab.eval_set(row["name"])) for row in self.lab.eval_sets()],
+                    "environ": dict(os.environ)}
+        before = snapshot()
+        versions_before = len(self.lab.versions("FILE", self.h))
+        out = run_round(self.lab, self.spec(origin="real", budget_usd=1.0), lambda *a: GOOD, by_instructions)
+        self.assertTrue(out["evaluations"])
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(len(self.lab.versions("FILE", self.h)), versions_before + 1)
+        candidate = self.lab.version(out["evaluations"][0]["candidate"])
+        base = self.lab.version(self.base["id"])
+        self.assertEqual((candidate["tools"], candidate["params"], candidate["published"]),
+                         (base["tools"], base["params"], False))
+
     def test_tied_evaluation_is_not_an_rsi_promotion(self):
         candidate = self.lab.create_variant("FILE", self.base["id"], GOOD)
         run_with_observed_fixture(self.lab, [self.base["id"], candidate["id"]], good_planner)

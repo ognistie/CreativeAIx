@@ -27,7 +27,10 @@ def _stopped(should_stop) -> bool:
 def wait_for_window(title, timeout=15, should_stop=None):
     """Espera ate que uma janela com o titulo apareca. Busca parcial. Para no Parar e em MAX_WAIT_S."""
     timeout = _cap(timeout, 15)
-    title = str(title or "")
+    title = str(title or "").strip()
+    if not title:
+        # "" está contido em qualquer título: a espera "passava" com a primeira janela visível
+        return {"success": False, "error": "Espera sem título de janela: nada para conferir."}
     start = time.time()
     search = title.lower()
     while time.time() - start < timeout:
@@ -56,13 +59,17 @@ def wait_for_window(title, timeout=15, should_stop=None):
 def wait_for_element(app_name, element_title, timeout=10, should_stop=None):
     """Espera ate que um elemento apareca numa janela. Para no Parar e em MAX_WAIT_S."""
     timeout = _cap(timeout, 10)
+    element_title = str(element_title or "").strip()
+    if not element_title:
+        # Regex ".*.*" casava com o primeiro elemento de qualquer janela: sucesso sem observar nada
+        return {"success": False, "error": "Espera sem nome de elemento: nada para conferir."}
     start = time.time()
     while time.time() - start < timeout:
         try:
             from pywinauto import Application
             app = Application(backend="uia").connect(title_re=".*" + re.escape(str(app_name or "")) + ".*", timeout=1)
             window = app.top_window()
-            el = window.child_window(title_re=".*" + re.escape(str(element_title or "")) + ".*", found_index=0)
+            el = window.child_window(title_re=".*" + re.escape(element_title) + ".*", found_index=0)
             if el.exists():
                 return {"success": True, "elapsed": round(time.time() - start, 1)}
         except Exception:
@@ -71,14 +78,3 @@ def wait_for_element(app_name, element_title, timeout=10, should_stop=None):
             return {"success": False, "error": "Cancelado durante a espera."}
         time.sleep(0.5)
     return {"success": False, "error": "Timeout: '" + element_title + "' nao encontrado em " + str(timeout) + "s"}
-
-
-def wait_for_condition(condition, target, timeout=10):
-    if condition == "window_exists":
-        return wait_for_window(target, timeout)
-    elif condition == "element_visible":
-        parts = target.split("::") if "::" in target else ["", target]
-        return wait_for_element(parts[0], parts[-1], timeout)
-    else:
-        time.sleep(min(_cap(timeout, 3), 3))
-        return {"success": True, "method": "fixed_wait"}

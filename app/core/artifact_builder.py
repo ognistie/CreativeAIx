@@ -18,7 +18,9 @@ MAX_ROWS = 5000
 MAX_COLS = 100
 TEXT_EXT = {'.py', '.html', '.htm', '.css', '.js', '.mjs', '.ts', '.tsx', '.jsx', '.json', '.md',
             '.txt', '.toml', '.yaml', '.yml', '.sql', '.svg', '.xml', '.ini', '.cfg', '.gitignore'}
-FORMULAS = {'SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'COUNTA', 'COUNTIF', 'SUMIF', 'IF', 'ROUND', 'ABS'}
+# Função (SUM(, cmd|), referência de célula logo após o sinal (+A1, -$B$2) ou separadores de DDE/outra aba.
+_FORMULA_LIKE = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*\s*\(|^[+\-@]\s*\$?[A-Za-z]{1,3}\$?\d|[|!]")
+FORMULAS = {'SUM','AVERAGE', 'MIN', 'MAX', 'COUNT', 'COUNTA', 'COUNTIF', 'SUMIF', 'IF', 'ROUND', 'ABS'}
 
 
 def _name(value):
@@ -96,8 +98,11 @@ def _cell(value):
             raise ValueError('Funcao de formula nao permitida.')
         if '!' in body or len(value) > 1000:
             raise ValueError('Formula deve usar apenas referencias da propria aba.')
-    elif value.startswith(('+', '-', '@')):
+    elif value.startswith(('+', '-', '@')) and _FORMULA_LIKE.search(value):
+        # Gravado como texto, mas vira fórmula viva se a pessoa editar a célula no Excel (F2 + Enter).
         raise ValueError('Texto que pode ser interpretado como formula deve ser reformulado.')
+    # Demais textos com + - @ ("+55 (11) 9999-0000", "-urgente", "@bia") são gravados como string e ficam;
+    # a recusa ampla derrubava planilhas de contatos. O CSV continua escapando esses prefixos (document_formats).
 
 
 def validate_workbook(manifest):

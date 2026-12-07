@@ -16,6 +16,8 @@ from core.production_acceptance import REQUIRED_CHECKS, verify_acceptance
 class ProductionAcceptanceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from core.host_tools import require_powershell7
+        pwsh = require_powershell7()
         cls.now = datetime.now(timezone.utc)
         cls.report = {'schema': 1, 'product': 'Creative AIx production acceptance',
             'source_digest': 'a' * 64, 'package_sha256': 'b' * 64, 'protocol_sha256': 'c' * 64,
@@ -36,7 +38,7 @@ signature=[Convert]::ToBase64String($rsa.SignData($body,[Security.Cryptography.H
 [Security.Cryptography.RSASignaturePadding]::Pss)) } | ConvertTo-Json -Compress
 } finally { $rsa.Dispose() }
 ''', encoding='utf-8')
-            result = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-File', str(script)],
+            result = subprocess.run([pwsh, '-NoProfile', '-NonInteractive', '-File', str(script)],
                                     input=cls.body.decode(), capture_output=True, text=True, timeout=15, check=True)
         signed = json.loads(result.stdout)
         cls.signature = base64.b64decode(signed['signature'])

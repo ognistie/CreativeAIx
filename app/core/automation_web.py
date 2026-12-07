@@ -28,8 +28,10 @@ class BrowserController:
         return bool(self.page)
 
     def goto(self, url):
+        from core.egress import web_url
+        url = web_url(url, assume_https=True)
+        if url is None: return "⛔ Apenas URLs HTTP/HTTPS sem credenciais sao permitidas."
         if not self.ensure(): return "⚠️ Browser indisponível"
-        if not url.startswith("http"): url = "https://"+url
         self.page.goto(url, wait_until="domcontentloaded", timeout=15000)
         time.sleep(1); return f"🌐 {self.page.title()}"
 
@@ -82,6 +84,9 @@ class BrowserController:
     def title(self): return self.page.title() if self.ensure() else ""
 
     def new_tab(self, url="about:blank"):
+        from core.egress import web_url
+        url = web_url(url, assume_https=True)
+        if url is None: return "⛔ Apenas URLs HTTP/HTTPS sem credenciais sao permitidas."
         if not self.ensure(): return "⚠️"
         self.page = self.browser.contexts[0].new_page()
         if url != "about:blank": self.page.goto(url, wait_until="domcontentloaded", timeout=15000)

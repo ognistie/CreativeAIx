@@ -29,6 +29,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core import attestation
+from core.atomic_io import remove_tree, replace_file
 
 SLOTS = ("A", "B")
 
@@ -51,7 +52,7 @@ def _write_json(path: Path, data) -> None:
         json.dump(data, stream, ensure_ascii=False, indent=1)
         stream.flush()
         os.fsync(stream.fileno())
-    os.replace(tmp, path)
+    replace_file(tmp, path)   # OneDrive/antivírus travam o destino por instantes
 
 
 def _read_json(path: Path, default=None):
@@ -152,14 +153,14 @@ class Installer:
         self._phase(state, "verified")
         slot = self.root / "slots" / target
         try:
-            shutil.rmtree(slot, ignore_errors=True)
+            remove_tree(slot)
             shutil.copytree(bundle, slot)
             again = verify_bundle(slot, manifest, signature, self.key, sbom)
             if again:
                 raise InstallError("Cópia para o slot divergiu: " + again[0])
             self._phase(state, "staged")
             backup = self.root / "backups" / before["version"]
-            shutil.rmtree(backup, ignore_errors=True)
+            remove_tree(backup)
             shutil.copytree(self.data, backup)
             self._phase(state, "backed_up")
             if crash_after == "backed_up":
@@ -190,7 +191,7 @@ class Installer:
         before = state["from"]
         backup = self.root / "backups" / before["version"]
         if state.get("phase") in ("backed_up", "migrated", "switched") and backup.is_dir():
-            shutil.rmtree(self.data, ignore_errors=True)
+            remove_tree(self.data)
             shutil.copytree(backup, self.data)
         if before.get("slot"):
             _write_json(self.current_file, before)
@@ -357,7 +358,7 @@ class AuthenticatedDistribution:
                 json.dump(value, stream, ensure_ascii=False, allow_nan=False)
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(tmp, path)
+            replace_file(tmp, path)
         finally:
             tmp.unlink(missing_ok=True)
 
