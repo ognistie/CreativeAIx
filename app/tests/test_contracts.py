@@ -44,7 +44,6 @@ class ContractsTests(unittest.TestCase):
             self.assertIn('verificado: sim', note.read_text(encoding='utf-8'))
 
     def test_file_agent_produces_tools_without_python(self):
-        import logging
         from types import SimpleNamespace
         from agents.file_agent import FileAgent, BASE_PROMPT
         with tempfile.TemporaryDirectory() as tmp:

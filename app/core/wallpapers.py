@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import colorsys
 import hashlib
-import io
 import json
 import re
 import time
@@ -21,7 +20,6 @@ CATALOG = APP / "desktop" / "assets" / "wallpapers"
 CREDITS = CATALOG / "CREDITS.md"
 PERSONAL_DIR = "papeis"             # dentro de <camada pessoal>/.cerebro/
 MAX_IMPORT_BYTES = 15 * 1024 * 1024
-MAX_WIDTH = 2560
 THUMB_WIDTH = 320
 ALLOWED_FORMATS = ("PNG", "JPEG", "WEBP")
 MIN_TEXT_CONTRAST = 4.5
@@ -84,25 +82,7 @@ def _prepare(image, width: int):
     return img
 
 
-DISPLAY_WIDTH = 1920            # largura minima da versao de tela (Full HD)
 WEBP_QUALITY = 94
-
-
-def display_version(image):
-    """Versao para fundo de tela: ate 2560 px; imagem menor que Full HD e ampliada em etapas de 2x com
-    Lanczos e ganha uma nitidez leve proporcional (o Qt ampliaria de forma bilinear e mais borrada).
-    Nao inventa detalhe: quadro pequeno fica suave, como uma pintura vista de perto."""
-    from PIL import Image, ImageFilter
-    img = image.convert("RGB")
-    if img.width > MAX_WIDTH:
-        return _prepare(img, MAX_WIDTH)
-    factor = DISPLAY_WIDTH / img.width
-    if factor <= 1.02:
-        return img
-    while img.width * 2 <= DISPLAY_WIDTH:
-        img = img.resize((img.width * 2, img.height * 2), Image.LANCZOS)
-    img = img.resize((DISPLAY_WIDTH, max(1, round(img.height * DISPLAY_WIDTH / img.width))), Image.LANCZOS)
-    return img.filter(ImageFilter.UnsharpMask(radius=1.2, percent=min(90, int(40 + 15 * factor)), threshold=2))
 
 
 def save_display(image, folder: Path, wid: str, ai: Optional[bool] = None) -> None:

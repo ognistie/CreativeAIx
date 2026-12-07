@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP))
-from core.task_ledger import TaskLedger, replay
+from core.task_ledger import TaskLedger
 
 ENV = {**os.environ, "PYTHONPATH": str(APP), "PYTHONIOENCODING": "utf-8"}
 

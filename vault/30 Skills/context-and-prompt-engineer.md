@@ -3,7 +3,7 @@ tipo: skill
 origem: AIWorkbench
 agentes: [MAESTRO, WEB]
 sempre_para: []
-ativa_quando: resume, explica, escreve, texto, redige, email, mensagem, post, prompt, instrucao, conteudo, gera
+ativa_quando: escreve, escreva, texto, redige, email, e-mail, mensagem, post, prompt, conteudo
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -19,7 +19,7 @@ atualizado: 2026-10-05
 - Pedidos que geram texto/conteúdo
 - Encadear resultado de um agente para outro
 
-Ativa sozinha quando o pedido fala de: resume, explica, escreve, texto, redige, email, mensagem, post, prompt, instrucao, conteudo, gera.
+Ativa sozinha quando o pedido fala de: escreve, escreva, texto, redige, email, e-mail, mensagem, post, prompt, conteudo.
 
 ## Como o agente aplica
 - **Maestro:** Cada subtarefa autossuficiente: inclua o conteúdo completo a escrever e os parâmetros (nada de 'o texto anterior').

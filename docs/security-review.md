@@ -50,7 +50,7 @@ The MIT text is based on the [Open Source Initiative license reference](https://
 
 Re-checked at commit `84bd85d` plus the repository cleanup that followed.
 
-- **Still open (High):** the two historical `.env` blobs still contain Anthropic key formats in reachable history. The key currently configured locally is **not** one of them. The historical keys must be revoked in the Anthropic console; rewriting history is optional and needs coordination with collaborators, because forks and caches keep copies.
+- **Still open (High) at that date; see the 2026-12-07 re-audit below:** the two historical `.env` blobs still contain Anthropic key formats in reachable history. The key currently configured locally is **not** one of them. The historical keys must be revoked in the Anthropic console; rewriting history is optional and needs coordination with collaborators, because forks and caches keep copies.
 - **Fixed since the baseline:**
   - `open_path` refuses network/UNC and `file:` paths before touching them, which prevents NTLM hash leakage.
   - The executable-extension blocklist was expanded (`.msc`, `.jar`, `.url`, `.chm`, `.appinstaller`, `.settingcontent-ms`, disk images, `.dll`).
@@ -78,6 +78,23 @@ with the agent of the node (never one chosen by the model) and the user's origin
 | EXTCODE | ext_code_task | External coding agent | A folder the user chose, never the app folder; refused offline | No | Runs a third-party agent; isolation depends on that tool |
 | Headless | 9 declarative FILE/DATA/CODE actions | Local files and artifacts | Whole plan validated before effects; structured `{output_path/folder/files_N}` markers re-authorized with the concrete value | Yes (required) | — |
 | Providers | AIClient gateway | Paid inference | Budget, admission and cancellation centralized; only `ai_client`, `model_provider` and live voice may open provider connections (`test_provider_boundary`) | — | Live voice has its own per-second quota |
+
+### Historical credentials and CI — re-audit 2026-12-07
+
+Method: every blob reachable from any local ref (branches, `origin/*`, stash, tool checkpoints; 2,301 blobs) and the
+locally stored unreachable blobs were scanned for provider-key, token, private-key and secret-assignment formats. The
+script printed only format, path, commit and a truncated SHA-256 fingerprint; no value was displayed or copied.
+
+- **The two historical `.env` blobs from the 2026-09-28 review are no longer reachable** from any local ref, and no
+  reachable commit touches a `.env` path. Unreachable local objects contain no provider-key format.
+- Every provider-key-shaped string still in history is a declared test placeholder (`test_provider_status.py`,
+  `test_lab.py`, `test_creator_suggestions.py`, `smoke_code_agent.py`, `snapshot_web_ui.py`). "Secret assignment" hits
+  are code constants such as token limits, not credentials.
+- **Still required (external, owner only):** revoke the historical Anthropic keys in the provider console and check
+  their usage there. Removal from history does not revoke them: GitHub may keep unreferenced objects reachable by SHA,
+  and forks, clones and caches may hold copies. No credential was changed and no history was rewritten here.
+- CI (`.github/workflows/ci.yml`): `contents: read`, no secrets, no `pull_request_target`. Push to `desenvolvimento`
+  now runs the same checks as `main` and `feat/**`. Residual: actions are pinned by version tag, not by commit SHA.
 
 ### Fixed in this pass (adversarial tests: `app/tests/test_security_boundaries.py`)
 

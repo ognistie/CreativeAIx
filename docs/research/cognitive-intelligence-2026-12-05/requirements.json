@@ -409,6 +409,80 @@
         125,
         126
       ]
+    },
+    {
+      "source": "prelaunch-mission.md",
+      "sha256": "c835d9393f526aa58d05cb9404a21bd7babae68fcc29aa65a86f7b95b6520e16",
+      "requirement_lines": [
+        3,
+        4,
+        5,
+        6,
+        8,
+        10,
+        12,
+        14,
+        15,
+        16,
+        18,
+        19,
+        20,
+        21,
+        23,
+        24,
+        26,
+        27,
+        29,
+        30,
+        31,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        41,
+        43,
+        44,
+        45,
+        46,
+        47,
+        49,
+        50,
+        51,
+        53,
+        54,
+        55,
+        57,
+        58,
+        59,
+        61,
+        62,
+        63,
+        64,
+        66,
+        67,
+        68,
+        69,
+        71,
+        72,
+        73,
+        75,
+        76,
+        77,
+        78,
+        79,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        90,
+        91,
+        94
+      ]
     }
   ],
   "phases": {
@@ -422,7 +496,8 @@
     "NII": "Missão nativa — Native Agent Intelligence",
     "NIII": "Missão nativa — Cognitive Intelligence",
     "NIV": "Missão nativa — Operational Intelligence",
-    "NV": "Missão nativa — Scientific & Production Engineering"
+    "NV": "Missão nativa — Scientific & Production Engineering",
+    "PL": "Missão de pré-lançamento — Integrated Intelligence & Pre-Launch Engineering"
   },
   "paid_budget": {
     "authorized_usd": 2.87,
@@ -10177,7 +10252,8 @@
       "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Contexto 32% mais rápido (Etapa I) e mais preciso; avaliação pelo resultado final das tarefas exige inferência"
+        "Contexto 32% mais rápido (Etapa I) e mais preciso; avaliação pelo resultado final das tarefas exige inferência",
+        "agent_notes corta só em linha inteira (_whole_lines); nota já presente no contexto (agente, referência, lição) não volta como conhecimento citado; trecho citado é a linha da tabela/lista ou o parágrafo que toca o pedido, com cabeçalho, e nota sem trecho relevante não é citada; histórico de engenharia excluído do conhecimento"
       ],
       "blocker": null,
       "section": 107,
@@ -10223,7 +10299,8 @@
         "Avaliação de relevância com rótulos independentes ainda ausente",
         "Corpus rotulado tests/fixtures/knowledge_relevance_ptbr.json (12 respondíveis, 6 de abstenção) sobre o vault de fábrica; rótulos definidos pelo assunto das notas antes de executar o ranker, pelo próprio desenvolvedor (não é avaliador independente)",
         "Achado e correção: notas de material de teste (tipo avaliacao/benchmark/roteiro-de-testes/template) citavam pedidos de exemplo e eram trazidas como conhecimento ('receita de bolo', 'cotação do dólar'); agora excluídas. Abstenção 2/6 -> 3/6, recall@4 10/12, topo correto 8/12 como pisos de regressão (test_labeled_corpus_floors_and_test_material_is_never_evidence)",
-        "Falsos positivos restantes vêm de colunas de exemplo dos dicionários: limite do ranker lexical sem embeddings (N-07-004)"
+        "Falsos positivos restantes vêm de colunas de exemplo dos dicionários: limite do ranker lexical sem embeddings (N-07-004)",
+        "agent_notes corta só em linha inteira (_whole_lines); nota já presente no contexto (agente, referência, lição) não volta como conhecimento citado; trecho citado é a linha da tabela/lista ou o parágrafo que toca o pedido, com cabeçalho, e nota sem trecho relevante não é citada; histórico de engenharia excluído do conhecimento"
       ],
       "blocker": null,
       "section": 107,
@@ -10294,7 +10371,10 @@
       "status": "INTEGRATED",
       "evidence": [
         "BrainStore: busca em lote sem stat repetido e defesa contra raiz trocada (test_batch_search_checks_roots_once...)",
-        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência"
+        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência",
+        "Revisão do Segundo Cérebro de fábrica (07/12/2026): regras dos 6 agentes e do Maestro reescritas e enxutas; histórico de correções separado em seção não injetada; 7 lições de desenvolvedor movidas para 90 Sistema/Historico de engenharia.md (tipo historico, nunca injetado); 10 skills com gatilhos específicos e sem 'sempre ativa' fora de CODE",
+        "Sonda de 26 pedidos cotidianos no vault de fábrica: fatos necessários 9/12 -> 12/12, afirmações desmentidas pelo código 18 -> 0, skills fora de assunto 37 -> 0, linhas cortadas no meio 5 -> 0, caracteres -7%; rótulos definidos pelo próprio desenvolvedor",
+        "tests/test_vault_context_quality.py (7 testes); retrieval_benchmark inalterado (R@1 0.9, MRR 0.9); check_vault sem erros"
       ],
       "blocker": null,
       "section": 108,
@@ -10337,7 +10417,10 @@
       "status": "INTEGRATED",
       "evidence": [
         "BrainStore: busca em lote sem stat repetido e defesa contra raiz trocada (test_batch_search_checks_roots_once...)",
-        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência"
+        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência",
+        "Revisão do Segundo Cérebro de fábrica (07/12/2026): regras dos 6 agentes e do Maestro reescritas e enxutas; histórico de correções separado em seção não injetada; 7 lições de desenvolvedor movidas para 90 Sistema/Historico de engenharia.md (tipo historico, nunca injetado); 10 skills com gatilhos específicos e sem 'sempre ativa' fora de CODE",
+        "Sonda de 26 pedidos cotidianos no vault de fábrica: fatos necessários 9/12 -> 12/12, afirmações desmentidas pelo código 18 -> 0, skills fora de assunto 37 -> 0, linhas cortadas no meio 5 -> 0, caracteres -7%; rótulos definidos pelo próprio desenvolvedor",
+        "tests/test_vault_context_quality.py (7 testes); retrieval_benchmark inalterado (R@1 0.9, MRR 0.9); check_vault sem erros"
       ],
       "blocker": null,
       "section": 108,
@@ -10379,7 +10462,8 @@
       "acceptance": "Entrega aceita só com todos os itens da frente em VERIFIED e gate aplicável aprovado.",
       "status": "INTEGRATED",
       "evidence": [
-        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência"
+        "Sem contaminação entre sessões e sem reutilizar conhecimento inválido provados por testes (sessão, validade, substituição, assinatura); contribuição efetiva para competência dos agentes exige avaliação com inferência",
+        "Contexto dos agentes sem instruções obsoletas e sem skills fora de assunto (test_vault_context_quality); contribuição para a competência medida pelo resultado das tarefas ainda exige inferência paga não autorizada"
       ],
       "blocker": null,
       "section": 108,
@@ -11683,19 +11767,1584 @@
         3,
         14
       ]
+    },
+    {
+      "id": "L-MS-001",
+      "source": "prelaunch-mission.md",
+      "line": 3,
+      "original": "Atue como Principal AI Engineer, Harness Engineer, Software Architect e AI Research Engineer responsável pela evolução integral do Creative AIx.",
+      "requirement": "Atue como Principal AI Engineer, Harness Engineer, Software Architect e AI Research Engineer responsável pela evolução integral do Creative AIx.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Frentes 03, 04, 08, 09, 10 e 14 trabalhadas; demais auditadas contra o tracker"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-MS-002",
+      "source": "prelaunch-mission.md",
+      "line": 4,
+      "original": "Trabalhe sobre a branch `desenvolvimento`. Analise o HEAD atual, os últimos commits, o handoff, o MASTER_EXECUTION_TRACKER.md e as pendências anteriores.",
+      "requirement": "Trabalhe sobre a branch `desenvolvimento`. Analise o HEAD atual, os últimos commits, o handoff, o MASTER_EXECUTION_TRACKER.md e as pendências anteriores.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Trabalho na branch desenvolvimento a partir de 140018b; tracker, handoff e commits lidos"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-MS-003",
+      "source": "prelaunch-mission.md",
+      "line": 5,
+      "original": "O projeto está entrando em preparação para lançamento. Priorize capacidades efetivas, inteligência, experiência do usuário, qualidade de código, segurança, desempenho e confiabilidade.",
+      "requirement": "O projeto está entrando em preparação para lançamento. Priorize capacidades efetivas, inteligência, experiência do usuário, qualidade de código, segurança, desempenho e confiabilidade.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Preparação para lançamento segue; PRODUCTION_READY falso"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-MS-004",
+      "source": "prelaunch-mission.md",
+      "line": 6,
+      "original": "Desenvolva as 15 frentes abaixo em paralelo quando houver independência técnica, coordenando responsabilidades, dependências e integração. Não reconstrua componentes funcionais.",
+      "requirement": "Desenvolva as 15 frentes abaixo em paralelo quando houver independência técnica, coordenando responsabilidades, dependências e integração. Não reconstrua componentes funcionais.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Frentes independentes executadas em sequência com integração no gate"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-01-001",
+      "source": "prelaunch-mission.md",
+      "line": 8,
+      "original": "Identifique gargalos reais de inferência, ferramentas, streaming, inicialização, CPU, RAM e interface. Consolide métricas de latência, custo, tokens, chamadas, falhas e sucesso por agente. Elimine operações redundantes e logs excessivos, preservando evidências necessárias.",
+      "requirement": "Identifique gargalos reais de inferência, ferramentas, streaming, inicialização, CPU, RAM e interface. Consolide métricas de latência, custo, tokens, chamadas, falhas e sucesso por agente. Elimine operações redundantes e logs excessivos, preservando evidências necessárias.",
+      "front": 1,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-03-001, N-03-002, N-03-003, N-03-004, N-03-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 201,
+      "fronts": [
+        1
+      ]
+    },
+    {
+      "id": "L-02-001",
+      "source": "prelaunch-mission.md",
+      "line": 10,
+      "original": "Estabilize o runtime, investigue regressões, travamentos, concorrência, vazamentos de recursos e falhas silenciosas. Consolide checkpoints, cancelamento, recuperação por efeito, persistência e retomada. Execute os gates aplicáveis sobre a candidata atual.",
+      "requirement": "Estabilize o runtime, investigue regressões, travamentos, concorrência, vazamentos de recursos e falhas silenciosas. Consolide checkpoints, cancelamento, recuperação por efeito, persistência e retomada. Execute os gates aplicáveis sobre a candidata atual.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-01-001, N-01-002, N-01-003, N-01-004, N-01-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 202,
+      "fronts": [
+        2
+      ]
+    },
+    {
+      "id": "L-03-001",
+      "source": "prelaunch-mission.md",
+      "line": 12,
+      "original": "Revise pastas, módulos, contratos, dependências e responsabilidades. Elimine código morto, duplicações, abstrações desnecessárias e caminhos conflitantes. Preserve código limpo, tipado, modular, testável e profissional. Não reorganize arquivos sem benefício técnico demonstrável.",
+      "requirement": "Revise pastas, módulos, contratos, dependências e responsabilidades. Elimine código morto, duplicações, abstrações desnecessárias e caminhos conflitantes. Preserve código limpo, tipado, modular, testável e profissional. Não reorganize arquivos sem benefício técnico demonstrável.",
+      "front": 3,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Varredura AST de código versionado: 18 definições de topo sem referência e 43 linhas de import sem uso removidas; 5 documentos de arquitetura sem link ligados ao overview como históricos"
+      ],
+      "blocker": null,
+      "section": 203,
+      "fronts": [
+        3
+      ]
+    },
+    {
+      "id": "L-04-001",
+      "source": "prelaunch-mission.md",
+      "line": 14,
+      "original": "Audite as notas, princípios, políticas, conhecimentos, procedimentos e memórias disponíveis. Consolide conteúdos duplicados, desatualizados ou contraditórios.",
+      "requirement": "Audite as notas, princípios, políticas, conhecimentos, procedimentos e memórias disponíveis. Consolide conteúdos duplicados, desatualizados ou contraditórios.",
+      "front": 4,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Revisão do Segundo Cérebro de fábrica: regras dos agentes/Maestro coerentes com o código, histórico fora do prompt, skills só no assunto; sonda de 26 pedidos: fatos necessários 9/12 -> 12/12, contradições 18 -> 0, skills fora de assunto 37 -> 0 (tests/test_vault_context_quality.py)"
+      ],
+      "blocker": null,
+      "section": 204,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "L-04-002",
+      "source": "prelaunch-mission.md",
+      "line": 15,
+      "original": "Mantenha no contexto ativo apenas conhecimento relevante e operacionalmente útil. Arquive conteúdos históricos, preserve links, proveniência e dados pessoais. Não elimine dados pessoais sem autorização.",
+      "requirement": "Mantenha no contexto ativo apenas conhecimento relevante e operacionalmente útil. Arquive conteúdos históricos, preserve links, proveniência e dados pessoais. Não elimine dados pessoais sem autorização.",
+      "front": 4,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Revisão do Segundo Cérebro de fábrica: regras dos agentes/Maestro coerentes com o código, histórico fora do prompt, skills só no assunto; sonda de 26 pedidos: fatos necessários 9/12 -> 12/12, contradições 18 -> 0, skills fora de assunto 37 -> 0 (tests/test_vault_context_quality.py)",
+        "7 lições de engenharia arquivadas em 90 Sistema/Historico de engenharia.md (nunca injetado); camada pessoal intocada"
+      ],
+      "blocker": null,
+      "section": 204,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "L-04-003",
+      "source": "prelaunch-mission.md",
+      "line": 16,
+      "original": "Aprimore BrainStore, recuperação, consolidação, correção e reutilização de aprendizado. Demonstre que o conhecimento recuperado melhora as tarefas dos agentes.",
+      "requirement": "Aprimore BrainStore, recuperação, consolidação, correção e reutilização de aprendizado. Demonstre que o conhecimento recuperado melhora as tarefas dos agentes.",
+      "front": 4,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Recuperação e excerto citado melhorados; efeito nas tarefas reais não medido"
+      ],
+      "blocker": {
+        "cause": "Medir naturalidade e efeito nas tarefas exige respostas reais do modelo",
+        "alternatives": "Avaliação determinística por regra (diálogos, contexto, recuperação)",
+        "work_done": "Corpus de 56 diálogos e sonda de contexto com baseline reproduzível",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma chamada paga autorizada nesta missão"
+      },
+      "section": 204,
+      "fronts": [
+        4
+      ]
+    },
+    {
+      "id": "L-05-001",
+      "source": "prelaunch-mission.md",
+      "line": 18,
+      "original": "Centralize o planejamento semântico no Maestro quando aplicável. Desenvolva agentes capazes de executar planos tipados por ferramentas, algoritmos, skills e procedimentos próprios.",
+      "requirement": "Centralize o planejamento semântico no Maestro quando aplicável. Desenvolva agentes capazes de executar planos tipados por ferramentas, algoritmos, skills e procedimentos próprios.",
+      "front": 5,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-05-001, N-05-002, N-05-003, N-05-004, N-05-005, N-05-006); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 205,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "L-05-002",
+      "source": "prelaunch-mission.md",
+      "line": 19,
+      "original": "Evolua FILE, DATA, WEB, DESKTOP, CODE, EXTCODE, VISION, MEMORY, CHAT, VOICE e seus subagentes.",
+      "requirement": "Evolua FILE, DATA, WEB, DESKTOP, CODE, EXTCODE, VISION, MEMORY, CHAT, VOICE e seus subagentes.",
+      "front": 5,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-05-001, N-05-002, N-05-003, N-05-004, N-05-005, N-05-006); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 205,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "L-05-003",
+      "source": "prelaunch-mission.md",
+      "line": 20,
+      "original": "Elimine inferências redundantes durante a execução. Encaminhe novas decisões semânticas ao planejador quando necessário. Preserve orçamento, roteamento, streaming, cancelamento e compatibilidade entre provedores.",
+      "requirement": "Elimine inferências redundantes durante a execução. Encaminhe novas decisões semânticas ao planejador quando necessário. Preserve orçamento, roteamento, streaming, cancelamento e compatibilidade entre provedores.",
+      "front": 5,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-05-001, N-05-002, N-05-003, N-05-004, N-05-005, N-05-006); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 205,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "L-05-004",
+      "source": "prelaunch-mission.md",
+      "line": 21,
+      "original": "Inicie a evolução gradual para modelos locais leves, utilizando as integrações existentes com Ollama e LM Studio. Avalie qualidade, licença, memória, desempenho e adequação ao português antes de selecionar modelos. Não realize downloads sem autorização.",
+      "requirement": "Inicie a evolução gradual para modelos locais leves, utilizando as integrações existentes com Ollama e LM Studio. Avalie qualidade, licença, memória, desempenho e adequação ao português antes de selecionar modelos. Não realize downloads sem autorização.",
+      "front": 5,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-05-001, N-05-002, N-05-003, N-05-004, N-05-005, N-05-006); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 205,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "L-06-001",
+      "source": "prelaunch-mission.md",
+      "line": 23,
+      "original": "Vincule ações e evidências aos objetivos reais do usuário. Amplie verificadores independentes e pós-condições relevantes em FILE, DATA, WEB, DESKTOP, MCP e CODE.",
+      "requirement": "Vincule ações e evidências aos objetivos reais do usuário. Amplie verificadores independentes e pós-condições relevantes em FILE, DATA, WEB, DESKTOP, MCP e CODE.",
+      "front": 6,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-06-001, N-06-002, N-06-003, N-06-004, N-06-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 206,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "L-06-002",
+      "source": "prelaunch-mission.md",
+      "line": 24,
+      "original": "Diferencie execução, efeito comprovado e atendimento integral do objetivo. Não permita falsos sucessos, efeitos não autorizados ou repetição automática de operações incertas.",
+      "requirement": "Diferencie execução, efeito comprovado e atendimento integral do objetivo. Não permita falsos sucessos, efeitos não autorizados ou repetição automática de operações incertas.",
+      "front": 6,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-06-001, N-06-002, N-06-003, N-06-004, N-06-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 206,
+      "fronts": [
+        6
+      ]
+    },
+    {
+      "id": "L-07-001",
+      "source": "prelaunch-mission.md",
+      "line": 26,
+      "original": "Consolide planejamento, GraphPatch, TaskSchedule, RunContext, execução composta, resultados intermediários e recuperação persistente.",
+      "requirement": "Consolide planejamento, GraphPatch, TaskSchedule, RunContext, execução composta, resultados intermediários e recuperação persistente.",
+      "front": 7,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-04-001, N-04-002, N-04-003, N-04-004, N-04-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 207,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "L-07-002",
+      "source": "prelaunch-mission.md",
+      "line": 27,
+      "original": "Permita que os agentes adaptem operações conforme o ambiente, utilizando estratégias nativas antes de solicitar novas inferências. Preserve resultados concluídos e limites de autorização.",
+      "requirement": "Permita que os agentes adaptem operações conforme o ambiente, utilizando estratégias nativas antes de solicitar novas inferências. Preserve resultados concluídos e limites de autorização.",
+      "front": 7,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-04-001, N-04-002, N-04-003, N-04-004, N-04-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 207,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "L-08-001",
+      "source": "prelaunch-mission.md",
+      "line": 29,
+      "original": "Trate inteligência conversacional como prioridade de produto.",
+      "requirement": "Trate inteligência conversacional como prioridade de produto.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Incidente reproduzido na baseline 140018b com 56 diálogos PT-BR: 6 perguntas desnecessárias e 3 repetidas; candidata 0 e 0. Causas: heurística do Maestro reavaliava o pedido já respondido; planejador sem limite de esclarecimentos; resolvedor trocava a resposta por nova pergunta (tests/test_incident_repeated_clarification.py)"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-002",
+      "source": "prelaunch-mission.md",
+      "line": 30,
+      "original": "Reproduza e corrija o incidente no qual o usuário solicitou ideias de utilização do Gmail e o assistente repetiu perguntas de esclarecimento mesmo após receber respostas suficientes.",
+      "requirement": "Reproduza e corrija o incidente no qual o usuário solicitou ideias de utilização do Gmail e o assistente repetiu perguntas de esclarecimento mesmo após receber respostas suficientes.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Incidente reproduzido na baseline 140018b com 56 diálogos PT-BR: 6 perguntas desnecessárias e 3 repetidas; candidata 0 e 0. Causas: heurística do Maestro reavaliava o pedido já respondido; planejador sem limite de esclarecimentos; resolvedor trocava a resposta por nova pergunta (tests/test_incident_repeated_clarification.py)"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-003",
+      "source": "prelaunch-mission.md",
+      "line": 31,
+      "original": "Investigue ChatAgent, Controller, Maestro, gerenciamento de sessão, Context Engine, estado de esclarecimento, STT, VAD, TTS e detecção de final de turno.",
+      "requirement": "Investigue ChatAgent, Controller, Maestro, gerenciamento de sessão, Context Engine, estado de esclarecimento, STT, VAD, TTS e detecção de final de turno.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "ChatAgent, Controller, Maestro, sessão e estado de esclarecimento investigados; STT, VAD, TTS e fim de turno não revisados nesta rodada"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-004",
+      "source": "prelaunch-mission.md",
+      "line": 34,
+      "original": "* Respostas diretas quando a intenção estiver suficientemente clara.",
+      "requirement": "Respostas diretas quando a intenção estiver suficientemente clara.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Revisão do Segundo Cérebro de fábrica: regras dos agentes/Maestro coerentes com o código, histórico fora do prompt, skills só no assunto; sonda de 26 pedidos: fatos necessários 9/12 -> 12/12, contradições 18 -> 0, skills fora de assunto 37 -> 0 (tests/test_vault_context_quality.py)",
+        "Regra do Maestro e Persona: pedido de ideias/explicação recebe resposta direta"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-005",
+      "source": "prelaunch-mission.md",
+      "line": 35,
+      "original": "* Perguntas somente quando informações indispensáveis estiverem ausentes.",
+      "requirement": "Perguntas somente quando informações indispensáveis estiverem ausentes.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Incidente reproduzido na baseline 140018b com 56 diálogos PT-BR: 6 perguntas desnecessárias e 3 repetidas; candidata 0 e 0. Causas: heurística do Maestro reavaliava o pedido já respondido; planejador sem limite de esclarecimentos; resolvedor trocava a resposta por nova pergunta (tests/test_incident_repeated_clarification.py)"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-006",
+      "source": "prelaunch-mission.md",
+      "line": 36,
+      "original": "* Continuidade entre turnos, correções, referências e pedidos anteriores.",
+      "requirement": "Continuidade entre turnos, correções, referências e pedidos anteriores.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Corpus de 56 diálogos / 76 turnos em tests/fixtures/conversation_eval_ptbr.json (ideias, esclarecimento, pendência, interrupção, correção, autorização, status, papo, ação); avaliador offline em scripts/conversation_rubric.py; piso em tests/test_conversation_and_inventory.py"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-007",
+      "source": "prelaunch-mission.md",
+      "line": 37,
+      "original": "* Naturalidade, profundidade proporcional e conhecimento das capacidades reais.",
+      "requirement": "Naturalidade, profundidade proporcional e conhecimento das capacidades reais.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Profundidade proporcional definida na Persona; naturalidade não medida sem respostas reais"
+      ],
+      "blocker": {
+        "cause": "Medir naturalidade e efeito nas tarefas exige respostas reais do modelo",
+        "alternatives": "Avaliação determinística por regra (diálogos, contexto, recuperação)",
+        "work_done": "Corpus de 56 diálogos e sonda de contexto com baseline reproduzível",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma chamada paga autorizada nesta missão"
+      },
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-008",
+      "source": "prelaunch-mission.md",
+      "line": 38,
+      "original": "* Interrupções, streaming e continuidade entre voz e texto.",
+      "requirement": "Interrupções, streaming e continuidade entre voz e texto.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-09-001, N-09-002, N-09-003, N-09-004, N-09-005, N-09-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Avaliar naturalidade, factualidade e continuidade exige inferência paga",
+        "alternatives": "Testes determinísticos de follow-up, contexto e escopo de memória seguem verdes",
+        "work_done": "Voz no mesmo runtime que texto (N-09-004) e contexto citado com abstenção (N-07-003)",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma chamada paga autorizada nesta missão"
+      },
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-009",
+      "source": "prelaunch-mission.md",
+      "line": 39,
+      "original": "* Ausência de respostas compostas somente por confirmações ou promessas vazias.",
+      "requirement": "Ausência de respostas compostas somente por confirmações ou promessas vazias.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-09-001, N-09-002, N-09-003, N-09-004, N-09-005, N-09-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Avaliar naturalidade, factualidade e continuidade exige inferência paga",
+        "alternatives": "Testes determinísticos de follow-up, contexto e escopo de memória seguem verdes",
+        "work_done": "Voz no mesmo runtime que texto (N-09-004) e contexto citado com abstenção (N-07-003)",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma chamada paga autorizada nesta missão"
+      },
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-08-010",
+      "source": "prelaunch-mission.md",
+      "line": 41,
+      "original": "Não implemente correções específicas apenas para o exemplo do Gmail. Generalize o comportamento para diferentes assuntos e tarefas.",
+      "requirement": "Não implemente correções específicas apenas para o exemplo do Gmail. Generalize o comportamento para diferentes assuntos e tarefas.",
+      "front": 8,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Incidente reproduzido na baseline 140018b com 56 diálogos PT-BR: 6 perguntas desnecessárias e 3 repetidas; candidata 0 e 0. Causas: heurística do Maestro reavaliava o pedido já respondido; planejador sem limite de esclarecimentos; resolvedor trocava a resposta por nova pergunta (tests/test_incident_repeated_clarification.py)",
+        "Correção por marca de resposta e limite de rodadas, válida para qualquer assunto; diálogos cobrem 9 categorias"
+      ],
+      "blocker": null,
+      "section": 208,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "L-09-001",
+      "source": "prelaunch-mission.md",
+      "line": 43,
+      "original": "Revise os guardrails conversacionais, eliminando restrições redundantes, instruções conflitantes, confirmações excessivas e regras que prejudicam interações legítimas.",
+      "requirement": "Revise os guardrails conversacionais, eliminando restrições redundantes, instruções conflitantes, confirmações excessivas e regras que prejudicam interações legítimas.",
+      "front": 9,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Regras do vault sem restrições obsoletas; gatilhos de segurança só em ação sensível; pergunta só com dado indispensável"
+      ],
+      "blocker": null,
+      "section": 209,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "L-09-002",
+      "source": "prelaunch-mission.md",
+      "line": 44,
+      "original": "Utilize políticas proporcionais ao risco. Preserve autorização de ações sensíveis, privacidade, isolamento, proteção de credenciais, egress, orçamento e defesa contra prompt injection.",
+      "requirement": "Utilize políticas proporcionais ao risco. Preserve autorização de ações sensíveis, privacidade, isolamento, proteção de credenciais, egress, orçamento e defesa contra prompt injection.",
+      "front": 9,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-12-001, N-12-002, N-12-003, N-12-004, N-12-005, N-12-006); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 209,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "L-09-003",
+      "source": "prelaunch-mission.md",
+      "line": 45,
+      "original": "Audite arquivos públicos, histórico Git, configurações, memórias, logs, traces, evidências de pesquisa, builds, dependências e GitHub Actions.",
+      "requirement": "Audite arquivos públicos, histórico Git, configurações, memórias, logs, traces, evidências de pesquisa, builds, dependências e GitHub Actions.",
+      "front": 9,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Re-auditoria sem expor valores (docs/security-review.md): os dois .env históricos não são mais alcançáveis por nenhuma ref local; strings com formato de chave restantes são marcadores de teste; revogação no provedor segue pendente com o proprietário; nenhuma credencial alterada, nenhum histórico reescrito",
+        "CI: contents read, sem segredos; push em desenvolvimento passa a rodar o CI; actions fixadas por tag (residual)"
+      ],
+      "blocker": null,
+      "section": 209,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "L-09-004",
+      "source": "prelaunch-mission.md",
+      "line": 46,
+      "original": "Investigue as credenciais históricas registradas em `docs/security-review.md`, sem reproduzir valores sensíveis. Documente a necessidade de revogação e demais ações externas.",
+      "requirement": "Investigue as credenciais históricas registradas em `docs/security-review.md`, sem reproduzir valores sensíveis. Documente a necessidade de revogação e demais ações externas.",
+      "front": 9,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Re-auditoria sem expor valores (docs/security-review.md): os dois .env históricos não são mais alcançáveis por nenhuma ref local; strings com formato de chave restantes são marcadores de teste; revogação no provedor segue pendente com o proprietário; nenhuma credencial alterada, nenhum histórico reescrito"
+      ],
+      "blocker": null,
+      "section": 209,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "L-09-005",
+      "source": "prelaunch-mission.md",
+      "line": 47,
+      "original": "Não altere credenciais nem reescreva o histórico sem autorização.",
+      "requirement": "Não altere credenciais nem reescreva o histórico sem autorização.",
+      "front": 9,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Nenhuma credencial alterada e nenhum histórico reescrito"
+      ],
+      "blocker": null,
+      "section": 209,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "L-10-001",
+      "source": "prelaunch-mission.md",
+      "line": 49,
+      "original": "Simplifique os prompts e consolide ContextPacket, knowledge_context, skills, histórico e orçamento contextual.",
+      "requirement": "Simplifique os prompts e consolide ContextPacket, knowledge_context, skills, histórico e orçamento contextual.",
+      "front": 10,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Revisão do Segundo Cérebro de fábrica: regras dos agentes/Maestro coerentes com o código, histórico fora do prompt, skills só no assunto; sonda de 26 pedidos: fatos necessários 9/12 -> 12/12, contradições 18 -> 0, skills fora de assunto 37 -> 0 (tests/test_vault_context_quality.py)",
+        "agent_notes corta em linha inteira; nota já no contexto não volta como conhecimento"
+      ],
+      "blocker": null,
+      "section": 210,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "L-10-002",
+      "source": "prelaunch-mission.md",
+      "line": 50,
+      "original": "Preserve informações essenciais após compactação. Melhore ranking, recuperação híbrida, abstenção, proveniência e resolução de contradições.",
+      "requirement": "Preserve informações essenciais após compactação. Melhore ranking, recuperação híbrida, abstenção, proveniência e resolução de contradições.",
+      "front": 10,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-07-001, N-07-002, N-07-003, N-07-004, N-07-005); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Nenhum modelo de embeddings local instalado; baixar/instalar exige autorização",
+        "alternatives": "Fallback lexical explícito (mode=fallback_lexical) com abstenção e proveniência",
+        "work_done": "Relevância lexical corrigida (palavras funcionais) com teste",
+        "dependency": "Autorização para instalar modelo local de embeddings",
+        "proof": "knowledge_context.KnowledgePacket.mode == fallback_lexical; nenhum pacote de embeddings no .venv"
+      },
+      "section": 210,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "L-10-003",
+      "source": "prelaunch-mission.md",
+      "line": 51,
+      "original": "Evite carregar todo o vault ou todas as skills em cada interação. Avalie relevância, tokens, latência e contribuição do contexto para o resultado final.",
+      "requirement": "Evite carregar todo o vault ou todas as skills em cada interação. Avalie relevância, tokens, latência e contribuição do contexto para o resultado final.",
+      "front": 10,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Skills só quando o pedido toca no assunto; trecho citado = linha/parágrafo relevante; total de contexto -7%"
+      ],
+      "blocker": null,
+      "section": 210,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "L-11-001",
+      "source": "prelaunch-mission.md",
+      "line": 53,
+      "original": "Evolua BrowserPilot, AppPilot, DOM, UIA, Vision, APIs e MCP.",
+      "requirement": "Evolua BrowserPilot, AppPilot, DOM, UIA, Vision, APIs e MCP.",
+      "front": 11,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-10-001, N-10-002, N-10-003, N-10-004, N-10-005, N-10-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Exercitar BrowserPilot/AppPilot/UIA/Vision exige VM descartável e contas de teste; não rodar no desktop pessoal",
+        "alternatives": "Testes determinísticos de contratos de efeito e verificadores seguem no gate",
+        "work_done": "Fronteiras de egress/web_url e verificadores por ação cobertos (itens 06 e 12)",
+        "dependency": "Windows Sandbox/VM autorizada e contas de teste",
+        "proof": "N-10-005 BLOCKED; nenhuma VM ou conta de teste configurada"
+      },
+      "section": 211,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "L-11-002",
+      "source": "prelaunch-mission.md",
+      "line": 54,
+      "original": "Aprimore observação ambiental, identificação de recursos, esperas condicionais, recuperação de foco, múltiplas abas e janelas, tratamento de falhas e navegação adaptativa.",
+      "requirement": "Aprimore observação ambiental, identificação de recursos, esperas condicionais, recuperação de foco, múltiplas abas e janelas, tratamento de falhas e navegação adaptativa.",
+      "front": 11,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-10-001, N-10-002, N-10-003, N-10-004, N-10-005, N-10-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Exercitar BrowserPilot/AppPilot/UIA/Vision exige VM descartável e contas de teste; não rodar no desktop pessoal",
+        "alternatives": "Testes determinísticos de contratos de efeito e verificadores seguem no gate",
+        "work_done": "Fronteiras de egress/web_url e verificadores por ação cobertos (itens 06 e 12)",
+        "dependency": "Windows Sandbox/VM autorizada e contas de teste",
+        "proof": "N-10-005 BLOCKED; nenhuma VM ou conta de teste configurada"
+      },
+      "section": 211,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "L-11-003",
+      "source": "prelaunch-mission.md",
+      "line": 55,
+      "original": "Valide tarefas completas em ambientes descartáveis, priorizando execução nativa e verificação independente.",
+      "requirement": "Valide tarefas completas em ambientes descartáveis, priorizando execução nativa e verificação independente.",
+      "front": 11,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-10-001, N-10-002, N-10-003, N-10-004, N-10-005, N-10-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Exercitar BrowserPilot/AppPilot/UIA/Vision exige VM descartável e contas de teste; não rodar no desktop pessoal",
+        "alternatives": "Testes determinísticos de contratos de efeito e verificadores seguem no gate",
+        "work_done": "Fronteiras de egress/web_url e verificadores por ação cobertos (itens 06 e 12)",
+        "dependency": "Windows Sandbox/VM autorizada e contas de teste",
+        "proof": "N-10-005 BLOCKED; nenhuma VM ou conta de teste configurada"
+      },
+      "section": 211,
+      "fronts": [
+        11
+      ]
+    },
+    {
+      "id": "L-12-001",
+      "source": "prelaunch-mission.md",
+      "line": 57,
+      "original": "Revise launcher, instalador, dependências, distribuição, assinatura, SBOM, slots A/B, migração, atualização autenticada e rollback.",
+      "requirement": "Revise launcher, instalador, dependências, distribuição, assinatura, SBOM, slots A/B, migração, atualização autenticada e rollback.",
+      "front": 12,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-15-001, N-15-002, N-15-003, N-15-004, N-15-005, N-15-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Assinatura exige certificado; build da UI e testes de distribuição exigem Node e PowerShell 7.4+",
+        "alternatives": "Gate separa environment_unproven e mantém MAIN_READY falso",
+        "work_done": "host_tools marca AMBIENTE AUSENTE; check_release não confunde ausência com aprovação",
+        "dependency": "Certificado de assinatura e instalação autorizada de Node/pwsh",
+        "proof": "Gate 06/12/2026: ui_build missing_tool; 3 classes pwsh NAO PROVADO (ambiente)"
+      },
+      "section": 212,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "L-12-002",
+      "source": "prelaunch-mission.md",
+      "line": 58,
+      "original": "Prepare uma candidata de lançamento estável, com documentação pública organizada, requisitos claros, configuração segura e limitações explícitas.",
+      "requirement": "Prepare uma candidata de lançamento estável, com documentação pública organizada, requisitos claros, configuração segura e limitações explícitas.",
+      "front": 12,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-15-001, N-15-002, N-15-003, N-15-004, N-15-005, N-15-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Assinatura exige certificado; build da UI e testes de distribuição exigem Node e PowerShell 7.4+",
+        "alternatives": "Gate separa environment_unproven e mantém MAIN_READY falso",
+        "work_done": "host_tools marca AMBIENTE AUSENTE; check_release não confunde ausência com aprovação",
+        "dependency": "Certificado de assinatura e instalação autorizada de Node/pwsh",
+        "proof": "Gate 06/12/2026: ui_build missing_tool; 3 classes pwsh NAO PROVADO (ambiente)"
+      },
+      "section": 212,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "L-12-003",
+      "source": "prelaunch-mission.md",
+      "line": 59,
+      "original": "Mantenha PRODUCTION_READY falso enquanto existirem impedimentos obrigatórios de aceitação.",
+      "requirement": "Mantenha PRODUCTION_READY falso enquanto existirem impedimentos obrigatórios de aceitação.",
+      "front": 12,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "check_release mantém PRODUCTION_READY falso; nenhum aceite externo nesta missão"
+      ],
+      "blocker": null,
+      "section": 212,
+      "fronts": [
+        12
+      ]
+    },
+    {
+      "id": "L-13-001",
+      "source": "prelaunch-mission.md",
+      "line": 61,
+      "original": "Consolide o Research Lab como infraestrutura de pesquisa aplicada à evolução dos agentes.",
+      "requirement": "Consolide o Research Lab como infraestrutura de pesquisa aplicada à evolução dos agentes.",
+      "front": 13,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-13-001, N-13-002, N-13-003, N-13-004, N-13-005, N-13-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 213,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "L-13-002",
+      "source": "prelaunch-mission.md",
+      "line": 62,
+      "original": "Integre observação, diagnóstico, hipóteses, experimentação, avaliação e aprendizado supervisionado.",
+      "requirement": "Integre observação, diagnóstico, hipóteses, experimentação, avaliação e aprendizado supervisionado.",
+      "front": 13,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-13-001, N-13-002, N-13-003, N-13-004, N-13-005, N-13-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 213,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "L-13-003",
+      "source": "prelaunch-mission.md",
+      "line": 63,
+      "original": "Compare variantes declarativas de contexto, prompts, skills, roteamento e planejamento. Preserve avaliação independente, versionamento, aprovação humana e rollback.",
+      "requirement": "Compare variantes declarativas de contexto, prompts, skills, roteamento e planejamento. Preserve avaliação independente, versionamento, aprovação humana e rollback.",
+      "front": 13,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-13-001, N-13-002, N-13-003, N-13-004, N-13-005, N-13-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 213,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "L-13-004",
+      "source": "prelaunch-mission.md",
+      "line": 64,
+      "original": "Não permita alterações autônomas de políticas, código executável, credenciais, permissões ou mecanismos de supervisão.",
+      "requirement": "Não permita alterações autônomas de políticas, código executável, credenciais, permissões ou mecanismos de supervisão.",
+      "front": 13,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-13-001, N-13-002, N-13-003, N-13-004, N-13-005, N-13-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 213,
+      "fronts": [
+        13
+      ]
+    },
+    {
+      "id": "L-14-001",
+      "source": "prelaunch-mission.md",
+      "line": 66,
+      "original": "Preserve o corpus operacional existente de 250 contratos e amplie os benchmarks de tarefas completas.",
+      "requirement": "Preserve o corpus operacional existente de 250 contratos e amplie os benchmarks de tarefas completas.",
+      "front": 14,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-14-001, N-14-002, N-14-003, N-14-004, N-14-005, N-14-006); estado herdado do pior deles"
+      ],
+      "blocker": {
+        "cause": "Resultados reais e avaliação de tarefas completas em linguagem natural exigem inferência paga; holdout de 250 casos fica com custódia externa",
+        "alternatives": "latency_report com tempos por tipo, fase, modelo e ferramenta; corpus operacional preservado",
+        "work_done": "Telemetria por modelo e por ferramenta (itens 02/03); pisos de relevância rotulados (N-07-003)",
+        "dependency": "Autorização --allow-paid e custodiante do holdout",
+        "proof": "N-13-006 e N-14-003/006 BLOCKED pelo mesmo motivo"
+      },
+      "section": 214,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "L-14-002",
+      "source": "prelaunch-mission.md",
+      "line": 67,
+      "original": "Crie um corpus de pelo menos 50 diálogos representativos em PT-BR, incluindo ambiguidades, follow-ups, interrupções, correções e autorizações realmente necessárias.",
+      "requirement": "Crie um corpus de pelo menos 50 diálogos representativos em PT-BR, incluindo ambiguidades, follow-ups, interrupções, correções e autorizações realmente necessárias.",
+      "front": 14,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Corpus de 56 diálogos / 76 turnos em tests/fixtures/conversation_eval_ptbr.json (ideias, esclarecimento, pendência, interrupção, correção, autorização, status, papo, ação); avaliador offline em scripts/conversation_rubric.py; piso em tests/test_conversation_and_inventory.py"
+      ],
+      "blocker": null,
+      "section": 214,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "L-14-003",
+      "source": "prelaunch-mission.md",
+      "line": 68,
+      "original": "Compare baseline e candidata em competência dos agentes, atendimento do objetivo, perguntas desnecessárias, autonomia, qualidade, custo, tokens e latência.",
+      "requirement": "Compare baseline e candidata em competência dos agentes, atendimento do objetivo, perguntas desnecessárias, autonomia, qualidade, custo, tokens e latência.",
+      "front": 14,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Mesmo avaliador e corpus na baseline e na candidata: perguntas 17 -> 11, desnecessárias 6 -> 0, repetidas 3 -> 0; custo, tokens e latência de tarefas completas exigem inferência"
+      ],
+      "blocker": null,
+      "section": 214,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "L-14-004",
+      "source": "prelaunch-mission.md",
+      "line": 69,
+      "original": "Diferencie testes determinísticos, simulações, execução nativa, inferência real e avaliação independente. Preserve o protocolo de holdout sob custódia externa.",
+      "requirement": "Diferencie testes determinísticos, simulações, execução nativa, inferência real e avaliação independente. Preserve o protocolo de holdout sob custódia externa.",
+      "front": 14,
+      "phase": "PL",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Relatório separa decisão por regra de \"precisa do modelo\"; nada pago foi chamado"
+      ],
+      "blocker": null,
+      "section": 214,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "L-15-001",
+      "source": "prelaunch-mission.md",
+      "line": 71,
+      "original": "Aprimore qualidade, precisão, apresentação, edição, persistência e entrega de PDF, DOCX, XLSX, PPTX e demais formatos suportados.",
+      "requirement": "Aprimore qualidade, precisão, apresentação, edição, persistência e entrega de PDF, DOCX, XLSX, PPTX e demais formatos suportados.",
+      "front": 15,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-11-001, N-11-002, N-11-003, N-11-004, N-11-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 215,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "L-15-002",
+      "source": "prelaunch-mission.md",
+      "line": 72,
+      "original": "Revise a experiência completa do Chat, voz, observatório, Research Lab, configurações, mensagens de erro, streaming e integração com os agentes.",
+      "requirement": "Revise a experiência completa do Chat, voz, observatório, Research Lab, configurações, mensagens de erro, streaming e integração com os agentes.",
+      "front": 15,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-11-001, N-11-002, N-11-003, N-11-004, N-11-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 215,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "L-15-003",
+      "source": "prelaunch-mission.md",
+      "line": 73,
+      "original": "Preserve a identidade visual do Creative AIx e priorize uma experiência fluida, responsiva e profissional.",
+      "requirement": "Preserve a identidade visual do Creative AIx e priorize uma experiência fluida, responsiva e profissional.",
+      "front": 15,
+      "phase": "PL",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra os requisitos equivalentes (N-11-001, N-11-002, N-11-003, N-11-004, N-11-005); estado herdado do pior deles"
+      ],
+      "blocker": null,
+      "section": 215,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "L-PR-001",
+      "source": "prelaunch-mission.md",
+      "line": 75,
+      "original": "Consolide os requisitos redundantes do MASTER_EXECUTION_TRACKER.md em tarefas executáveis, preservando os identificadores originais e suas evidências.",
+      "requirement": "Consolide os requisitos redundantes do MASTER_EXECUTION_TRACKER.md em tarefas executáveis, preservando os identificadores originais e suas evidências.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Missão registrada como fonte normativa (L-*), com herança explícita dos requisitos N- equivalentes"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-002",
+      "source": "prelaunch-mission.md",
+      "line": 76,
+      "original": "Organize o trabalho por dependências e prioridades P0, P1 e P2. Utilize execução paralela apenas em componentes independentes, com responsabilidade exclusiva sobre arquivos compartilhados e integração coordenada.",
+      "requirement": "Organize o trabalho por dependências e prioridades P0, P1 e P2. Utilize execução paralela apenas em componentes independentes, com responsabilidade exclusiva sobre arquivos compartilhados e integração coordenada.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "P0/P1/P2 nas linhas da fonte; dependências respeitadas (gate por último)"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-003",
+      "source": "prelaunch-mission.md",
+      "line": 77,
+      "original": "Utilize as skills AAES e AIWorkbench sob demanda.",
+      "requirement": "Utilize as skills AAES e AIWorkbench sob demanda.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Skills indisponíveis nesta sessão"
+      ],
+      "blocker": {
+        "cause": "As skills AAES e AIWorkbench não estão disponíveis nesta sessão",
+        "alternatives": "Skills locais equivalentes (senior-software-engineer, rag-knowledge-engineer)",
+        "work_done": "Execução pelas skills disponíveis",
+        "dependency": "Instalação das skills pelo proprietário",
+        "proof": "Lista de skills da sessão sem AAES/AIWorkbench"
+      },
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-004",
+      "source": "prelaunch-mission.md",
+      "line": 78,
+      "original": "Cada tarefa deve seguir: diagnóstico, implementação, integração, testes, verificação e revisão.",
+      "requirement": "Cada tarefa deve seguir: diagnóstico, implementação, integração, testes, verificação e revisão.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Cada frente trabalhada: diagnóstico, correção, teste de regressão e gate"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-005",
+      "source": "prelaunch-mission.md",
+      "line": 79,
+      "original": "Preserve alterações locais. Não enfraqueça testes, não invente evidências e não realize chamadas pagas, downloads, instalações, mudanças administrativas, commit ou push sem autorização vigente.",
+      "requirement": "Preserve alterações locais. Não enfraqueça testes, não invente evidências e não realize chamadas pagas, downloads, instalações, mudanças administrativas, commit ou push sem autorização vigente.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Sem chamadas pagas, downloads ou instalações; commit autorizado pelo proprietário ao concluir"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-006",
+      "source": "prelaunch-mission.md",
+      "line": 82,
+      "original": "* Todas as 15 frentes individualmente auditadas.",
+      "requirement": "Todas as 15 frentes individualmente auditadas.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Cada linha desta fonte tem estado próprio ou herdado com os IDs N- auditados"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-007",
+      "source": "prelaunch-mission.md",
+      "line": 83,
+      "original": "* Pendências internas viáveis implementadas, integradas e verificadas.",
+      "requirement": "Pendências internas viáveis implementadas, integradas e verificadas.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Pendências internas viáveis desta rodada feitas; demais frentes herdam pendências do ciclo anterior"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-008",
+      "source": "prelaunch-mission.md",
+      "line": 84,
+      "original": "* Código, documentação e estrutura de arquivos revisados.",
+      "requirement": "Código, documentação e estrutura de arquivos revisados.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Varredura AST de código versionado: 18 definições de topo sem referência e 43 linhas de import sem uso removidas; 5 documentos de arquitetura sem link ligados ao overview como históricos"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-009",
+      "source": "prelaunch-mission.md",
+      "line": 85,
+      "original": "* Comparações reproduzíveis com a baseline.",
+      "requirement": "Comparações reproduzíveis com a baseline.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Baseline 140018b extraída e medida com o mesmo avaliador (diálogos) e a mesma sonda (contexto do vault)"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-010",
+      "source": "prelaunch-mission.md",
+      "line": 86,
+      "original": "* Testes positivos, negativos, adversariais e de recuperação.",
+      "requirement": "Testes positivos, negativos, adversariais e de recuperação.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Testes positivos, negativos e adversariais novos: test_incident_repeated_clarification, test_vault_context_quality, diálogos"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-011",
+      "source": "prelaunch-mission.md",
+      "line": 87,
+      "original": "* Gates aplicáveis executados sobre a candidata final.",
+      "requirement": "Gates aplicáveis executados sobre a candidata final.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "check_release --code-only sobre a candidata final"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-012",
+      "source": "prelaunch-mission.md",
+      "line": 88,
+      "original": "* Riscos, bloqueios externos e capacidades não demonstradas explicitamente registrados.",
+      "requirement": "Riscos, bloqueios externos e capacidades não demonstradas explicitamente registrados.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Bloqueios por inferência paga, skills indisponíveis, revogação externa e ambiente (pwsh, Node) registrados"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-013",
+      "source": "prelaunch-mission.md",
+      "line": 90,
+      "original": "Não encerre após implementar somente as tarefas mais simples. Quando houver bloqueios externos, prossiga nas frentes independentes.",
+      "requirement": "Não encerre após implementar somente as tarefas mais simples. Quando houver bloqueios externos, prossiga nas frentes independentes.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Frentes com bloqueio externo registradas; trabalho seguiu nas independentes"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-PR-014",
+      "source": "prelaunch-mission.md",
+      "line": 91,
+      "original": "O objetivo não é aumentar a complexidade da plataforma. É tornar o Creative AIx mais inteligente, natural, autônomo, leve, seguro, adaptativo e preparado para utilização real.",
+      "requirement": "O objetivo não é aumentar a complexidade da plataforma. É tornar o Creative AIx mais inteligente, natural, autônomo, leve, seguro, adaptativo e preparado para utilização real.",
+      "front": 2,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Mudanças reduzem código e contexto (código morto removido, contexto -7%)"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        2,
+        3,
+        14
+      ]
+    },
+    {
+      "id": "L-OW-001",
+      "source": "prelaunch-mission.md",
+      "line": 94,
+      "original": "Revise integralmente as notas do (Segundo Cérebro), eliminando redundâncias, instruções obsoletas, conhecimentos superficiais e políticas comportamentais excessivamente restritivas. Desenvolva instruções inteligentes, precisas e aplicáveis a situações reais do cotidiano, aprimorando a capacidade dos agentes de interpretar, decidir, planejar e executar tarefas. Priorize conhecimento operacional útil, procedimentos reutilizáveis e recuperação contextual sob demanda, mantendo uma estrutura limpa, profissional e leve. Preserve a segurança operacional, a privacidade e as memórias pessoais, validando o impacto das alterações no desempenho real dos agentes.",
+      "requirement": "Revise integralmente as notas do (Segundo Cérebro), eliminando redundâncias, instruções obsoletas, conhecimentos superficiais e políticas comportamentais excessivamente restritivas. Desenvolva instruções inteligentes, precisas e aplicáveis a situações reais do cotidiano, aprimorando a capacidade dos agentes de interpretar, decidir, planejar e executar tarefas. Priorize conhecimento operacional útil, procedimentos reutilizáveis e recuperação contextual sob demanda, mantendo uma estrutura limpa, profissional e leve. Preserve a segurança operacional, a privacidade e as memórias pessoais, validando o impacto das alterações no desempenho real dos agentes.",
+      "front": 4,
+      "phase": "PL",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Revisão do Segundo Cérebro de fábrica: regras dos agentes/Maestro coerentes com o código, histórico fora do prompt, skills só no assunto; sonda de 26 pedidos: fatos necessários 9/12 -> 12/12, contradições 18 -> 0, skills fora de assunto 37 -> 0 (tests/test_vault_context_quality.py)"
+      ],
+      "blocker": null,
+      "section": 200,
+      "fronts": [
+        4
+      ]
     }
   ],
-  "checkpoint": "07/12/2026 — Itens restantes executados (05, 08, 07, 04, 09, 13, 02, 15). Gate --code-only: CODE_READY True, MAIN_READY False só por ambiente (pwsh 7.4+, Node). Nada commitado; PRODUCTION_READY falso.",
+  "checkpoint": "07/12/2026 — Missão de pré-lançamento registrada (prelaunch-mission.md, IDs L-*). Feito nesta rodada: revisão do Segundo Cérebro (frente 04) e do contexto (10); incidente de esclarecimento repetido reproduzido na baseline e corrigido de forma geral (08); re-auditoria de credenciais históricas sem expor valores e CI na branch de desenvolvimento (09); corpus de 56 diálogos PT-BR com comparação reproduzível contra 140018b (14); código morto e imports sem uso removidos, documentos órfãos ligados (03). Próximo: STT/VAD/TTS e fim de turno (08), revogação externa das chaves históricas (proprietário), avaliação com inferência quando autorizada. PRODUCTION_READY falso.",
   "summary": {
-    "total": 455,
+    "total": 523,
     "PENDING": 352,
-    "IN_PROGRESS": 31,
+    "IN_PROGRESS": 47,
     "IMPLEMENTED": 0,
-    "INTEGRATED": 21,
-    "VERIFIED": 33,
-    "BLOCKED": 18,
-    "verified_percent": 7.25,
-    "normative_lines": 390,
-    "covered_lines": 390
+    "INTEGRATED": 46,
+    "VERIFIED": 44,
+    "BLOCKED": 34,
+    "verified_percent": 8.41,
+    "normative_lines": 458,
+    "covered_lines": 458
   }
 }

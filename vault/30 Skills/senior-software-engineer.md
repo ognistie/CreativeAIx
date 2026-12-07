@@ -1,9 +1,9 @@
 ---
 tipo: skill
 origem: AIWorkbench
-agentes: [CODE, DATA, FILE]
-sempre_para: [CODE, DATA, FILE]
-ativa_quando: script, programa, codigo, automacao, funcao, python, calcular, gerar, converter, processar
+agentes: [CODE]
+sempre_para: [CODE]
+ativa_quando: script, programa, codigo, funcao, python, automacao
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -13,23 +13,19 @@ atualizado: 2026-10-05
 > [!skill] O que faz
 > Entregar a menor implementação coerente que faz o que foi pedido, com validação, erros explícitos e verificação.
 
-**Usada por:** [[Code Agent]] · [[Data Agent]] · [[File Agent]]
+**Usada por:** [[Code Agent]]
 
 ## Quando usar
 - Qualquer criação de código, script ou automação
 - Planilhas geradas por script
 - Operações em arquivos
 
-Ativa sozinha quando o pedido fala de: script, programa, codigo, automacao, funcao, python, calcular, gerar, converter, processar. Sempre ativa para: Code Agent, Data Agent, File Agent.
+Ativa sozinha quando o pedido fala de: script, programa, codigo, funcao, python, automacao. Sempre ativa para: Code Agent.
 
 ## Como o agente aplica
 - **Code Agent:** Código completo e executável: nada de TODO, placeholder ou 'lorem ipsum'.
 - **Code Agent:** Trate entradas e erros com mensagem clara (arquivo inexistente, campo vazio, número inválido).
-- **Code Agent:** Imprima no fim um resumo verificável do que foi feito (arquivos criados, caminho, contagem).
-- **Data Agent:** Script openpyxl completo; valide os dados antes de gravar (tipos, colunas, linhas vazias).
-- **Data Agent:** Imprima onde salvou e quantas linhas/colunas; nunca sobrescreva planilha existente sem pedido.
-- **File Agent:** Mostre o plano (o que vai mover/renomear) antes de agir em lote.
-- **File Agent:** Conflito de nome: renomeie com sufixo; nunca sobrescreva. Imprima o resumo final.
+- **Code Agent:** Termine com um resumo verificável do que o programa faz e de como rodá-lo.
 
 ## Regras
 - Nunca esconder falhas, segredos ou efeitos destrutivos

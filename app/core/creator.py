@@ -25,7 +25,7 @@ import uuid
 from typing import Callable, Optional
 
 from core.brain_store import clean_rel
-from core.harness import AGENTS, validate
+from core.harness import validate
 
 PROMPT_VERSION = "creator-v2"   # v2: paletas novas
 MAX_REQUEST = 1200

@@ -8,7 +8,6 @@ C4  ligar, sair da conta, bloquear, seguir/curtir e girias de envio nao eram rec
 import json
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch

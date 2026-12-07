@@ -1,6 +1,5 @@
 """Segundo cerebro proprio: camadas base/pessoal, edicao, links, busca, Harness e Voce.
 Tudo em pastas temporarias com notas ficticias (repositorio publico)."""
-import json
 import tempfile
 import unittest
 from pathlib import Path

@@ -297,7 +297,6 @@ class SheetReviewer(Subagent):
 #  FILE
 # ═══════════════════════════════════════════════════════════════════
 
-_HOME = os.path.expanduser("~").replace("\\", "/")
 KNOWN_FOLDERS = {
     "downloads": "Downloads", "download": "Downloads",
     "documentos": "Documents", "documents": "Documents",

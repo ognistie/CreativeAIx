@@ -5,7 +5,6 @@ Cada acao vira uma linha JSON em logs/actions.jsonl.
 
 import json
 import os
-import time
 import threading
 from datetime import datetime
 from pathlib import Path

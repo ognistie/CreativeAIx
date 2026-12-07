@@ -27,9 +27,10 @@ def _metadata(text):
     return _frontmatter(text)
 
 
-# Material de teste: as frases dessas notas são pedidos de exemplo ("pesquise receita de bolo"), não fatos. Antes
-# "receita de bolo de cenoura" e "cotação do dólar" traziam o Roteiro de testes como conhecimento citado.
-_TEST_MATERIAL = {'avaliacao', 'benchmark', 'roteiro-de-testes', 'template'}
+# Não são conhecimento para responder: material de teste (frases são pedidos de exemplo, "pesquise receita de bolo")
+# e histórico de engenharia (decisões de implementação já resolvidas no código). Antes "receita de bolo de cenoura"
+# e "cotação do dólar" traziam o Roteiro de testes como conhecimento citado.
+_TEST_MATERIAL = {'avaliacao', 'benchmark', 'roteiro-de-testes', 'template', 'historico'}
 
 
 def _accepted(rel, text, agent):
@@ -48,18 +49,48 @@ def _body(text):
     return re.sub(r'\A---\s*\r?\n.*?\r?\n---\s*(?:\r?\n|$)', '', text, count=1, flags=re.S).strip()
 
 
+def _units(text):
+    """Parágrafos; tabela e lista viram uma unidade por linha (a linha da tabela carrega o cabeçalho dela)."""
+    units = []
+    for p_index, part in enumerate(p.strip() for p in re.split(r'\n\s*\n', text)):
+        lines = [line.rstrip() for line in part.splitlines() if line.strip()]
+        if not lines:
+            continue
+        if sum(line.lstrip().startswith(('|', '- ', '* ')) for line in lines) * 2 > len(lines):
+            header = lines[0] if lines[0].lstrip().startswith('|') else ''
+            for l_index, line in enumerate(lines):
+                if line == header or re.fullmatch(r'\s*\|[\s|:-]+\|?\s*', line):
+                    continue
+                units.append(((p_index, l_index), line, header))
+        else:
+            units.append(((p_index, 0), part, ''))
+    return units
+
+
 def _excerpt(text, query, cap=900):
-    """Prioriza parágrafos relevantes sem recortar fatos no meio para ganhar espaço."""
+    """Só o que toca o pedido: a linha certa de uma tabela/lista ou o parágrafo certo, inteiros e na ordem original.
+    Sem nenhuma unidade com termo do pedido, devolve '' e a nota não é citada. Antes o espaço era completado com
+    parágrafos sem relação e uma tabela grande sumia inteira, deixando só o cabeçalho da nota."""
     want = _terms(query)
-    paragraphs = [part.strip() for part in re.split(r'\n\s*\n', text) if part.strip()]
-    ranked = sorted(enumerate(paragraphs), key=lambda row: (-len(want & _terms(row[1])), row[0]))
-    chosen, remaining = [], cap
-    for index, part in ranked:
-        size = len(part.encode('utf-8')) + (2 if chosen else 0)
+    scored = [(len(want & _terms(unit)), key, unit, header) for key, unit, header in _units(text)]
+    ranked = sorted((row for row in scored if row[0] > 0), key=lambda row: (-row[0], row[1]))
+    chosen, headers, remaining = [], set(), cap
+    for _, key, unit, header in ranked:
+        extra = header if header and header not in headers else ''
+        size = len((extra + '\n' + unit if extra else unit).encode('utf-8')) + (1 if chosen else 0)
         if size <= remaining:
-            chosen.append((index, part))
+            chosen.append((key, unit, extra))
+            headers.add(header)
             remaining -= size
-    return '\n\n'.join(part for _, part in sorted(chosen))
+    out, last = [], None
+    for key, unit, extra in sorted(chosen):
+        if extra:
+            out.append(('\n' if out else '') + extra)
+        elif out and last is not None and key[0] != last:
+            out.append('')
+        out.append(unit)
+        last = key[0]
+    return '\n'.join(out)
 
 
 @dataclass(frozen=True)

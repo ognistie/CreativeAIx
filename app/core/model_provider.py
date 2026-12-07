@@ -21,9 +21,6 @@ class ModelCapabilities:
     server_tools: bool = False
 
 
-ANTHROPIC_CAPABILITIES = ModelCapabilities(count_tokens=True, server_tools=True)
-
-
 @dataclass(frozen=True)
 class ModelUsage:
     input_tokens: int
@@ -46,10 +43,6 @@ class ModelResponse:
     content: list[ModelBlock]
     usage: ModelUsage
     stop_reason: str
-
-
-def local_model(model: str) -> bool:
-    return model.startswith("ollama:")
 
 
 def _field(block, key, default=None):

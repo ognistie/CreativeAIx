@@ -3,7 +3,7 @@ tipo: skill
 origem: AIWorkbench
 agentes: [WEB, MEMORY, MAESTRO]
 sempre_para: []
-ativa_quando: pesquisa, procura, busca, le, ler, resume, resumo, qual, quanto, preco, cotacao, noticia, informacao, compara, melhor, review, avaliacao, fonte
+ativa_quando: pesquisa, pesquise, procura na internet, busca, preco, cotacao, noticia, quanto custa, quanto esta, compara, comparar, review, resume, resumo
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -18,7 +18,7 @@ atualizado: 2026-10-05
 ## Quando usar
 - Pesquisas, leituras, resumos e comparações
 
-Ativa sozinha quando o pedido fala de: pesquisa, procura, busca, le, ler, resume, resumo, qual, quanto, preco, cotacao, noticia, informacao, compara, melhor, review, avaliacao, fonte.
+Ativa sozinha quando o pedido fala de: pesquisa, pesquise, procura na internet, busca, preco, cotacao, noticia, quanto custa, quanto esta, compara, comparar, review, resume, resumo.
 
 ## Como o agente aplica
 - **Web Agent:** Responda só com o que está na página lida; cite o site/título de onde veio o dado.

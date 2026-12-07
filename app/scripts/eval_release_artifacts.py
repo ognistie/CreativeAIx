@@ -4,9 +4,7 @@ Explicit --allow-live is required because calls incur provider cost. Fixed fixtu
 three trials by default. These results do not measure general assistant capability.
 """
 import argparse
-import hashlib
 import json
-import os
 import sys
 import tempfile
 import time

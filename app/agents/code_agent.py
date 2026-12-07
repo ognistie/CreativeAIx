@@ -29,20 +29,10 @@ import re
 from typing import Optional
 
 from agents.base_agent import BaseAgent
-from agents.code_skills import analyze
 from agents.code_prompts import build_system_prompt, build_user_message
 from agents.code_validators import validate_all
-from agents.code_planner import make_plan, format_plan_for_generator
 from core.config import get_config
 from core.json_validator import safe_parse
-
-
-# Tipos de projeto que SE BENEFICIAM do planner (multi-arquivo).
-# Para static_site / python_script simples, o planner so adiciona latencia.
-_PLANNER_TARGETS = {
-    "python_cli", "rest_api", "fullstack_web", "python_gui",
-    "python_game", "python_data", "python_bot", "interactive_site",
-}
 
 
 USERNAME = getpass.getuser()

@@ -3,7 +3,6 @@
 Documentos reais em pastas temporárias; nenhuma chamada a modelo (o planejador usa transporte simulado). Cada teste
 confere o ARQUIVO final com um parser separado do renderizador, não só o retorno do builder.
 """
-import hashlib
 import json
 import tempfile
 import unittest
@@ -11,7 +10,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import Mock
 
-from core.document_artifact import build_document, requested_format, resolve_artifact, validate_document, verify_file
+from core.document_artifact import build_document, requested_format, resolve_artifact, verify_file
 from core.document_model import normalize, read_docx, texts, verify_docx
 
 RICH = {

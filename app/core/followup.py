@@ -63,6 +63,22 @@ _SELF_CONTAINED = re.compile(r"^(?:pesquis[ae]|procur[ae]|busc[ae]|abr[ae]|entr[
                              r"mand[ae]|envi[ae]|apag[ae])\b(?:\s+\S+){2,}")
 
 PENDING_TTL_S = 180
+# A resposta a uma pergunta de esclarecimento é anexada ao pedido; cada marca é uma rodada já respondida
+ANSWER_MARK = " — resposta à pergunta "
+
+
+def with_answer(task: str, question: str, answer: str) -> str:
+    return f"{task}{ANSWER_MARK}\"{question}\": {answer}"
+
+
+def answered_rounds(task: str) -> int:
+    """Quantas perguntas de esclarecimento a pessoa já respondeu neste pedido."""
+    return (task or "").count(ANSWER_MARK)
+
+
+def original_request(task: str) -> str:
+    """O pedido como a pessoa fez, sem as respostas anexadas."""
+    return (task or "").split(ANSWER_MARK, 1)[0]
 # Ir a algum lugar ou mexer em janela: nunca e o detalhe que faltava para o pedido anterior
 _NAVIGATE = re.compile(r"^(?:abr[ae]|abrir|abre|traz(?:er)?|traga|entr[ae]|entrar|v[aá] (?:para|pra|no|na)|"
                        r"ir (?:para|pra)|acess[ae]|acessar|fech[ae]|fechar|minimiz\w+|maximiz\w+|volt[ae] (?:para|pra))\b")
@@ -307,8 +323,7 @@ def resolve(said: str, session: Session,
         p = session.pending
         target = p.get("target") if session.target(p.get("target")) else None
         return {**base, "kind": "continue" if target else "new", "target": target,
-                "task": f"{p['task']} — resposta à pergunta \"{p['question']}\": {said}",
-                "via": "pending"}
+                "task": with_answer(p['task'], p['question'], said), "via": "pending"}
 
     if session.empty and _orphan_reference(said, n):
         # "faz aquilo de novo" sem nada antes nesta conversa: pergunta em vez de o Maestro adivinhar
@@ -371,6 +386,14 @@ def resolve(said: str, session: Session,
     if kind == "question" and (not out["answer"] or not _QUESTION.search(n)):
         # comando ("abrir o Excel") nunca vira resposta falada ("ja esta aberto"): age
         out["kind"] = "continue" if target else "new"
+    if kind == "clarify" and session.pending:
+        # Já havia uma pergunta esperando: a fala é a resposta (talvez fora do formato esperado). Perguntar outra
+        # vez prendia a pessoa num ciclo de esclarecimentos; o pedido segue com a resposta anexada.
+        p = session.pending
+        session.clear_pending()
+        target = p.get("target") if session.target(p.get("target")) else None
+        return {**base, "kind": "continue" if target else "new", "target": target,
+                "task": with_answer(p["task"], p["question"], said), "via": "pending"}
     if kind == "clarify" and not out["question"]:
         out["kind"] = "new"
     if kind == "clarify" and not target and session.focus and session.target(session.focus):

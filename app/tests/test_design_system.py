@@ -1,11 +1,9 @@
 """Aparencia (paletas e fundo validados no Harness), Atividade e plano por passo."""
-import re
 import sys
 import threading
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
-from types import SimpleNamespace
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP))

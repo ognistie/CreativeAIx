@@ -15,9 +15,7 @@ Regras que protegem a execucao:
 from __future__ import annotations
 
 import ctypes
-import os
 import sys
-from ctypes import wintypes
 
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QWindow

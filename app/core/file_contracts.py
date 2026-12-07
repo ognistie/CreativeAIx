@@ -2,7 +2,6 @@
 import contextvars
 import os
 import re
-from pathlib import Path
 
 FIELDS = {'open_path': ('path',), 'list_files': ('path',), 'find_files': ('path', 'pattern'), 'read_file': ('path',),
           'create_folder': ('path',), 'copy_file': ('source', 'destination'),

@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Optional
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -226,7 +225,6 @@ def detect_project_type(task: str) -> str:
 #  Complexidade
 # ═══════════════════════════════════════════════════════════════════
 
-COMPLEXITY_LEVELS = ("prototype", "small", "medium", "professional")
 
 _PROFESSIONAL_MARKERS = [
     "profissional", "completo", "completa", "robusto", "enterprise",

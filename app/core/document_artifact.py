@@ -496,7 +496,6 @@ def cleanup(root=None, *, now=None, retention_days=0, staging_age_s=3600):
     """Remove só o que NUNCA foi entregue: pastas .staging-* de quedas antigas e pastas sem artifact.json
     (publicação interrompida). Documentos publicados só saem com retenção configurada pela pessoa
     (documents.retention_days > 0) e mais antigos que ela. -> resumo do que foi removido."""
-    import shutil
     import time as _time
     root = Path(root) if root is not None else artifact_root()
     now = _time.time() if now is None else now

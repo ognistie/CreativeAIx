@@ -31,8 +31,6 @@ if __package__ in (None, ''):
 from core import attestation
 from core.atomic_io import remove_tree, replace_file
 
-SLOTS = ("A", "B")
-
 
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()

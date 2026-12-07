@@ -1,9 +1,9 @@
 ---
 tipo: skill
 origem: AIWorkbench
-agentes: [DESKTOP, DATA, CODE]
-sempre_para: [DESKTOP]
-ativa_quando: planilha, tabela, cadastro, formulario, controle, organizar, lista, agenda, relatorio, facil, simples, usuario
+agentes: [DATA, CODE]
+sempre_para: []
+ativa_quando: formulario, cadastro, controle de, agenda, facil de usar, intuitivo, para preencher
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -13,20 +13,17 @@ atualizado: 2026-10-05
 > [!skill] O que faz
 > Tornar as tarefas importantes do usuário compreensíveis, eficientes e recuperáveis.
 
-**Usada por:** [[Desktop Agent]] · [[Data Agent]] · [[Code Agent]]
+**Usada por:** [[Data Agent]] · [[Code Agent]]
 
 ## Quando usar
 - Ações em apps abertos
 - Planilhas e formulários para o usuário preencher
 
-Ativa sozinha quando o pedido fala de: planilha, tabela, cadastro, formulario, controle, organizar, lista, agenda, relatorio, facil, simples, usuario. Sempre ativa para: Desktop Agent.
+Ativa sozinha quando o pedido fala de: formulario, cadastro, controle de, agenda, facil de usar, intuitivo, para preencher.
 
 ## Como o agente aplica
-- **Desktop Agent:** Trabalhe na janela que o usuário está usando e não roube o foco à toa; nunca altere o documento dele sem pedido.
-- **Desktop Agent:** Se algo bloquear (janela fechada, diálogo inesperado, login), pare e diga exatamente o que falta — não chute.
-- **Desktop Agent:** Prefira o caminho que o usuário reconheceria (menu/atalho padrão) e deixe o resultado visível na tela.
 - **Data Agent:** Planilha que se usa sozinha: cabeçalho claro, colunas na ordem de leitura, formatos (R$, data, %) e totais visíveis.
-- **Data Agent:** Congele a linha de cabeçalho e ajuste largura de coluna; deixe espaço para o usuário continuar preenchendo.
+- **Data Agent:** Deixe linhas livres para a pessoa continuar preenchendo; exemplos marcados como exemplo.
 - **Code Agent:** Fluxos curtos: uma ação principal por tela; mensagens de sucesso e de erro em linguagem simples.
 - **Code Agent:** Antes de ação destrutiva (apagar, limpar), confirmação clara com a consequência.
 

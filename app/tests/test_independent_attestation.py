@@ -1,6 +1,5 @@
 """Assinatura real com chave efêmera: valida protocolo, não independência de identidades reais."""
 import base64
-from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json

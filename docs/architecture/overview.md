@@ -10,6 +10,8 @@ O [incremento de CLI e qualificação](runtime-completion-2026-12-04.md) registr
 A [consolidação v2](consolidation-runtime-v2-2026-12-04.md) registra replanejamento durável, reconciliação supervisionada, memória/MCP, distribuição autenticada e a validação autorizada do Chromium real.
 O [fechamento dos contratos locais](runtime-final-2026-12-05.md) descreve pós-condições por ferramenta, progresso por efeito, corpus público de 250 casos, ensaios pagos limitados e admissão autenticada da aceitação externa.
 
+Registros históricos (decisões e estado da época; o código atual prevalece): [relatório executivo de 03/12](relatorio-executivo-2026-12-03.md), [handoff da consolidação do runtime](handoff-consolidacao-runtime-2026-12-05.md), [documento para planilha no Maestro](maestro-file-data.md), [contrato original do Segundo Cérebro](second-brain.md) e [decisão sobre a voz em tempo real](voice-on-demand.md).
+
 ## Visão geral
 
 ```

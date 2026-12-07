@@ -1,7 +1,6 @@
 """Item 12: testes adversariais nas fronteiras efetivas de execução."""
 import os
 from pathlib import Path
-import shutil
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch

@@ -19,11 +19,8 @@ Boas praticas (NOVO):
 - Imports top-level claros
 """
 
-import ast
 import json
-import os
 import getpass
-import re
 from typing import Optional
 
 from agents.base_agent import BaseAgent

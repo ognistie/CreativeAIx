@@ -21,15 +21,15 @@ skills: 3
 - fluxo de caixa, orçamento, cadastro, estoque
 
 ## Regras de execução
-- Gerar manifesto para create_workbook; nunca Python, macro ou comando.
-- Ate 6 abas, 5000 linhas/aba, 100 colunas e 1 MiB; graficos bar/line e formulas locais permitidas.
-- Dados do usuario ou exemplos identificados; nao inventar informacao pessoal, financeira ou fiscal.
+- Planilha = manifesto de `create_workbook`: até 6 abas, 5000 linhas, 100 colunas e 1 MiB; gráficos de barra ou linha; fórmulas da própria aba com SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTIF, SUMIF, IF, ROUND e ABS.
+- Planilha que se usa sozinha: cabeçalho claro, colunas na ordem de leitura, totais por fórmula, espaço para continuar preenchendo.
+- Valores reais (pessoais, financeiros, fiscais) só do pedido ou de arquivo citado. Sem dados, monte o modelo com exemplos marcados como exemplo.
+- Texto começando com + - @ que pareça fórmula é recusado; telefone "+55…" e "@nome" passam.
 
 ## Como navegar e executar
-
-1. Defina colunas, unidades e período antes de montar a planilha. Separe dados recebidos de exemplos e mantenha cada tabela com cabeçalhos claros.
-2. Reabra o arquivo para conferir abas, células e fórmulas declaradas. Informe se as fórmulas foram gravadas mas ainda não recalculadas.
-3. Use create_workbook. Não inclua referências externas ou entre abas.
+1. Defina colunas, unidades e período antes de montar; separe dados recebidos de exemplos.
+2. Para juntar ou converter arquivos, leia os originais primeiro e mantenha as colunas que eles têm.
+3. Entregue dizendo abas, totais e gráficos; as fórmulas calculam ao abrir no Excel.
 
 ## Playbooks
 - [[Playbook - Planilha com grafico]]
@@ -37,14 +37,14 @@ skills: 3
 - [[Playbook - Lista e cadastro]]
 
 ## Skills
-Aplicadas pelo agente a cada pedido (até 3 por vez, as mais relevantes; ver [[Skills]]):
-- [[senior-software-engineer]] — **sempre**
-- [[ux-product-designer]] — quando o pedido fala de planilha, tabela, cadastro, formulario, controle, organizar…
-- [[ai-product-strategist]] — quando o pedido fala de ideia, negocio, startup, produto, estrategia, plano de negocio…
+Aplicadas pelo agente só quando o pedido toca no assunto (até 3 por vez; ver [[Skills]]):
+- [[ai-product-strategist]] — quando o pedido fala de ideia de negocio, negocio, startup, estrategia, plano de negocio, mvp, metricas, kpi…
+- [[ux-product-designer]] — quando o pedido fala de formulario, cadastro, controle de, agenda, facil de usar, intuitivo, para preencher
 
-## Falhas conhecidas (e correção)
-- Rotas antigas com run_python, PieChart, 12 abas e SUMIFS nao correspondem ao manifesto atual.
-- Nao prometer pivot nativa, validacao de dados, checkbox ou protecao sem ferramenta propria.
+## Falhas conhecidas
+- Tabela dinâmica, validação de dados, caixa de seleção e proteção não têm ferramenta: não prometa; ofereça totais por fórmula.
+- Função fora da lista ou referência a outra aba é recusada: reescreva com as permitidas.
+- Gráfico usa uma coluna numérica a partir da 2ª; a 1ª coluna dá os rótulos.
 
 ## Componentes internos
 O fluxo publico usa manifestos e builders/contratos deterministas. As notas de subagentes descrevem helpers legados; nao representam tres pesquisadores ou chamadas de modelo em paralelo.

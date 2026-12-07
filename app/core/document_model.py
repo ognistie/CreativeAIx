@@ -11,7 +11,6 @@ O manifesto v1 ({name, title, paragraphs}) continua aceito e é convertido.
 """
 from __future__ import annotations
 
-import io
 import math
 import re
 import zipfile
@@ -39,7 +38,6 @@ _INSTRUCTION = (r"|\(\s*(?:adicione|insira|inserir|preencha|preencher|escreva|co
                 r"|\bR\$\s*X[X.,]*X\b")
 PLACEHOLDER = re.compile(PLACEHOLDER_MARKER.pattern + r"|\{\{\s*\w[\w .-]*\s*\}\}" + _INSTRUCTION, re.I)
 BLOCK_TYPES = ("heading", "paragraph", "list", "table", "quote", "note", "code", "chart", "page_break")
-_FORMATS = ("pdf", "docx")
 
 
 def _text(value, field, limit=MAX_TEXT, allow_empty=False, literal=False):

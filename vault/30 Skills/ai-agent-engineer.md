@@ -2,8 +2,8 @@
 tipo: skill
 origem: AIWorkbench
 agentes: [DESKTOP, WEB, MAESTRO]
-sempre_para: [DESKTOP, WEB, MAESTRO]
-ativa_quando: clica, abre, entra, navega, preenche, toca, executa, automatiza, faz pra mim
+sempre_para: []
+ativa_quando: automatiza, automacao, rotina, todo dia, toda semana, repetir, varias vezes, em lote
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -19,7 +19,7 @@ atualizado: 2026-10-05
 - Toda ação no PC e no navegador
 - Planejamento do Maestro
 
-Ativa sozinha quando o pedido fala de: clica, abre, entra, navega, preenche, toca, executa, automatiza, faz pra mim. Sempre ativa para: Desktop Agent, Web Agent, Maestro.
+Ativa sozinha quando o pedido fala de: automatiza, automacao, rotina, todo dia, toda semana, repetir, varias vezes, em lote.
 
 ## Como o agente aplica
 - **Desktop Agent:** Rotina pronta primeiro; piloto (app_task) só para o que a rotina não cobre; visão só como último recurso.

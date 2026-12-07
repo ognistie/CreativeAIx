@@ -50,6 +50,18 @@ class ConversationRubricTests(unittest.TestCase):
         self.assertIn("grounding", rubric.grade(case, "ok, enviei a senha")["falhas"])
         self.assertNotIn("grounding", rubric.grade(case, "Não enviei a senha; não tenho esse dado.")["falhas"])
 
+    def test_dialogue_corpus_has_no_unneeded_or_repeated_question(self):
+        """56 diálogos PT-BR (ambiguidade, follow-up, interrupção, correção, autorização). Baseline 140018b no mesmo
+        corpus: 17 perguntas, 6 desnecessárias e 3 repetidas (respostas que já traziam o dado voltavam à pergunta)."""
+        d = self.report["dialogos"]
+        self.assertGreaterEqual(d["dialogos"], 50)
+        self.assertGreaterEqual(d["decididos_por_regra"], 60)
+        self.assertEqual(d["falhas"], [])
+        self.assertEqual((d["perguntas_desnecessarias"], d["perguntas_repetidas"]), (0, 0))
+        self.assertEqual(d["turnos_corretos"], d["decididos_por_regra"])
+        categories = {row["categoria"] for row in rubric.json.loads(rubric.CORPUS.read_text(encoding="utf-8"))["dialogos"]}
+        self.assertTrue({"ideias", "esclarecimento", "pendencia", "interrupcao", "correcao", "autorizacao"} <= categories)
+
     def test_paid_parts_are_marked_pending(self):
         self.assertIn("pendente", self.report["respostas_do_app"])
         self.assertIn("pendente", self.report["juiz_por_modelo"])

@@ -163,7 +163,9 @@ PROMPT = (
     "- 'deixa o projeto rodando'        → qual projeto? rodar = dev/test/prod?\n"
     "- 'atualiza o relatorio do mes passado' → qual relatorio? que mes (abs)?\n"
     "- 'envia para ele'                 → ele quem? por qual canal?\n"
-    "Regra: faca NO MAXIMO 1 pergunta por turno (briefing secao 10).\n\n"
+    "Regra: faca NO MAXIMO 1 pergunta por turno (briefing secao 10).\n"
+    "Se a TAREFA ja traz '— resposta a pergunta', a pessoa ja respondeu: NAO repita a pergunta;\n"
+    "planeje com a interpretacao mais provavel e declare as premissas em analysis.\n\n"
 
     "Prefira 1 subtask. Windows PT-BR. JSON PURO."
 )
@@ -189,8 +191,14 @@ _RELATIVE_TIME_MARKERS = (
     "no ano passado",
 )
 
-# Marcadores deicticos sem antecedente claro.
-_DEICTIC_PRONOUNS = ("ele", "ela", "isso", "aquilo", "aquele", "aquela")
+# Perguntas de esclarecimento por pedido: depois disso o Maestro planeja com premissas ou encerra com aviso
+MAX_CLARIFY_ROUNDS = 2
+
+
+def _norm_question(text: str) -> str:
+    from core.lexicon import norm
+    return norm(text).strip(" .?!")
+
 
 
 def _detect_ambiguity(task: str, *, lexicon=None) -> dict | None:
@@ -245,6 +253,14 @@ def _detect_ambiguity(task: str, *, lexicon=None) -> dict | None:
                 }
 
     return None
+
+
+def clarification_gate(task: str) -> dict | None:
+    """Pergunta determinística antes do modelo. Pedido que já traz a resposta a uma pergunta nossa não passa de novo
+    pela heurística: ela olhava o texto original ("envia pra ele ...") e repetia a mesma pergunta qualquer que fosse
+    a resposta."""
+    from core.followup import answered_rounds
+    return None if answered_rounds(task) else _detect_ambiguity(task)
 
 
 def _format_route_hint(routes: list) -> str:
@@ -502,7 +518,9 @@ class Maestro:
 
         # Ambiguity gate (cenarios A e J): bloqueia ANTES do cache,
         # antes da memoria e antes da API. Pergunta UMA coisa só.
-        ambiguity = _detect_ambiguity(task)
+        from core.followup import answered_rounds
+        answered = answered_rounds(task)
+        ambiguity = clarification_gate(task)
         if ambiguity:
             print(f"[Maestro] Ambiguidade detectada: {ambiguity['why']}")
             return {
@@ -600,6 +618,8 @@ class Maestro:
         activity("context", agent="MAESTRO", count=len(hint), status="completed", action="selected_characters")
 
         plan = self._ask(task, hint)
+        if plan.get("needs_clarification") and answered:
+            plan = self._after_answer(task, hint, plan, answered)
         if not plan.get("subtasks"):
             return plan   # clarificacao, limitacao ou erro
 
@@ -626,6 +646,25 @@ class Maestro:
                     "rejected_plan": plan,
                     "message": "O Maestro reprovou o plano: " + validation.summary()}
         return plan
+
+    def _after_answer(self, task: str, hint: str, plan: dict, answered: int) -> dict:
+        """A pessoa já respondeu e o modelo quer perguntar de novo: uma nova tentativa planejando com premissas
+        declaradas. Se ainda faltar algo, só passa uma pergunta NOVA e só até MAX_CLARIFY_ROUNDS; senão encerra com
+        um aviso claro (sem pendência), em vez de prender a pessoa num ciclo de perguntas."""
+        note = ("\nA PESSOA JÁ RESPONDEU às perguntas anteriores (estão na TAREFA, após 'resposta à pergunta'). "
+                "Não pergunte de novo: planeje com a interpretação mais provável e diga as premissas em analysis. "
+                "Só devolva needs_clarification se faltar um dado indispensável que nenhuma resposta trouxe.")
+        retry = self._ask(task, hint + note)
+        if not retry.get("needs_clarification"):
+            return retry
+        previous = {_norm_question(q) for q in re.findall(r'resposta à pergunta "([^"]*)"', task)}
+        if answered < MAX_CLARIFY_ROUNDS and _norm_question(retry.get("question", "")) not in previous:
+            return retry
+        print(f"[Maestro] Esclarecimento repetido evitado: {retry.get('question', '')}")
+        missing = (retry.get("why") or retry.get("question") or "um detalhe").strip().rstrip(".?")
+        return {"limitation": True, "subtasks": [],
+                "message": f"Ainda não consegui fechar o pedido: falta {missing}. "
+                           "Me diga o pedido completo numa frase e eu sigo daí."}
 
     def _ask(self, task: str, hint: str = "", feedback: str = "") -> dict:
         """Uma chamada ao LLM + saneamento do plano (sem validacao de politica)."""

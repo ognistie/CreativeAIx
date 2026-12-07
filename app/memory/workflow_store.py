@@ -228,13 +228,6 @@ def _record_outcome(task_description: str, subtasks: list, success: bool) -> dic
     return entry
 
 
-def save_workflow(task_description, subtasks, agent=None, success=True):
-    """Compat v5: agora grava a rota das subtasks (agent e ignorado)."""
-    if not isinstance(subtasks, list) or not subtasks or not isinstance(subtasks[0], dict):
-        return {}
-    return record_outcome(task_description, subtasks, success)
-
-
 def _similarity(task_tags: set, task_topic: set, task_tokens: set, wf: dict) -> float:
     """
     0..1 — mistura de tags tecnicas, tema e vocabulario geral.

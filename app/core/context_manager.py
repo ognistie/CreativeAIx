@@ -14,11 +14,6 @@ import json
 
 
 _PATH_RE = re.compile(r'[A-Za-z]:[/\\][\w/\\ .()\-]+')
-_FILE_EXTS = {
-    ".html", ".css", ".js", ".ts", ".py", ".json", ".md", ".txt",
-    ".xlsx", ".csv", ".pdf", ".docx", ".pptx", ".png", ".jpg",
-    ".jpeg", ".gif", ".svg", ".mp4", ".mov", ".zip", ".exe",
-}
 _UNRESOLVED_VAR = re.compile(r'\{output_\w+_\d+\}')
 
 

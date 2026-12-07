@@ -94,9 +94,9 @@ atualizado: 2026-10-05
 | cria uma pasta / faz uma pasta / nova pasta | criar pasta | File Agent cria no local citado (padrão: Documentos) | não | cria uma pasta projetos na área de trabalho |
 | organiza / arruma / separa / ajeita / põe em ordem | organizar arquivos | File Agent: mostra o plano e move por tipo/data | se mover muitos | arruma a pasta downloads |
 | acha / encontra / onde tá / cadê o arquivo | encontrar arquivo | busca por nome/tipo nas pastas do usuário | não | cadê o pdf do contrato |
-| renomeia / muda o nome / troca o nome | renomear | File Agent renomeia (mantém extensão) | não | renomeia pra relatorio final |
+| renomeia / muda o nome / troca o nome | renomear | File Agent move para o novo nome na mesma pasta (mantém extensão) | não | renomeia pra relatorio final |
 | move / passa pra pasta / joga na pasta | mover | File Agent move | se muitos arquivos | move as fotos pra pasta viagem |
-| compacta / zipa / faz um zip / descompacta / extrai | compactar/extrair | File Agent (zip) | não | zipa essa pasta |
+| compacta / zipa / faz um zip / descompacta / extrai | compactar/extrair | ainda sem ferramenta: o File Agent avisa e oferece copiar para uma pasta de backup | não | zipa essa pasta |
 | apaga / deleta / exclui / tira / remove / limpa / joga fora / manda pro lixo | apagar | manda para a **Lixeira**, nunca apaga direto; lista antes | **sim** | apaga os temporários |
 | baixa / baixar / faz o download / puxa o arquivo | baixar | download no navegador (pasta Downloads) | se for programa (.exe) | baixa esse pdf |
 | sobe / faz upload / anexa / upa | enviar arquivo (upload) | seleciona o arquivo pelo nome; confirma antes de enviar a terceiros | se for para outra pessoa | anexa o relatório no email |

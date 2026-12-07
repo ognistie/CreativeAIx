@@ -19,7 +19,6 @@ from __future__ import annotations
 import re
 import unicodedata
 from pathlib import Path
-from typing import Optional
 
 APP = Path(__file__).resolve().parents[1]
 

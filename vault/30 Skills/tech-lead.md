@@ -3,7 +3,7 @@ tipo: skill
 origem: AIWorkbench
 agentes: [MAESTRO]
 sempre_para: []
-ativa_quando: e depois, em seguida, depois, projeto, sistema completo, varias, varios, etapas, passo a passo, planeja, organiza tudo, primeiro
+ativa_quando: e depois, em seguida, depois, projeto, sistema completo, etapas, passo a passo, planeja, organiza tudo
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -18,12 +18,12 @@ atualizado: 2026-10-05
 ## Quando usar
 - Pedidos com várias etapas ou vários agentes
 
-Ativa sozinha quando o pedido fala de: e depois, em seguida, depois, projeto, sistema completo, varias, varios, etapas, passo a passo, planeja, organiza tudo, primeiro.
+Ativa sozinha quando o pedido fala de: e depois, em seguida, depois, projeto, sistema completo, etapas, passo a passo, planeja, organiza tudo.
 
 ## Como o agente aplica
-- **Maestro:** Pedido com várias partes: subtarefas na ORDEM certa, cada uma com depends_on quando usa o resultado da anterior.
-- **Maestro:** Cada subtarefa com critério de pronto verificável; nada de subtarefa 'genérica'.
-- **Maestro:** Se uma parte depende de algo que falta (login, arquivo, escolha do usuário), pergunte antes de planejar o resto.
+- **Maestro:** Pedido com várias partes: subtarefas na ordem certa, com depends_on quando usam o resultado anterior.
+- **Maestro:** Cada subtarefa com critério de pronto verificável; nada de subtarefa genérica.
+- **Maestro:** Falta um item indispensável (login, arquivo, escolha): planeje o que já dá e pergunte só esse item.
 
 ## Regras
 - Não estimar sem premissas

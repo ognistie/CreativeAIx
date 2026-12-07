@@ -15,7 +15,6 @@ SEPARADO do renderizador, que reabre o arquivo final e reencontra o texto do man
 from __future__ import annotations
 
 import csv
-import io
 import json
 from pathlib import Path
 import re

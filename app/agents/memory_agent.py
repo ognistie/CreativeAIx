@@ -37,7 +37,7 @@ import re
 import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from memory.workflow_store import (
     CURRENT_VALIDATOR_VERSION,

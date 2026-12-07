@@ -5,7 +5,7 @@ DesktopAgent v16 — Rotinas utilitárias + Few-shot LLM.
 - Sem 'Ola!', Paint→LLM, Notepad sem digitar vazio
 """
 
-import json, os, re
+import os, re
 from core.ai_client import get_client
 from core.config import get_config
 from core.json_validator import safe_parse

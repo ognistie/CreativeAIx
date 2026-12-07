@@ -3,7 +3,7 @@ tipo: skill
 origem: AIWorkbench
 agentes: [DATA, MAESTRO, CODE]
 sempre_para: []
-ativa_quando: ideia, negocio, startup, produto, estrategia, plano de negocio, mvp, metricas, kpi, mercado, cliente, vender, orcamento, precificacao
+ativa_quando: ideia de negocio, negocio, startup, estrategia, plano de negocio, mvp, metricas, kpi, mercado, precificacao, produto
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -18,12 +18,12 @@ atualizado: 2026-10-05
 ## Quando usar
 - Ideias de produto/negócio, planilhas de metas e orçamento
 
-Ativa sozinha quando o pedido fala de: ideia, negocio, startup, produto, estrategia, plano de negocio, mvp, metricas, kpi, mercado, cliente, vender, orcamento, precificacao.
+Ativa sozinha quando o pedido fala de: ideia de negocio, negocio, startup, estrategia, plano de negocio, mvp, metricas, kpi, mercado, precificacao, produto.
 
 ## Como o agente aplica
-- **Data Agent:** Planilha de negócio/KPI: separe premissas (editáveis, destacadas) de cálculos; inclua meta, período e responsável quando fizer sentido.
-- **Maestro:** Ideia vaga: proponha o menor entregável útil (ex.: planilha ou página simples) e diga as premissas.
-- **Code Agent:** MVP: só o fluxo principal funcionando; o resto como lista de próximos passos no README.
+- **Data Agent:** Planilha de negócio ou KPI: separe premissas (editáveis, destacadas) de cálculos; inclua meta e período.
+- **Maestro:** Pedido de ideias ou estratégia: responda com opções concretas para o contexto da pessoa, com prós e primeiro passo; entregável (planilha, página) só se pedido.
+- **Code Agent:** MVP: só o fluxo principal funcionando; o resto como próximos passos no README.
 
 ## Regras
 - Entusiasmo não é evidência

@@ -17,7 +17,7 @@ _STATUS = re.compile(
     r"(?:ja )?(?:terminou|acabou|concluiu|ficou pronto)|(?:esta|ta) pronto|andamento|"
     r"verific\w* (?:o |como (?:esta|ta) o )?(?:estado|status|andamento)|"
     r"(?:informa\w*|diz\w*|me fala\w*) (?:o )?(?:status|andamento|estado)|"
-    r"o que (?:voce )?(?:ta|esta) fazendo|ainda (?:ta|esta) (?:fazendo|rodando|executando)|deu certo)\b")
+    r"o que (?:voce )?(?:ta|esta) fazendo|ainda (?:ta|esta) (?:fazendo|rodando|executando)|deu certo|funcionou)\b")
 # Pedido de fazer algo nunca e pergunta de andamento ("abrir a pagina de status do servidor")
 _ACTION = re.compile(r"^(?:abr[aei]\w*|cri[ae]\w*|faz\w*|faca|escrev\w*|mand[ae]\w*|envi[ae]\w*|pesquis\w*|"
                      r"procur\w*|busc\w*|organiz\w*|apag\w*|exclu\w*|instal\w*|baix\w*|toc[ae]\w*|coloc\w*)\b")
@@ -36,9 +36,8 @@ def is_status_question(text: str) -> bool:
 
 
 def _goal(task: dict) -> str:
-    goal = re.sub(r"\s+", " ", task.get("goal") or "").strip()
-    goal = re.sub(r"\s+—\s+resposta à pergunta.*$", "", goal)
-    return goal[:90]
+    from core.followup import original_request
+    return re.sub(r"\s+", " ", original_request(task.get("goal") or "")).strip()[:90]
 
 
 def _last_result(task: dict) -> str:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP))
-from core.wallpapers import CATALOG, MAX_WIDTH, THUMB_WIDTH, _prepare, palette_of, read_credits
+from core.wallpapers import CATALOG, palette_of, read_credits
 
 
 def main(argv):

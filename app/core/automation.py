@@ -287,18 +287,6 @@ _NO_FOCUS = ("⛔ O Windows não deixou trazer a janela '{t}' para frente. "
              "Nada foi digitado (para não escrever em outro app).")
 
 
-def focus_away():
-    try:
-        active = gw.getActiveWindow()
-        if active and is_our_browser(active.title):
-            for w in gw.getAllWindows():
-                if w.visible and w.title and not is_our_browser(w.title) and w.title.strip():
-                    try: w.activate(); time.sleep(0.3); return True
-                    except: pass
-    except: pass
-    return False
-
-
 # ── Prontidao de janela (espera adaptativa) ───────────────────────────
 def _process_matches(hwnd, exe):
     try:

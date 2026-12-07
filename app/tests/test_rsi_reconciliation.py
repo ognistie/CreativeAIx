@@ -1,5 +1,4 @@
 """Reconciliação RSI offline: quedas, prova de estado e decisões exclusivamente supervisionadas."""
-import json
 from pathlib import Path
 import sys
 import tempfile

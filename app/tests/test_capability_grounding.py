@@ -6,7 +6,7 @@ leitura foi tentada e falhou, a limitação verdadeira é mantida.
 """
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from agents.chat_agent import ChatAgent
 

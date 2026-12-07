@@ -20,7 +20,6 @@ Boas praticas (NOVO):
 - Detecta path sensivel ANTES de enviar pro LLM (defesa em profundidade)
 """
 
-import ast
 import json
 import os
 import re
@@ -202,40 +201,6 @@ Nao sobrescreva destinos. Maximo 40 operacoes. Exclusao somente com confirmacao 
 Se a ferramenta necessaria nao existe, devolva steps vazio e error com a limitacao.
 JSON: {"steps":[{"action":"list_files","params":{"path":"caminho absoluto"},"description":"..."}]}
 """
-
-
-def _safety_hint(op: Optional[str], destructive: bool,
-                 has_confirm: bool, sensitive_path: Optional[str]) -> str:
-    """Bloco extra com hints de seguranca para o LLM."""
-    if not (op or destructive or sensitive_path):
-        return ""
-
-    parts = ["\n=== SKILLS E GATES PARA ESTA TAREFA ==="]
-    if op:
-        parts.append(f"Operacao: {op.upper()}")
-    if destructive and not has_confirm:
-        parts.append("⚠️ OPERACAO DESTRUTIVA SEM CONFIRMACAO EXPLICITA.")
-        parts.append("Gere codigo que apenas LISTA o que seria deletado (DRY-RUN).")
-        parts.append("print() a lista e print('Para confirmar, repita a tarefa com')")
-        parts.append("print('a palavra `confirma` ou `tenho certeza`.')")
-        parts.append("NAO chame os.remove/os.unlink/shutil.rmtree.")
-    elif destructive and has_confirm:
-        parts.append("✓ Confirmacao explicita detectada — operacao destrutiva liberada.")
-        parts.append("Ainda assim, print() cada arquivo antes de deletar.")
-    if sensitive_path:
-        parts.append(f"⚠️ Path SENSIVEL mencionado ({sensitive_path}).")
-        parts.append("BLOQUEAR: gere codigo que printe um erro e nao execute nada.")
-    parts.append("=" * 45)
-    return "\n".join(parts)
-
-
-def _category_hint(task: str) -> str:
-    """Se for organize, injeta o mapa de categorias."""
-    t = task.lower()
-    if "organiz" not in t and "arrum" not in t and "separa" not in t:
-        return ""
-    cat = json.dumps(EXTENSION_CATEGORIES, ensure_ascii=False)
-    return f"\nCATEGORIAS PARA ORGANIZAR: {cat}\n"
 
 
 # ───────────────────────────────────────────────────────────────────

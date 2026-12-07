@@ -2,8 +2,8 @@
 tipo: skill
 origem: AIWorkbench
 agentes: [FILE, WEB, MAESTRO, DESKTOP, CODE]
-sempre_para: [FILE, WEB]
-ativa_quando: apaga, deleta, exclui, remove, limpa, envia, manda, compartilha, senha, login, conta, pagamento, pix, compra, sistema, windows, registro, permissao, baixa, instala, token, chave
+sempre_para: []
+ativa_quando: apaga, apagar, deleta, exclui, remove, limpa, envia, enviar, manda, mandar, compartilha, senha, login, pagamento, pix, comprar, compre, finaliza a compra, transferencia, registro do windows
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -21,7 +21,7 @@ atualizado: 2026-10-05
 - Enviar mensagens
 - Qualquer coisa com senha, conta ou dinheiro
 
-Ativa sozinha quando o pedido fala de: apaga, deleta, exclui, remove, limpa, envia, manda, compartilha, senha, login, conta, pagamento, pix, compra, sistema, windows, registro, permissao, baixa, instala, token, chave. Sempre ativa para: File Agent, Web Agent.
+Ativa sozinha quando o pedido fala de: apaga, apagar, deleta, exclui, remove, limpa, envia, enviar, manda, mandar, compartilha, senha, login, pagamento, pix, comprar, compre, finaliza a compra, transferencia, registro do windows.
 
 ## Como o agente aplica
 - **File Agent:** Nunca apague direto: mande para a Lixeira e só com confirmação explícita no pedido; sem ela, apenas LISTE.

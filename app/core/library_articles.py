@@ -289,8 +289,3 @@ ARTICLES = {
             "pioraram; e otimizar a latência de servidor esquecendo o tempo total que a pessoa espera."]},
     ],
 }
-
-
-def reading_minutes(sections) -> int:
-    words = sum(len(p.split()) for s in sections for p in s["p"])
-    return max(1, round(words / 200))

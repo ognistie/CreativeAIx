@@ -1,5 +1,4 @@
 """Contratos da CLI: validação prévia, execução real e ausência de replay."""
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

@@ -173,7 +173,7 @@ def run(usd: float, trials: int, only: str = "") -> dict:
         _isolated_brain(Path(tmp))
         from agents.maestro import Maestro
         from core.followup import resolve
-        from core.learned_plans import LearnedPlans, extract
+        from core.learned_plans import LearnedPlans
         from core.voice.understand import understand
 
         maestro = Maestro()

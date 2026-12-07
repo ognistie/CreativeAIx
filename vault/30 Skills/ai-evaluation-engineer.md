@@ -3,7 +3,7 @@ tipo: skill
 origem: AIWorkbench
 agentes: [CODE, MEMORY, MAESTRO]
 sempre_para: []
-ativa_quando: teste, testes, testar, validar, avaliar, conferir, verifica, garante, qualidade, benchmark
+ativa_quando: teste, testes, testar, validar, conferir, garante, garantir, qualidade, benchmark
 tags: [skill]
 cssclasses: [skill-note]
 atualizado: 2026-10-05
@@ -18,12 +18,12 @@ atualizado: 2026-10-05
 ## Quando usar
 - Pedidos que mencionam testar, validar ou garantir
 
-Ativa sozinha quando o pedido fala de: teste, testes, testar, validar, avaliar, conferir, verifica, garante, qualidade, benchmark.
+Ativa sozinha quando o pedido fala de: teste, testes, testar, validar, conferir, garante, garantir, qualidade, benchmark.
 
 ## Como o agente aplica
-- **Code Agent:** Pedido com testes: escreva testes que falham sem a funcionalidade (incluindo caso de borda) e rode-os.
-- **Code Agent:** Diga o resultado real dos testes (passou/falhou), nunca presuma.
-- **Maestro:** Inclua um passo de conferência quando o pedido pede garantia (ler de volta, abrir o resultado).
+- **Code Agent:** Pedido com testes: escreva testes que falham sem a funcionalidade, incluindo caso de borda, e diga como rodá-los.
+- **Code Agent:** Sem execução real, não diga que passaram.
+- **Maestro:** Pedido que exige garantia: inclua um passo de conferência (ler de volta, abrir o resultado).
 
 ## Regras
 - Não ajustar em casos reservados

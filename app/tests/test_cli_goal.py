@@ -21,7 +21,6 @@ class GoalCliTests(unittest.TestCase):
 
     def test_actual_headless_executor_applies_durable_patch_after_pre_effect_failure(self):
         from core.automation import AutomationEngine
-        from unittest.mock import patch
         with TemporaryDirectory() as root:
             folder = Path(root)
             source = folder / 'entrada.txt'; source.write_text('evidência real da fixture', encoding='utf-8')

@@ -6,7 +6,7 @@ VisionEngine v12 — OCR local antes da API Vision; zoom em resolucao cheia.
 - Coordenadas validadas para nao apontar para a taskbar
 """
 
-import os, io, json, base64, time
+import io, json, base64, time
 import pyautogui
 from PIL import Image
 from core.ai_client import get_client

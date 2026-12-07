@@ -112,8 +112,6 @@ def recorded_runs(history):
             break
     return out
 
-# Rotas na ordem do caminho de um pedido (a interface desenha os nos nesta ordem)
-ROUTES = ("resposta", "atalho", "aprendido", "continuar", "conversa", "maestro")
 _FAST = {"abrir": "atalho", "pesquisar": "atalho", "extcode": "atalho", "continuar": "continuar"}
 _HANDED = "conversa→"
 MAX_RUNS = 200

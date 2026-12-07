@@ -5,7 +5,7 @@ ScreenCapture v3 — Capturas limpas e minimalistas.
 import os, base64
 from datetime import datetime
 import pyautogui
-from PIL import Image, ImageDraw, ImageFont
+from PIL import ImageDraw, ImageFont
 
 
 class ScreenCapture:
