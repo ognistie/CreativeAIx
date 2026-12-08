@@ -18,20 +18,29 @@ WORKBOOK_SCHEMA = _object({'name': {'type': 'string'}, 'sheets': {'type': 'array
     'charts': {'type': 'array', 'items': _object({'type': {'type': 'string', 'enum': ['bar', 'line']},
                                                'column': {'type': 'integer'}})}})}})
 _TEXT = {'type': 'string'}
-_BLOCK = {'type': 'object', 'additionalProperties': False, 'required': ['type'], 'properties': {
-    'type': {'type': 'string', 'enum': ['heading', 'paragraph', 'list', 'table', 'quote', 'note', 'chart', 'page_break']},
-    'level': {'type': 'integer'}, 'text': _TEXT, 'ordered': {'type': 'boolean'},
-    'items': {'type': 'array', 'items': _TEXT}, 'caption': _TEXT, 'header': {'type': 'array', 'items': _TEXT},
-    'rows': {'type': 'array', 'items': {'type': 'array', 'items': _TEXT}}, 'title': _TEXT,
-    'labels': {'type': 'array', 'items': _TEXT}, 'values': {'type': 'array', 'items': {'type': 'number'}}, 'unit': _TEXT}}
-DOCUMENT_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['name', 'title', 'blocks'],
-                   'properties': {'name': _TEXT, 'title': _TEXT, 'subtitle': _TEXT, 'author': _TEXT, 'header': _TEXT,
-                                  'footer': _TEXT, 'toc': {'type': 'boolean'},
-                                  'blocks': {'type': 'array', 'items': _BLOCK},
-                                  'references': {'type': 'array', 'items': _TEXT}}}
+_TEXTS = {'type': 'array', 'items': _TEXT}
+
+
+def _block(kind, **fields):
+    """Uma variante por tipo de bloco, com todos os campos obrigatórios: campo opcional dobra a gramática da saída
+    estruturada e 11 opcionais dentro de um array davam 400 "Schema is too complex" (incidente do agente CODE)."""
+    return _object({'type': {'type': 'string', 'enum': [kind]}, **fields})
+
+
+_BLOCK = {'anyOf': [
+    _block('heading', level={'type': 'integer', 'enum': [1, 2, 3]}, text=_TEXT),
+    *(_block(kind, text=_TEXT) for kind in ('paragraph', 'quote', 'note')),
+    _block('list', ordered={'type': 'boolean'}, items=_TEXTS),
+    _block('table', caption=_TEXT, header=_TEXTS, rows={'type': 'array', 'items': _TEXTS}),
+    _block('chart', title=_TEXT, labels=_TEXTS, values={'type': 'array', 'items': {'type': 'number'}}, unit=_TEXT),
+    _block('page_break')]}
+# Campos sem valor vêm vazios ("" / false / []): normalize() os descarta
+DOCUMENT_SCHEMA = _object({'name': _TEXT, 'title': _TEXT, 'subtitle': _TEXT, 'author': _TEXT, 'header': _TEXT,
+                           'footer': _TEXT, 'toc': {'type': 'boolean'}, 'blocks': {'type': 'array', 'items': _BLOCK},
+                           'references': _TEXTS})
 DOCUMENT = '''Produza o conteúdo final de um documento profissional, usando somente dados disponíveis no pedido e no CONTEXTO.
-JSON: name (ASCII curto), title, subtitle opcional, toc (true para documentos com 3+ seções), header/footer opcionais,
-blocks e references. Blocos: heading (level 1-3, text), paragraph (text), list (items, ordered), table (header, rows,
+JSON: name (ASCII curto), title, subtitle, author, header, footer (vazios quando não houver), toc (true para documentos
+com 3+ seções), blocks e references. Blocos: heading (level 1-3, text), paragraph (text), list (items, ordered), table (header, rows,
 caption), quote, note (destaque), chart (title, labels, values numéricos REAIS do contexto, unit), page_break.
 Organize em seções com títulos, use tabelas para dados comparáveis e listas para itens. Cite as fontes do contexto
 em references e marque [n] no texto. Sem HTML, Markdown, código, caminhos de arquivo ou instruções de instalação.
@@ -128,8 +137,10 @@ def plan_artifact(agent, task, context=None, *, lab=None):
             errors.append({'type': type(error).__name__, 'reason': str(error)[:300]})
             feedback = '\nManifesto anterior reprovado: ' + str(error)[:400] + '. Corrija o JSON completo.'
         except Exception as error:
+            from core.ai_client import api_error_reason
             errors.append({'type': type(error).__name__, 'status_code': getattr(error, 'status_code', None)})
-            return {'agent': kind, 'steps': [], 'attempt_errors': errors, 'error': 'Falha ao gerar artefato: ' + type(error).__name__}
+            return {'agent': kind, 'steps': [], 'attempt_errors': errors,
+                    'error': 'Falha ao gerar artefato: ' + api_error_reason(error)}
     if errors and errors[-1].get('type') == 'truncated':
         return {'agent': kind, 'steps': [], 'attempt_errors': errors,
                 'error': 'O projeto pedido ficou grande demais para gerar de uma vez. Peça uma versão menor ou por partes.'}

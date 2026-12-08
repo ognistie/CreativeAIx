@@ -38,6 +38,13 @@ OPEN = "abrir_no_computador"
 RECALL = "buscar_na_conversa"
 # Busca na web do servidor da Anthropic (dados atuais, com fontes). Roda la, nao aqui: nada no computador.
 WEB_SEARCH = {"type": "web_search_20260209", "name": "web_search", "max_uses": 5}
+
+
+def web_search_tool(model: str) -> dict:
+    """Versão da busca aceita pelo modelo: a com filtro dinâmico (20260209) só existe em Opus/Sonnet/Fable;
+    Haiku recebe a básica (antes um Haiku escolhido na tela levava 400 ao buscar)."""
+    name = (model or "").lower().rpartition(":")[2]
+    return {**WEB_SEARCH, "type": "web_search_20250305"} if name.startswith("claude-haiku") else dict(WEB_SEARCH)
 # Leituras locais. Numa mesma mensagem, ler o computador e buscar na web nao se misturam: a consulta da busca sai
 # para a internet e poderia levar o conteudo de um arquivo (exfiltracao induzida por texto lido).
 # O modelo às vezes diz "não tenho acesso aos seus arquivos" mesmo com as ferramentas de leitura oferecidas.
@@ -52,7 +59,7 @@ _FALSE_INCAPACITY = re.compile(
     r"(?:arquivos|pastas|documentos|o\s+seu\s+computador|o\s+c[óo]digo)"
     r"|(?:I\s+(?:don't|do\s+not|cannot|can't)\s+(?:have\s+)?access\s+(?:to\s+)?(?:your\s+)?(?:files|computer|file\s*system))",
     re.I)
-LOCAL_READS = frozenset({"listar_pasta", "ler_arquivo", "buscar_arquivos", "buscar_no_cerebro",
+LOCAL_READS = frozenset({"listar_pasta", "ler_arquivo", "ver_imagem", "buscar_arquivos", "buscar_no_cerebro",
                          "ler_nota_do_cerebro", "tarefas_recentes", RECALL})
 
 SYSTEM = """Você é o assistente do Creative AIx, um app de desktop no Windows que conversa com a pessoa e opera o computador dela por meio de agentes (Web, Desktop, Código, Dados, Arquivos e, quando ela pede pelo nome, Claude Code ou Codex).
@@ -70,11 +77,12 @@ Ferramentas de leitura (só leem; nunca alteram nada)
 - buscar_no_cerebro, ler_nota_do_cerebro e tarefas_recentes consultam a memória do app (regras, lições, preferências) e o que ele executou.
 - Cite os caminhos dos arquivos em que você se baseou.
 - Ao apontar uma falha, confira no código se ela acontece de verdade (quem chama, se o caminho está ativo, se outra camada já bloqueia) e separe o que você verificou do que só leu em documentação. Não classifique como grave o que não conseguiu confirmar.
-- Perguntas sobre o próprio app (modelo em uso, o que ele faz) usam o contexto do app abaixo; o modelo da conversa está lá.
+- Imagem (anexo, captura, foto): use ver_imagem para olhá-la antes de responder sobre ela.
+- Perguntas sobre o próprio app (modelo em uso, o que ele consegue fazer) usam o contexto do app e a lista de capacidades abaixo.
 
 Agir no computador
 - Para abrir um arquivo ou uma pasta cujo caminho você já sabe (um relatório, o README, a pasta do projeto), use abrir_no_computador com o caminho exato; editor=true abre no VS Code.
-- Para qualquer outra coisa que MUDE o computador ou use a internet — abrir programa ou site, pesquisar na web, criar/editar/mover/apagar arquivos, montar planilha, criar site ou script, escrever num app, mandar mensagem, usar o Claude Code ou o Codex — chame executar_no_computador com o pedido completo e autossuficiente em português (inclua caminhos e detalhes que vieram da conversa). Não diga que fez algo que não fez.
+- Para qualquer coisa que MUDE o computador ou opere programas e sites — abrir programa ou site, navegar ou preencher páginas, criar/editar/mover/apagar arquivos, gerar documento (PDF, Word, PowerPoint, planilha), criar site ou script, escrever num app, mandar mensagem, usar o Claude Code ou o Codex — chame executar_no_computador com o pedido completo e autossuficiente em português (inclua caminhos e detalhes que vieram da conversa). Pesquisa para responder uma pergunta é com web_search, aqui mesmo. Não diga que fez algo que não fez.
 - Não acrescente efeitos que a pessoa não pediu (enviar, publicar, comprar, pagar, excluir). Não use o Claude Code nem o Codex se a pessoa não os citou.
 - Se a pessoa só quer entender, ler, revisar ou analisar, responda você mesmo com as ferramentas de leitura: não chame executar_no_computador.
 
@@ -91,11 +99,16 @@ TOOLS = [
          "profundidade": {"type": "integer", "minimum": 1, "maximum": 3, "description": "niveis de subpastas (1 a 3)"}}}},
     {"name": "ler_arquivo", "eager_input_streaming": True,
      "description": "Lê um arquivo de texto (código, Markdown, CSV, JSON...) com números de linha, ou extrai o texto "
-                    "de .xlsx, .docx e .pdf. Só leitura. Arquivos longos vêm em partes: use linha_inicial para continuar.",
+                    "de .xlsx, .docx, .pptx e .pdf. Só leitura. Arquivos longos vêm em partes: use linha_inicial para continuar.",
      "input_schema": {"type": "object", "additionalProperties": False, "required": ["caminho"], "properties": {
          "caminho": {"type": "string", "description": "caminho completo do arquivo"},
          "linha_inicial": {"type": "integer", "minimum": 1},
          "max_linhas": {"type": "integer", "minimum": 1, "maximum": 800}}}},
+    {"name": "ver_imagem", "eager_input_streaming": True,
+     "description": "Mostra a você uma imagem do computador (PNG, JPG, GIF ou WebP, até 3,7 MB), por exemplo um "
+                    "anexo ou captura, para descrever, ler texto, comparar ou analisar. Só leitura.",
+     "input_schema": {"type": "object", "additionalProperties": False, "required": ["caminho"], "properties": {
+         "caminho": {"type": "string", "description": "caminho completo da imagem"}}}},
     {"name": "buscar_arquivos", "eager_input_streaming": True,
      "description": "Procura arquivos numa pasta (e subpastas) pelo nome (padrão como *.py ou parte do nome) e/ou "
                     "por um texto dentro deles. Devolve caminhos e, na busca por texto, a linha encontrada. Só leitura.",
@@ -310,17 +323,26 @@ class ChatAgent:
         """Ferramentas desta volta. Sem acoes (comentario, pergunta sobre o que ja foi feito): so leitura, para
         um "legal, ficou bom" nunca virar tarefa. Ordem fixa: o prefixo do cache depende dela.
         `web=False` depois de uma leitura local: a busca na web sai das voltas seguintes desta mensagem."""
+        # Busca na web e ferramenta do servidor da Anthropic: outros provedores (DeepSeek, Ollama...) nao a tem.
+        # Imagem em resultado de ferramenta: só no formato da Anthropic e com modelo que enxerga.
+        from core.provider_registry import capabilities, provider_of
+        caps = capabilities(self.model)
+        server = caps.server_tools
+        sees = caps.images and provider_of(self.model).kind == "anthropic"
         out = [t for t in TOOLS if (allow_actions or t["name"] not in (ACT, OPEN))
-               and (self.context_hybrid or t["name"] != RECALL)]
-        # Busca na web e ferramenta do servidor da Anthropic: outros provedores (DeepSeek, Ollama...) nao a tem
-        from core.provider_registry import capabilities
-        server = capabilities(self.model).server_tools
-        return out + [dict(WEB_SEARCH)] if self.web_search and web and server else out
+               and (self.context_hybrid or t["name"] != RECALL) and (sees or t["name"] != "ver_imagem")]
+        return out + [web_search_tool(self.model)] if self.web_search and web and server else out
 
     # ── prompt ───────────────────────────────────────────────────────
     def system_prompt(self) -> str:
         """System estavel (fica em cache): regras + preferencias que a pessoa escreveu no app."""
         parts = [SYSTEM]
+        try:
+            from core.capabilities import prompt_block
+            parts.append(prompt_block(self.model))
+        except Exception as exc:                   # catálogo é ajuda; sem ele a conversa segue
+            import logging
+            logging.getLogger("chat").warning("Catálogo de capacidades indisponível: %s", type(exc).__name__)
         try:
             from core.brain import get_brain
             from core.harness import you_block
@@ -367,6 +389,8 @@ class ChatAgent:
             return chat_tools.list_folder(scope, args["caminho"], args.get("profundidade", 1))
         if name == "ler_arquivo":
             return chat_tools.read_text(scope, args["caminho"], args.get("linha_inicial", 1), args.get("max_linhas", 400))
+        if name == "ver_imagem":
+            return chat_tools.read_image(scope, args["caminho"])
         if name == "buscar_arquivos":
             return chat_tools.search_files(scope, args["pasta"], args.get("nome", ""), args.get("texto", ""),
                                            args.get("limite", 40))
@@ -390,6 +414,7 @@ class ChatAgent:
         return {
             "listar_pasta": f"Listando a pasta {where('caminho')}",
             "ler_arquivo": f"Lendo {where('caminho')}",
+            "ver_imagem": f"Olhando a imagem {where('caminho')}",
             "buscar_arquivos": f"Procurando {a.get('texto') or a.get('nome') or 'arquivos'} em {where('pasta')}",
             "buscar_no_cerebro": f"Consultando o Cérebro: {a.get('consulta', '')}",
             "ler_nota_do_cerebro": f"Lendo a nota {where('caminho')}",
@@ -625,10 +650,11 @@ class ChatAgent:
                     out, ok = f"Erro: {exc}", False
                 except Exception as exc:              # a ferramenta nunca derruba a conversa
                     out, ok = f"Erro inesperado: {type(exc).__name__}", False
-                if len(out) > MAX_TOOL_RESULT_CHARS:
+                if isinstance(out, str) and len(out) > MAX_TOOL_RESULT_CHARS:
                     out = out[:MAX_TOOL_RESULT_CHARS] + "\n... (cortado; peça uma parte menor)"
                 if on_tool:
-                    on_tool(block.name, label, ok, out.splitlines()[0][:160] if out else "")
+                    first = out if isinstance(out, str) else out[0]["text"]   # imagem: o bloco de texto descreve
+                    on_tool(block.name, label, ok, first.splitlines()[0][:160] if first else "")
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": out, "is_error": not ok})
             messages.append({"role": "assistant", "content": resp.content})
             messages.append({"role": "user", "content": results})

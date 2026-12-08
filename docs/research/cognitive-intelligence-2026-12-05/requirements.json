@@ -483,6 +483,57 @@
         91,
         94
       ]
+    },
+    {
+      "source": "generalist-mission.md",
+      "sha256": "9c9bfcbb5fe9148bdb0fabc864e5c78593a2cf2eb867dd509f34e7670452f6eb",
+      "requirement_lines": [
+        1,
+        5,
+        6,
+        7,
+        10,
+        11,
+        12,
+        13,
+        16,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        26,
+        28,
+        29,
+        30,
+        31,
+        33,
+        34,
+        35,
+        36,
+        38,
+        39,
+        40,
+        41,
+        43,
+        44,
+        45,
+        47,
+        48,
+        49,
+        50,
+        52,
+        53,
+        54,
+        55,
+        57,
+        58,
+        59,
+        60,
+        62
+      ]
     }
   ],
   "phases": {
@@ -497,7 +548,8 @@
     "NIII": "Missão nativa — Cognitive Intelligence",
     "NIV": "Missão nativa — Operational Intelligence",
     "NV": "Missão nativa — Scientific & Production Engineering",
-    "PL": "Missão de pré-lançamento — Integrated Intelligence & Pre-Launch Engineering"
+    "PL": "Missão de pré-lançamento — Integrated Intelligence & Pre-Launch Engineering",
+    "GI": "Missão generalista — Generalist Intelligence & Capability Engineering"
   },
   "paid_budget": {
     "authorized_usd": 2.87,
@@ -13332,19 +13384,1034 @@
       "fronts": [
         4
       ]
+    },
+    {
+      "id": "G-MS-001",
+      "source": "generalist-mission.md",
+      "line": 1,
+      "original": "Antes de enviar iremos fazer mais algumas tarefas.",
+      "requirement": "Antes de enviar iremos fazer mais algumas tarefas.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Nada enviado: push aguarda o proprietário"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-MS-002",
+      "source": "generalist-mission.md",
+      "line": 5,
+      "original": "Atue como Principal AI Engineer, Harness Engineer e Software Architect. Analise",
+      "requirement": "Atue como Principal AI Engineer, Harness Engineer e Software Architect. Analise",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Diagnóstico por causa raiz em cada frente trabalhada"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-MS-003",
+      "source": "generalist-mission.md",
+      "line": 6,
+      "original": "Evolua o Creative AIx para funcionar como um assistente de inteligência artificial generalista, utilizando Grok, Claude e Gemini como referências de qualidade cognitiva, conversacional e funcional.",
+      "requirement": "Evolua o Creative AIx para funcionar como um assistente de inteligência artificial generalista, utilizando Grok, Claude e Gemini como referências de qualidade cognitiva, conversacional e funcional.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Catálogo único core/capabilities.py: disponivel / nao_configurado / nao_autorizado / nao_implementado a partir de sinais reais (provedor, visão, modo offline, busca, PySide6, CLIs, reconhecimento de fala); entra no system prompt da Conversa; tests/test_capabilities_catalog.py",
+        "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado)",
+        "Prompt da Conversa sem conflito: pesquisa para responder é web_search aqui mesmo (antes \"pesquisar na web\" mandava ao executor); imagem -> ver_imagem; perguntas sobre o app usam o catálogo"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-MS-004",
+      "source": "generalist-mission.md",
+      "line": 7,
+      "original": "Não limite a intervenção aos erros já identificados. Investigue suas causas arquiteturais e procure falhas equivalentes em toda a plataforma.",
+      "requirement": "Não limite a intervenção aos erros já identificados. Investigue suas causas arquiteturais e procure falhas equivalentes em toda a plataforma.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-01-001",
+      "source": "generalist-mission.md",
+      "line": 10,
+      "original": "* Aprimore compreensão de intenção, raciocínio, naturalidade, continuidade e qualidade das respostas.",
+      "requirement": "Aprimore compreensão de intenção, raciocínio, naturalidade, continuidade e qualidade das respostas.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Prompt da Conversa sem conflito: pesquisa para responder é web_search aqui mesmo (antes \"pesquisar na web\" mandava ao executor); imagem -> ver_imagem; perguntas sobre o app usam o catálogo",
+        "Rodada anterior (2127a1d): incidente de esclarecimento repetido corrigido e corpus de 56 diálogos sem pergunta desnecessária"
+      ],
+      "blocker": {
+        "cause": "Comparar API direta, Chat e harness e medir qualidade real exige respostas reais do modelo",
+        "alternatives": "Conferência determinística de schemas, catálogo, roteamento e diálogos",
+        "work_done": "Correções e testes offline; nenhuma chamada paga",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma inferência paga autorizada nesta missão"
+      },
+      "section": 301,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-01-002",
+      "source": "generalist-mission.md",
+      "line": 11,
+      "original": "* Elimine perguntas redundantes, interpretações repetitivas, respostas genéricas e falsas limitações.",
+      "requirement": "Elimine perguntas redundantes, interpretações repetitivas, respostas genéricas e falsas limitações.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada anterior (2127a1d): incidente de esclarecimento repetido corrigido e corpus de 56 diálogos sem pergunta desnecessária",
+        "Catálogo único core/capabilities.py: disponivel / nao_configurado / nao_autorizado / nao_implementado a partir de sinais reais (provedor, visão, modo offline, busca, PySide6, CLIs, reconhecimento de fala); entra no system prompt da Conversa; tests/test_capabilities_catalog.py (sem falsa limitação nem promessa)"
+      ],
+      "blocker": null,
+      "section": 301,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-01-003",
+      "source": "generalist-mission.md",
+      "line": 12,
+      "original": "* Permita que o modelo utilize plenamente suas capacidades cognitivas, sem interferências desnecessárias do harness.",
+      "requirement": "Permita que o modelo utilize plenamente suas capacidades cognitivas, sem interferências desnecessárias do harness.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Prompt da Conversa sem conflito: pesquisa para responder é web_search aqui mesmo (antes \"pesquisar na web\" mandava ao executor); imagem -> ver_imagem; perguntas sobre o app usam o catálogo",
+        "Raciocínio adaptativo mantido; effort só ajustado ao que o modelo aceita"
+      ],
+      "blocker": null,
+      "section": 301,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-01-004",
+      "source": "generalist-mission.md",
+      "line": 13,
+      "original": "* Simplifique prompts e políticas comportamentais excessivamente rígidas, preservando a segurança operacional.",
+      "requirement": "Simplifique prompts e políticas comportamentais excessivamente rígidas, preservando a segurança operacional.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Prompt da Conversa sem conflito: pesquisa para responder é web_search aqui mesmo (antes \"pesquisar na web\" mandava ao executor); imagem -> ver_imagem; perguntas sobre o app usam o catálogo",
+        "Regra anti-vazamento (sem leitura local depois de busca na web) mantida por segurança"
+      ],
+      "blocker": null,
+      "section": 301,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-02-001",
+      "source": "generalist-mission.md",
+      "line": 16,
+      "original": "Revise e evolua a capacidade do Chat de:",
+      "requirement": "Revise e evolua a capacidade do Chat de:",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Catálogo único core/capabilities.py: disponivel / nao_configurado / nao_autorizado / nao_implementado a partir de sinais reais (provedor, visão, modo offline, busca, PySide6, CLIs, reconhecimento de fala); entra no system prompt da Conversa; tests/test_capabilities_catalog.py"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-002",
+      "source": "generalist-mission.md",
+      "line": 18,
+      "original": "* Gerar, editar e interpretar imagens, quando houver modelos e ferramentas compatíveis.",
+      "requirement": "Gerar, editar e interpretar imagens, quando houver modelos e ferramentas compatíveis.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado)"
+      ],
+      "blocker": {
+        "cause": "Nenhum modelo de geração/edição de imagem integrado nem autorizado",
+        "alternatives": "Gráficos em documentos/planilhas e desenhos SVG/HTML em projetos; interpretação via ver_imagem",
+        "work_done": "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado); catálogo declara a geração como nao_implementado",
+        "dependency": "Escolha e autorização de um provedor de imagem pelo proprietário",
+        "proof": "core/capabilities.py: gerar_imagens = nao_implementado"
+      },
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-003",
+      "source": "generalist-mission.md",
+      "line": 19,
+      "original": "* Criar documentos PDF, DOCX, PPTX, XLSX e demais formatos suportados.",
+      "requirement": "Criar documentos PDF, DOCX, PPTX, XLSX e demais formatos suportados.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Causa do BadRequestError: 400 \"Schema is too complex.\" do agente CODE (registro técnico do app, 2 ocorrências); o schema do documento tinha 11 opcionais em cada bloco (item de array), 17 no total, abaixo do limite público de 24 e acima do limite interno da gramática. Corrigido com variantes por tipo de bloco, sem opcionais (agents/artifact_planner.py); tests/test_structured_output_schemas.py",
+        "Renderização local e conferência existentes; geração real com modelo depende de chamada paga"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-004",
+      "source": "generalist-mission.md",
+      "line": 20,
+      "original": "* Ler, analisar, editar e organizar arquivos.",
+      "requirement": "Ler, analisar, editar e organizar arquivos.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Conversa lê .pptx (texto por slide) além de PDF, DOCX e XLSX",
+        "Edição e organização seguem pelo executor com políticas"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-005",
+      "source": "generalist-mission.md",
+      "line": 21,
+      "original": "* Desenvolver códigos, aplicações e visualizações.",
+      "requirement": "Desenvolver códigos, aplicações e visualizações.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Capacidade existente (agente CODE) auditada no catálogo; schema do projeto conferido"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-006",
+      "source": "generalist-mission.md",
+      "line": 22,
+      "original": "* Realizar pesquisas, análises, cálculos e tarefas compostas.",
+      "requirement": "Realizar pesquisas, análises, cálculos e tarefas compostas.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Adaptação por modelo: effort_for() (nível desconhecido omitido, xhigh -> high nos 4.6), busca na web básica para Haiku e com filtro dinâmico para Opus/Sonnet/Fable, thinking disabled só onde aceito (existente), imagem em ferramenta só com provedor Anthropic e modelo com visão",
+        "Pesquisa pela própria Conversa (web_search) com fontes"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-007",
+      "source": "generalist-mission.md",
+      "line": 23,
+      "original": "* Compreender imagens, documentos, áudio e informações multimodais.",
+      "requirement": "Compreender imagens, documentos, áudio e informações multimodais.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado)",
+        "Conversa lê .pptx (texto por slide) além de PDF, DOCX e XLSX",
+        "Áudio só ao vivo; transcrição de arquivo declarada nao_implementado no catálogo"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-008",
+      "source": "generalist-mission.md",
+      "line": 24,
+      "original": "* Produzir e entregar artefatos diretamente na conversa.",
+      "requirement": "Produzir e entregar artefatos diretamente na conversa.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Entrega de arquivos existente"
+      ],
+      "blocker": {
+        "cause": "Pré-visualização de imagem e edição de artefato na interface exigem build da UI (Node ausente)",
+        "alternatives": "Entrega de arquivos e leitura pela Conversa no núcleo Python",
+        "work_done": "Núcleo pronto para imagens (ver_imagem) e documentos; ui/dist não editado à mão",
+        "dependency": "Node no ambiente de build",
+        "proof": "check_release: ui_build sem node"
+      },
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-02-009",
+      "source": "generalist-mission.md",
+      "line": 26,
+      "original": "Implemente um mecanismo unificado de descoberta, seleção e utilização das capacidades disponíveis. Não confunda capacidades implementadas, configuradas, autorizadas e indisponíveis.",
+      "requirement": "Implemente um mecanismo unificado de descoberta, seleção e utilização das capacidades disponíveis. Não confunda capacidades implementadas, configuradas, autorizadas e indisponíveis.",
+      "front": 15,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Catálogo único core/capabilities.py: disponivel / nao_configurado / nao_autorizado / nao_implementado a partir de sinais reais (provedor, visão, modo offline, busca, PySide6, CLIs, reconhecimento de fala); entra no system prompt da Conversa; tests/test_capabilities_catalog.py"
+      ],
+      "blocker": null,
+      "section": 302,
+      "fronts": [
+        15
+      ]
+    },
+    {
+      "id": "G-03-001",
+      "source": "generalist-mission.md",
+      "line": 28,
+      "original": "Investigue as causas do `BadRequestError` na geração de documentos e possíveis incompatibilidades em outras operações.",
+      "requirement": "Investigue as causas do `BadRequestError` na geração de documentos e possíveis incompatibilidades em outras operações.",
+      "front": 5,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Causa do BadRequestError: 400 \"Schema is too complex.\" do agente CODE (registro técnico do app, 2 ocorrências); o schema do documento tinha 11 opcionais em cada bloco (item de array), 17 no total, abaixo do limite público de 24 e acima do limite interno da gramática. Corrigido com variantes por tipo de bloco, sem opcionais (agents/artifact_planner.py); tests/test_structured_output_schemas.py",
+        "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam"
+      ],
+      "blocker": null,
+      "section": 303,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "G-03-002",
+      "source": "generalist-mission.md",
+      "line": 29,
+      "original": "Revise schemas, parâmetros, ferramentas, limites de contexto, streaming, reasoning effort, respostas estruturadas e versões dos SDKs.",
+      "requirement": "Revise schemas, parâmetros, ferramentas, limites de contexto, streaming, reasoning effort, respostas estruturadas e versões dos SDKs.",
+      "front": 5,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Causa do BadRequestError: 400 \"Schema is too complex.\" do agente CODE (registro técnico do app, 2 ocorrências); o schema do documento tinha 11 opcionais em cada bloco (item de array), 17 no total, abaixo do limite público de 24 e acima do limite interno da gramática. Corrigido com variantes por tipo de bloco, sem opcionais (agents/artifact_planner.py); tests/test_structured_output_schemas.py",
+        "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam",
+        "Adaptação por modelo: effort_for() (nível desconhecido omitido, xhigh -> high nos 4.6), busca na web básica para Haiku e com filtro dinâmico para Opus/Sonnet/Fable, thinking disabled só onde aceito (existente), imagem em ferramenta só com provedor Anthropic e modelo com visão",
+        "SDK anthropic>=0.125,<1 com streaming e output_config.format (atual)"
+      ],
+      "blocker": null,
+      "section": 303,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "G-03-003",
+      "source": "generalist-mission.md",
+      "line": 30,
+      "original": "Adapte as requisições às capacidades específicas de cada modelo e provedor. Integre modelos especializados de imagem, áudio, visão e embeddings quando disponíveis e autorizados.",
+      "requirement": "Adapte as requisições às capacidades específicas de cada modelo e provedor. Integre modelos especializados de imagem, áudio, visão e embeddings quando disponíveis e autorizados.",
+      "front": 5,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Adaptação por modelo: effort_for() (nível desconhecido omitido, xhigh -> high nos 4.6), busca na web básica para Haiku e com filtro dinâmico para Opus/Sonnet/Fable, thinking disabled só onde aceito (existente), imagem em ferramenta só com provedor Anthropic e modelo com visão",
+        "Modelos especializados de imagem, áudio e embeddings: nenhum autorizado (catálogo)"
+      ],
+      "blocker": null,
+      "section": 303,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "G-03-004",
+      "source": "generalist-mission.md",
+      "line": 31,
+      "original": "Desenvolva recuperação inteligente de falhas, diagnóstico preciso e alternativas compatíveis, sem chamadas redundantes ou troca silenciosa de provedor.",
+      "requirement": "Desenvolva recuperação inteligente de falhas, diagnóstico preciso e alternativas compatíveis, sem chamadas redundantes ou troca silenciosa de provedor.",
+      "front": 5,
+      "phase": "GI",
+      "priority": "P0",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Diagnóstico preciso: api_error_reason() leva tipo, status e mensagem técnica da API à pessoa (antes só \"BadRequestError\"); erro de schema não é reenviado ao modelo; nenhuma troca de provedor"
+      ],
+      "blocker": null,
+      "section": 303,
+      "fronts": [
+        5
+      ]
+    },
+    {
+      "id": "G-04-001",
+      "source": "generalist-mission.md",
+      "line": 33,
+      "original": "Separe compreensão semântica, planejamento, geração de conteúdo e execução operacional.",
+      "requirement": "Separe compreensão semântica, planejamento, geração de conteúdo e execução operacional.",
+      "front": 7,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra N-04-001, N-04-002, N-04-003, N-04-004, N-04-005; estado herdado do pior"
+      ],
+      "blocker": null,
+      "section": 304,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "G-04-002",
+      "source": "generalist-mission.md",
+      "line": 34,
+      "original": "Evolua o Maestro e todos os agentes para executar planos estruturados utilizando ferramentas, algoritmos, skills, memória e capacidades nativas.",
+      "requirement": "Evolua o Maestro e todos os agentes para executar planos estruturados utilizando ferramentas, algoritmos, skills, memória e capacidades nativas.",
+      "front": 7,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra N-04-001, N-04-002, N-04-003, N-04-004, N-04-005; estado herdado do pior"
+      ],
+      "blocker": null,
+      "section": 304,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "G-04-003",
+      "source": "generalist-mission.md",
+      "line": 35,
+      "original": "Evite depender de novas inferências para operações determinísticas. Encaminhe decisões semânticas realmente necessárias ao modelo apropriado.",
+      "requirement": "Evite depender de novas inferências para operações determinísticas. Encaminhe decisões semânticas realmente necessárias ao modelo apropriado.",
+      "front": 7,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra N-04-001, N-04-002, N-04-003, N-04-004, N-04-005; estado herdado do pior"
+      ],
+      "blocker": null,
+      "section": 304,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "G-04-004",
+      "source": "generalist-mission.md",
+      "line": 36,
+      "original": "Preserve adaptação, recuperação, verificação independente, autorização e aprendizado baseado em evidências.",
+      "requirement": "Preserve adaptação, recuperação, verificação independente, autorização e aprendizado baseado em evidências.",
+      "front": 7,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Auditado em 07/12/2026 contra N-04-001, N-04-002, N-04-003, N-04-004, N-04-005; estado herdado do pior"
+      ],
+      "blocker": null,
+      "section": 304,
+      "fronts": [
+        7
+      ]
+    },
+    {
+      "id": "G-05-001",
+      "source": "generalist-mission.md",
+      "line": 38,
+      "original": "Revise profundamente o Obsidian, BrainStore, histórico, memória, prompts e instruções dos agentes.",
+      "requirement": "Revise profundamente o Obsidian, BrainStore, histórico, memória, prompts e instruções dos agentes.",
+      "front": 10,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada anterior (2127a1d): revisão do Segundo Cérebro de fábrica, contradições 18 -> 0, fatos necessários 12/12; camada pessoal intocada"
+      ],
+      "blocker": null,
+      "section": 305,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "G-05-002",
+      "source": "generalist-mission.md",
+      "line": 39,
+      "original": "Elimine conteúdos redundantes, obsoletos, conflitantes e operacionalmente irrelevantes.",
+      "requirement": "Elimine conteúdos redundantes, obsoletos, conflitantes e operacionalmente irrelevantes.",
+      "front": 10,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada anterior (2127a1d): revisão do Segundo Cérebro de fábrica, contradições 18 -> 0, fatos necessários 12/12; camada pessoal intocada"
+      ],
+      "blocker": null,
+      "section": 305,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "G-05-003",
+      "source": "generalist-mission.md",
+      "line": 40,
+      "original": "Desenvolva conhecimentos e procedimentos inteligentes, precisos e reutilizáveis em situações reais do cotidiano.",
+      "requirement": "Desenvolva conhecimentos e procedimentos inteligentes, precisos e reutilizáveis em situações reais do cotidiano.",
+      "front": 10,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada anterior (2127a1d): revisão do Segundo Cérebro de fábrica, contradições 18 -> 0, fatos necessários 12/12; camada pessoal intocada"
+      ],
+      "blocker": null,
+      "section": 305,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "G-05-004",
+      "source": "generalist-mission.md",
+      "line": 41,
+      "original": "Aprimore recuperação contextual, compactação, continuidade entre tarefas e utilização de conhecimento sob demanda. Preserve privacidade, proveniência e isolamento das memórias pessoais.",
+      "requirement": "Aprimore recuperação contextual, compactação, continuidade entre tarefas e utilização de conhecimento sob demanda. Preserve privacidade, proveniência e isolamento das memórias pessoais.",
+      "front": 10,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada anterior (2127a1d): revisão do Segundo Cérebro de fábrica, contradições 18 -> 0, fatos necessários 12/12; camada pessoal intocada",
+        "Memórias pessoais não lidas nem alteradas"
+      ],
+      "blocker": null,
+      "section": 305,
+      "fronts": [
+        10
+      ]
+    },
+    {
+      "id": "G-06-001",
+      "source": "generalist-mission.md",
+      "line": 43,
+      "original": "Aprimore a experiência integral do Chat e da voz, incluindo streaming, interrupções, anexos, pré-visualização de imagens, entrega de arquivos, edição de artefatos e continuidade contextual.",
+      "requirement": "Aprimore a experiência integral do Chat e da voz, incluindo streaming, interrupções, anexos, pré-visualização de imagens, entrega de arquivos, edição de artefatos e continuidade contextual.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado)"
+      ],
+      "blocker": {
+        "cause": "Pré-visualização de imagem e edição de artefato na interface exigem build da UI (Node ausente)",
+        "alternatives": "Entrega de arquivos e leitura pela Conversa no núcleo Python",
+        "work_done": "Núcleo pronto para imagens (ver_imagem) e documentos; ui/dist não editado à mão",
+        "dependency": "Node no ambiente de build",
+        "proof": "check_release: ui_build sem node"
+      },
+      "section": 306,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-06-002",
+      "source": "generalist-mission.md",
+      "line": 44,
+      "original": "O usuário não deve precisar conhecer a arquitetura interna, selecionar manualmente agentes ou repetir solicitações para obter resultados.",
+      "requirement": "O usuário não deve precisar conhecer a arquitetura interna, selecionar manualmente agentes ou repetir solicitações para obter resultados.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Rodada anterior (2127a1d): incidente de esclarecimento repetido corrigido e corpus de 56 diálogos sem pergunta desnecessária",
+        "Conversa escolhe ferramenta/rota; a pessoa não escolhe agente"
+      ],
+      "blocker": null,
+      "section": 306,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-06-003",
+      "source": "generalist-mission.md",
+      "line": 45,
+      "original": "A plataforma deve compreender o objetivo, selecionar os recursos adequados e entregar o resultado de maneira natural e profissional.",
+      "requirement": "A plataforma deve compreender o objetivo, selecionar os recursos adequados e entregar o resultado de maneira natural e profissional.",
+      "front": 8,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Catálogo único core/capabilities.py: disponivel / nao_configurado / nao_autorizado / nao_implementado a partir de sinais reais (provedor, visão, modo offline, busca, PySide6, CLIs, reconhecimento de fala); entra no system prompt da Conversa; tests/test_capabilities_catalog.py",
+        "Prompt da Conversa sem conflito: pesquisa para responder é web_search aqui mesmo (antes \"pesquisar na web\" mandava ao executor); imagem -> ver_imagem; perguntas sobre o app usam o catálogo"
+      ],
+      "blocker": null,
+      "section": 306,
+      "fronts": [
+        8
+      ]
+    },
+    {
+      "id": "G-07-001",
+      "source": "generalist-mission.md",
+      "line": 47,
+      "original": "Audite os componentes envolvidos, identificando falhas silenciosas, caminhos conflitantes, código morto, acoplamentos, vulnerabilidades e gargalos.",
+      "requirement": "Audite os componentes envolvidos, identificando falhas silenciosas, caminhos conflitantes, código morto, acoplamentos, vulnerabilidades e gargalos.",
+      "front": 9,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Varredura AST: 0 definições sem referência; 1 import sem uso removido; exceções conhecidas (process_worker, marcadores do smoke)",
+        "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam (falha silenciosa virou erro tipado)"
+      ],
+      "blocker": null,
+      "section": 307,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "G-07-002",
+      "source": "generalist-mission.md",
+      "line": 48,
+      "original": "Preserve uma estrutura profissional de pastas, arquivos e módulos, com código limpo, tipado, modular e testável.",
+      "requirement": "Preserve uma estrutura profissional de pastas, arquivos e módulos, com código limpo, tipado, modular e testável.",
+      "front": 9,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Novo módulo único core/capabilities.py; sem framework paralelo"
+      ],
+      "blocker": null,
+      "section": 307,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "G-07-003",
+      "source": "generalist-mission.md",
+      "line": 49,
+      "original": "Reduza complexidade, chamadas de API, consumo de tokens e latência sem prejudicar a qualidade. Utilize modelos locais leves quando disponíveis, adequados e autorizados.",
+      "requirement": "Reduza complexidade, chamadas de API, consumo de tokens e latência sem prejudicar a qualidade. Utilize modelos locais leves quando disponíveis, adequados e autorizados.",
+      "front": 9,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Chamada com schema inválido barrada antes de custar; catálogo em cache por processo",
+        "Modelos locais: nenhum autorizado (memory.semantic_retrieval falso)"
+      ],
+      "blocker": null,
+      "section": 307,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "G-07-004",
+      "source": "generalist-mission.md",
+      "line": 50,
+      "original": "Preserve os controles essenciais de segurança, privacidade, orçamento e autorização.",
+      "requirement": "Preserve os controles essenciais de segurança, privacidade, orçamento e autorização.",
+      "front": 9,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Políticas, orçamento e autorização intocados; pastas protegidas continuam recusadas (teste)"
+      ],
+      "blocker": null,
+      "section": 307,
+      "fronts": [
+        9
+      ]
+    },
+    {
+      "id": "G-08-001",
+      "source": "generalist-mission.md",
+      "line": 52,
+      "original": "Compare a qualidade da API direta com o Chat e o Harness completo do Creative AIx, utilizando o mesmo modelo-base.",
+      "requirement": "Compare a qualidade da API direta com o Chat e o Harness completo do Creative AIx, utilizando o mesmo modelo-base.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Nenhuma comparação inventada"
+      ],
+      "blocker": {
+        "cause": "Comparar API direta, Chat e harness e medir qualidade real exige respostas reais do modelo",
+        "alternatives": "Conferência determinística de schemas, catálogo, roteamento e diálogos",
+        "work_done": "Correções e testes offline; nenhuma chamada paga",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma inferência paga autorizada nesta missão"
+      },
+      "section": 308,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-08-002",
+      "source": "generalist-mission.md",
+      "line": 53,
+      "original": "Avalie tarefas reais de conversação, imagens, documentos, programação, pesquisa, análise, memória, voz e execução operacional.",
+      "requirement": "Avalie tarefas reais de conversação, imagens, documentos, programação, pesquisa, análise, memória, voz e execução operacional.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Conferências offline por área"
+      ],
+      "blocker": {
+        "cause": "Comparar API direta, Chat e harness e medir qualidade real exige respostas reais do modelo",
+        "alternatives": "Conferência determinística de schemas, catálogo, roteamento e diálogos",
+        "work_done": "Correções e testes offline; nenhuma chamada paga",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma inferência paga autorizada nesta missão"
+      },
+      "section": 308,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-08-003",
+      "source": "generalist-mission.md",
+      "line": 54,
+      "original": "Comprove atendimento ao objetivo, qualidade do resultado, recuperação de falhas, autonomia, latência, tokens e custo.",
+      "requirement": "Comprove atendimento ao objetivo, qualidade do resultado, recuperação de falhas, autonomia, latência, tokens e custo.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Conferências offline por área"
+      ],
+      "blocker": {
+        "cause": "Comparar API direta, Chat e harness e medir qualidade real exige respostas reais do modelo",
+        "alternatives": "Conferência determinística de schemas, catálogo, roteamento e diálogos",
+        "work_done": "Correções e testes offline; nenhuma chamada paga",
+        "dependency": "Autorização --allow-paid com orçamento",
+        "proof": "Nenhuma inferência paga autorizada nesta missão"
+      },
+      "section": 308,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-08-004",
+      "source": "generalist-mission.md",
+      "line": 55,
+      "original": "Não utilize exclusivamente mocks ou testes unitários como comprovação de competência real.",
+      "requirement": "Não utilize exclusivamente mocks ou testes unitários como comprovação de competência real.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P1",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Nenhuma competência real declarada a partir de mocks; bloqueio pago registrado"
+      ],
+      "blocker": null,
+      "section": 308,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-PR-001",
+      "source": "generalist-mission.md",
+      "line": 57,
+      "original": "Utilize as skills AAES e AIWorkbench conforme cada especialização. Registre todos os requisitos em um checklist persistente e execute as frentes independentes em paralelo quando possível.",
+      "requirement": "Utilize as skills AAES e AIWorkbench conforme cada especialização. Registre todos os requisitos em um checklist persistente e execute as frentes independentes em paralelo quando possível.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "BLOCKED",
+      "evidence": [
+        "Checklist persistente: esta matriz (IDs G-*)"
+      ],
+      "blocker": {
+        "cause": "As skills AAES e AIWorkbench não estão disponíveis nesta sessão",
+        "alternatives": "senior-software-engineer, full-stack-architect e claude-api",
+        "work_done": "Execução com as skills disponíveis",
+        "dependency": "Instalação das skills pelo proprietário",
+        "proof": "Lista de skills da sessão sem AAES/AIWorkbench"
+      },
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-PR-002",
+      "source": "generalist-mission.md",
+      "line": 58,
+      "original": "Implemente, integre, teste, refine e verifique todas as tarefas tecnicamente viáveis. Execute os gates aplicáveis e documente evidências, regressões, métricas e bloqueios externos.",
+      "requirement": "Implemente, integre, teste, refine e verifique todas as tarefas tecnicamente viáveis. Execute os gates aplicáveis e documente evidências, regressões, métricas e bloqueios externos.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "check_release --code-only sobre a candidata final"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-PR-003",
+      "source": "generalist-mission.md",
+      "line": 59,
+      "original": "Não reconstrua componentes funcionais, não enfraqueça testes e não realize chamadas pagas, downloads ou alterações administrativas sem autorização vigente.",
+      "requirement": "Não reconstrua componentes funcionais, não enfraqueça testes e não realize chamadas pagas, downloads ou alterações administrativas sem autorização vigente.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "VERIFIED",
+      "evidence": [
+        "Sem chamadas pagas, downloads, instalações ou mudanças administrativas"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-PR-004",
+      "source": "generalist-mission.md",
+      "line": 60,
+      "original": "O Creative AIx deve potencializar a inteligência dos modelos, complementando-a com capacidades próprias, conhecimento, autonomia operacional e uma experiência generalista de alto nível. O harness deve amplificar a inteligência, nunca limitá-la.",
+      "requirement": "O Creative AIx deve potencializar a inteligência dos modelos, complementando-a com capacidades próprias, conhecimento, autonomia operacional e uma experiência generalista de alto nível. O harness deve amplificar a inteligência, nunca limitá-la.",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Catálogo único core/capabilities.py: disponivel / nao_configurado / nao_autorizado / nao_implementado a partir de sinais reais (provedor, visão, modo offline, busca, PySide6, CLIs, reconhecimento de fala); entra no system prompt da Conversa; tests/test_capabilities_catalog.py",
+        "Causa do BadRequestError: 400 \"Schema is too complex.\" do agente CODE (registro técnico do app, 2 ocorrências); o schema do documento tinha 11 opcionais em cada bloco (item de array), 17 no total, abaixo do limite público de 24 e acima do limite interno da gramática. Corrigido com variantes por tipo de bloco, sem opcionais (agents/artifact_planner.py); tests/test_structured_output_schemas.py"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
+    },
+    {
+      "id": "G-PR-005",
+      "source": "generalist-mission.md",
+      "line": 62,
+      "original": "/senior-software-engineer /full-stack-architect",
+      "requirement": "/senior-software-engineer /full-stack-architect",
+      "front": 14,
+      "phase": "GI",
+      "priority": "P2",
+      "dependencies": [],
+      "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
+      "status": "INTEGRATED",
+      "evidence": [
+        "Skills senior-software-engineer e full-stack-architect aplicadas"
+      ],
+      "blocker": null,
+      "section": 300,
+      "fronts": [
+        14
+      ]
     }
   ],
-  "checkpoint": "07/12/2026 — Missão de pré-lançamento registrada (prelaunch-mission.md, IDs L-*). Feito nesta rodada: revisão do Segundo Cérebro (frente 04) e do contexto (10); incidente de esclarecimento repetido reproduzido na baseline e corrigido de forma geral (08); re-auditoria de credenciais históricas sem expor valores e CI na branch de desenvolvimento (09); corpus de 56 diálogos PT-BR com comparação reproduzível contra 140018b (14); código morto e imports sem uso removidos, documentos órfãos ligados (03). Próximo: STT/VAD/TTS e fim de turno (08), revogação externa das chaves históricas (proprietário), avaliação com inferência quando autorizada. PRODUCTION_READY falso.",
+  "checkpoint": "07/12/2026 — Missão generalista registrada (generalist-mission.md, IDs G-*). Feito nesta rodada: causa do BadRequestError em documentos achada (400 \"Schema is too complex\": opcionais em item de array) e corrigida com variantes sem opcionais; schemas do replanejador sem palavras recusadas pela API; conferência local de limites antes de qualquer chamada (StructuredSchemaError); effort e busca na web adaptados por modelo; diagnóstico com a mensagem técnica da API; catálogo único de capacidades (disponível / não configurado / não autorizado / não implementado) no system prompt da Conversa; Conversa vê imagens (ver_imagem) e lê PPTX; conflito do prompt sobre pesquisa na web removido. Próximo: geração de imagem e modelos especializados (exigem provedor autorizado), pré-visualização na UI (exige Node), comparação API direta x Chat x harness (exige inferência paga autorizada). PRODUCTION_READY falso.",
   "summary": {
-    "total": 523,
+    "total": 568,
     "PENDING": 352,
-    "IN_PROGRESS": 47,
+    "IN_PROGRESS": 56,
     "IMPLEMENTED": 0,
-    "INTEGRATED": 46,
-    "VERIFIED": 44,
-    "BLOCKED": 34,
-    "verified_percent": 8.41,
-    "normative_lines": 458,
-    "covered_lines": 458
+    "INTEGRATED": 69,
+    "VERIFIED": 49,
+    "BLOCKED": 42,
+    "verified_percent": 8.63,
+    "normative_lines": 503,
+    "covered_lines": 503
   }
 }

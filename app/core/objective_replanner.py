@@ -17,7 +17,7 @@ def choose_read_strategy(client, model, observation, choices):
 def propose_subtask(client, model, objective, node, task):
     schema = {"type": "object", "properties": {
         "node": {"type": "integer", "enum": [node]},
-        "task": {"type": "string", "minLength": 1, "maxLength": 4000}},
+        "task": {"type": "string"}},
         "required": ["node", "task"], "additionalProperties": False}
     response = client.message(model,
         "Reformule somente a subtarefa pendente após falha de planejamento anterior ao efeito. "
@@ -26,12 +26,14 @@ def propose_subtask(client, model, objective, node, task):
         json.dumps({"objective": objective, "node": node, "task": task,
                     "observation": "planning_decode_failure_before_effect"}),
         max_tokens=1200, agent="MAESTRO", json_schema=schema)
-    return json.loads(response)
+    return json.loads(response)  # tamanho da tarefa conferido no Controller (_recover_plan)
 
 
-_NODE = {"type": "object", "additionalProperties": False, "required": ["agent", "task"], "properties": {
-    "agent": {"type": "string"}, "task": {"type": "string", "minLength": 1, "maxLength": 4000},
-    "params": {"type": "object"}, "requires": {"type": "array", "items": {"type": "integer"}}}}
+# Sem minLength/maxLength nem objeto livre (params): a API recusa os dois na saída estruturada. Tamanho da tarefa
+# é conferido em core/graph_patch.py; params de nó novo ficam vazios; requires vem [] quando não há dependência.
+_NODE = {"type": "object", "additionalProperties": False, "required": ["agent", "task", "requires"], "properties": {
+    "agent": {"type": "string"}, "task": {"type": "string"},
+    "requires": {"type": "array", "items": {"type": "integer"}}}}
 
 
 def propose_graph_patch(client, model, objective, state, agents):

@@ -4,7 +4,6 @@ Trava a revisão do Segundo Cérebro de 07/12/2026: nenhuma afirmação desmenti
 pedido toca no assunto, regra nunca cortada no meio, nota já usada não volta como conhecimento citado, e o que o
 agente precisa para decidir está no contexto.
 """
-import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch

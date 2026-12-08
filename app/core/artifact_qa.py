@@ -166,6 +166,9 @@ def read_file(path: str) -> str:
             if sum(map(len, out)) > MAX_CHARS:
                 break
         return "\n".join(out)[:MAX_CHARS]
+    if low.endswith(".pptx"):
+        from core.document_formats import read_pptx
+        return "\n\n".join(f"## Slide {n}\n{text}" for n, text in enumerate(read_pptx(path), 1))[:MAX_CHARS]
     if low.endswith(".docx"):
         try:
             import docx

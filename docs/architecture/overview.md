@@ -38,7 +38,9 @@ python.exe (Qt / PySide6)
    tenta atalhos sem modelo (`existing_targets`, `extcode_agent`, `vault_plan`, `continue_plan`), plano aprendido
    (`learned_plans`) e abrir/pesquisar do dicionário (`shortcut_open_plan`). Sem nada disso, o pedido vai à
    **Conversa** (`agents/chat_agent.py`): histórico da conversa, ferramentas só de leitura (`core/chat_tools.py`:
-   pastas, arquivos, Cérebro, tarefas), busca na web com fontes e resposta em streaming (`answerDelta`). Ela responde
+   pastas, arquivos incluindo PDF/DOCX/XLSX/PPTX, imagens com `ver_imagem`, Cérebro, tarefas), busca na web com fontes
+   e resposta em streaming (`answerDelta`). O que o app consegue fazer agora vem de `core/capabilities.py` (disponível,
+   não configurado, não autorizado ou não implementado, por sinais reais) e entra no system prompt. Ela responde
    direto, abre um arquivo/pasta pelo caminho exato (`abrir_no_computador`) ou devolve um pedido de ação
    (`executar_no_computador`) ao Maestro. Só pedido novo pode virar ação: pergunta e comentário recebem resposta, sem
    ferramentas de ação. Voz usa a Conversa com resposta curta (`chat.voice`); Simular segue direto ao Maestro.
@@ -95,6 +97,13 @@ A integração entre conversa, visão, resultados e seus limites está em [voice
 | Aparência | `app/design/theme.json` → `ui/src/styles/tokens.css` | contraste AA conferido no gate |
 | Papéis de parede gerativos | `ui/src/lib/scenes.ts`, `lib/wallpaper/` | cena → buffer → estilo; ver [wallpapers.md](wallpapers.md) |
 | Panorama do harness (3D, ao vivo) | `core/panorama.py` (`harnessPanorama`), `ui/src/lib/panorama.ts`, `views/lab/HarnessPanorama.tsx` | roteamento (tráfego do histórico, campo `route`), memória dos agentes e evolução (planos aprendidos, hipóteses do Lab); sinais de eventos observados (`cognitiveActivity`), inspeção e replay sem reexecutar efeitos |
+
+## Saída estruturada
+
+Schemas de `output_config.format` são conferidos antes da chamada (`core/ai_client.schema_problems`): palavras que a
+API recusa, objeto sem `additionalProperties: false`, limites de opcionais e uniões e, por regra do projeto, nenhum
+campo opcional dentro de item de array (o documento com 11 opcionais por bloco dava 400 "Schema is too complex").
+Tipos de bloco viram variantes em `anyOf`, todas com campos obrigatórios.
 
 ## Contrato da interface
 

@@ -114,8 +114,96 @@ def thinking_off_for(agent: str) -> bool:
     return str(v).lower() in ("off", "false", "0", "no")
 
 
+# Limites da saída estruturada da Anthropic (output_config.format / strict). Conferidos aqui, sem custo: antes o
+# erro só aparecia como 400 depois da chamada (documento do agente CODE: "Schema is too complex").
+MAX_OPTIONAL_PARAMS, MAX_UNION_PARAMS = 24, 16
+_UNSUPPORTED_KEYWORDS = ("minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+                         "multipleOf", "maxItems", "oneOf", "not", "uniqueItems")
+
+
+class StructuredSchemaError(RuntimeError):
+    """Schema que a API recusaria: erro de programação, nunca reenviado ao modelo."""
+
+
+def api_error_reason(error: BaseException) -> str:
+    """Motivo curto de uma falha de chamada para mostrar à pessoa: tipo + mensagem técnica da API (ex.: 400
+    "Schema is too complex."), nunca o conteúdo do pedido."""
+    body = getattr(error, "body", None)
+    detail = body.get("error", {}).get("message", "") if isinstance(body, dict) and isinstance(
+        body.get("error"), dict) else ""
+    if not detail and isinstance(error, StructuredSchemaError):
+        detail = str(error)
+    reason = type(error).__name__ + (f" ({getattr(error, 'status_code', '')})" if getattr(error, "status_code", None)
+                                     else "")
+    return f"{reason}: {str(detail)[:200]}" if detail else reason
+
+
+def schema_problems(schema) -> list[str]:
+    """Motivos pelos quais a API recusaria o schema de saída estruturada (vazio = aceito pelos limites públicos).
+    A gramática ainda tem limites internos; opcionais dentro de arrays são o principal fator de tamanho."""
+    problems, counts = [], {"optional": 0, "union": 0}
+
+    def walk(node, where, repeated=False):
+        if isinstance(node, list):
+            for i, item in enumerate(node):
+                walk(item, f"{where}[{i}]", repeated)
+            return
+        if not isinstance(node, dict):
+            return
+        for key in _UNSUPPORTED_KEYWORDS:
+            if key in node:
+                problems.append(f"{where}: '{key}' não é aceito")
+        if node.get("minItems", 0) not in (0, 1):
+            problems.append(f"{where}: minItems só aceita 0 ou 1")
+        if "$ref" in node and not str(node["$ref"]).startswith("#"):
+            problems.append(f"{where}: $ref externo")
+        if "anyOf" in node or isinstance(node.get("type"), list):
+            counts["union"] += 1
+            if "anyOf" in node and ("type" in node or "properties" in node):
+                problems.append(f"{where}: anyOf junto de type/properties")
+        if node.get("type") == "object":
+            if node.get("additionalProperties") is not False:
+                problems.append(f"{where}: objeto sem additionalProperties false")
+            props = node.get("properties") or {}
+            optional = set(props) - set(node.get("required") or ())
+            counts["optional"] += len(optional)
+            if repeated and optional:
+                # Regra do projeto (incidente CODE): opcional em item de array multiplica a gramática e estourou o
+                # limite interno com 17 opcionais, abaixo do limite público de 24. Use variantes em anyOf.
+                problems.append(f"{where}: opcionais em item de array ({', '.join(sorted(optional))})")
+        for key, value in node.items():
+            if key in ("properties", "$defs", "definitions") and isinstance(value, dict):
+                for name, sub in value.items():
+                    walk(sub, f"{where}.{name}", repeated)
+            elif key in ("items", "anyOf", "allOf"):
+                walk(value, f"{where}.{key}", repeated or key == "items")
+
+    walk(schema, "$")
+    if counts["optional"] > MAX_OPTIONAL_PARAMS:
+        problems.append(f"{counts['optional']} parâmetros opcionais (limite {MAX_OPTIONAL_PARAMS})")
+    if counts["union"] > MAX_UNION_PARAMS:
+        problems.append(f"{counts['union']} parâmetros com união (limite {MAX_UNION_PARAMS})")
+    return problems
+
+
 def _supports_effort(model: str) -> bool:
     return (model or "").lower().startswith(_EFFORT_MODELS)
+
+
+_EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+
+
+def effort_for(model: str, effort: Optional[str]) -> Optional[str]:
+    """Nivel aceito pelo modelo (None = omitir): valor desconhecido nao vai a API (seria 400) e `xhigh`, que so
+    existe do Opus 4.7 em diante, vira `high` nos 4.6."""
+    level = str(effort or "").strip().lower()
+    if level not in _EFFORT_LEVELS or not _supports_effort(model):
+        if effort:
+            logger.warning(f"effort '{effort}' omitido para {model}")
+        return None
+    if level == "xhigh" and (model or "").lower().startswith(("claude-opus-4-6", "claude-sonnet-4-6")):
+        return "high"
+    return level
 
 
 def estimate_cost(model: str, input_tokens: int, output_tokens: int,
@@ -308,9 +396,14 @@ class AIClient:
             # API simplesmente nao cacheia — sem custo extra.
             params["system"] = [{"type": "text", "text": system,
                                  "cache_control": {"type": "ephemeral"}}]
-        if effort and _supports_effort(model):
-            params["output_config"] = {"effort": effort}
+        level = effort_for(model, effort)
+        if level:
+            params["output_config"] = {"effort": level}
         if json_schema is not None:
+            problems = schema_problems(json_schema)
+            if problems:
+                raise StructuredSchemaError(f"Schema de saída recusado antes da chamada ({agent or model}): "
+                                            + "; ".join(problems[:5]))
             params.setdefault('output_config', {})['format'] = {'type': 'json_schema', 'schema': json_schema}
         if thinking_off_for(agent) and can_disable_thinking(model) and not images:
             # Sem raciocinio: a resposta sai direto (rotas curtas). Com imagem fica o padrao.
@@ -391,8 +484,9 @@ class AIClient:
             params["system"] = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
         if tools:
             params["tools"] = tools
-        if effort and _supports_effort(model):
-            params["output_config"] = {"effort": effort}
+        level = effort_for(model, effort)
+        if level:
+            params["output_config"] = {"effort": level}
         start = time.time()
         cancelled = False
         # Mesmo cancelamento da thread da tarefa (bind_cancel) e o mesmo prazo total das outras chamadas
