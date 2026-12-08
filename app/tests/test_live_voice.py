@@ -262,4 +262,26 @@ class DemandTests(unittest.TestCase):
                 self.assertEqual(create_speaker({}), 'live')
 
 
+class LocalSpeechQueueTests(unittest.TestCase):
+    """Fila da voz local (core/voice/tts.py): parar logo depois de falar não pode deixar a fala sair."""
+
+    def pending(self, *items):
+        import queue
+        q = queue.Queue()
+        for item in items:
+            q.put(item)
+        return q
+
+    def test_stop_after_say_cancels_what_was_queued(self):
+        from core.voice.tts import latest_speech
+        self.assertIsNone(latest_speech('primeira', self.pending(('stop', ''))))
+        self.assertIsNone(latest_speech('primeira', self.pending(('say', 'segunda'), ('stop', ''))))
+
+    def test_only_the_newest_speech_is_spoken(self):
+        from core.voice.tts import latest_speech
+        self.assertEqual(latest_speech('a', self.pending(('say', 'b'), ('say', 'c'))), 'c')
+        self.assertEqual(latest_speech('a', self.pending(('stop', ''), ('say', 'depois'))), 'depois')
+        self.assertEqual(latest_speech('a', self.pending()), 'a')
+
+
 if __name__ == '__main__': unittest.main()

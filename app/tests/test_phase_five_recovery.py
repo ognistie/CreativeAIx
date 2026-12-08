@@ -10,7 +10,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+APP, REPO = Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(APP))
+if str(REPO) not in sys.path:   # "app.scripts" vem da raiz do repositório, rodando de qualquer pasta
+    sys.path.append(str(REPO))
 
 from core.lab_budget import Budget, RequestLimit, current
 from core.objective_replanner import choose_read_strategy
@@ -104,7 +107,7 @@ start = cli.read_started
 cli.read_started = lambda ledger, task, index: os._exit(73) if index == 2 else start(ledger, task, index)
 raise SystemExit(cli.main())
 """
-            env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+            env = {**os.environ, "PYTHONPATH": os.pathsep.join((str(APP), str(REPO)))}
             result = subprocess.run([sys.executable, "-c", child, str(ledger.root), *args[1:]],
                                     env=env, capture_output=True, check=False, timeout=20)
             self.assertEqual(result.returncode, 73, result.stderr.decode(errors="replace"))

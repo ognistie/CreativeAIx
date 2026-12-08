@@ -13627,7 +13627,9 @@
       "status": "INTEGRATED",
       "evidence": [
         "Causa do BadRequestError: 400 \"Schema is too complex.\" do agente CODE (registro técnico do app, 2 ocorrências); o schema do documento tinha 11 opcionais em cada bloco (item de array), 17 no total, abaixo do limite público de 24 e acima do limite interno da gramática. Corrigido com variantes por tipo de bloco, sem opcionais (agents/artifact_planner.py); tests/test_structured_output_schemas.py",
-        "Renderização local e conferência existentes; geração real com modelo depende de chamada paga"
+        "Renderização local e conferência existentes; geração real com modelo depende de chamada paga",
+        "Chamada REAL paga autorizada (08/12/2026, claude-sonnet-5, effort medium, 1 tentativa, 4552 tokens, US$ 0,016): o schema do documento foi aceito pela API (o 400 \"Schema is too complex\" sumiu). O caminho real mostrou 2 defeitos que manifestos escritos à mão não pegavam, ambos corrigidos: cabeçalho prefixo do título cortava o título na conferência do PDF (strip_furniture remove cabeçalho/rodapé só como linha inteira) e \"em PDF e Word\" gerava só PDF. O manifesto real virou fixture: tests/test_live_document_regressions.py (PDF de 2 páginas e 39 textos conferidos, sem página em branco; DOCX)",
+        "Comprovado em chamada real: só PDF e DOCX e só o schema do documento; PPTX/XLSX, streaming e demais parâmetros seguem sem prova paga"
       ],
       "blocker": null,
       "section": 302,
@@ -13809,7 +13811,9 @@
         "Causa do BadRequestError: 400 \"Schema is too complex.\" do agente CODE (registro técnico do app, 2 ocorrências); o schema do documento tinha 11 opcionais em cada bloco (item de array), 17 no total, abaixo do limite público de 24 e acima do limite interno da gramática. Corrigido com variantes por tipo de bloco, sem opcionais (agents/artifact_planner.py); tests/test_structured_output_schemas.py",
         "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam",
         "Adaptação por modelo: effort_for() (nível desconhecido omitido, xhigh -> high nos 4.6), busca na web básica para Haiku e com filtro dinâmico para Opus/Sonnet/Fable, thinking disabled só onde aceito (existente), imagem em ferramenta só com provedor Anthropic e modelo com visão",
-        "SDK anthropic>=0.125,<1 com streaming e output_config.format (atual)"
+        "SDK anthropic>=0.125,<1 com streaming e output_config.format (atual)",
+        "Chamada REAL paga autorizada (08/12/2026, claude-sonnet-5, effort medium, 1 tentativa, 4552 tokens, US$ 0,016): o schema do documento foi aceito pela API (o 400 \"Schema is too complex\" sumiu). O caminho real mostrou 2 defeitos que manifestos escritos à mão não pegavam, ambos corrigidos: cabeçalho prefixo do título cortava o título na conferência do PDF (strip_furniture remove cabeçalho/rodapé só como linha inteira) e \"em PDF e Word\" gerava só PDF. O manifesto real virou fixture: tests/test_live_document_regressions.py (PDF de 2 páginas e 39 textos conferidos, sem página em branco; DOCX)",
+        "Comprovado em chamada real: só PDF e DOCX e só o schema do documento; PPTX/XLSX, streaming e demais parâmetros seguem sem prova paga"
       ],
       "blocker": null,
       "section": 303,
@@ -14042,7 +14046,8 @@
       "acceptance": "Conferência explícita no código/execução/auditoria; ausência de evidência não equivale a aprovação.",
       "status": "BLOCKED",
       "evidence": [
-        "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado)"
+        "Conversa vê imagens: ferramenta ver_imagem (PNG/JPG/GIF/WebP até 3,7 MB, mesma liberação de pastas, conteúdo como dado)",
+        "Voz local: \"parar\" logo depois de \"falar\" era descartado ao drenar a fila e a fala saía mesmo assim (também no fallback do GPT-Live); corrigido em core/voice/tts.py (latest_speech) com testes; fim da fala da voz do Windows agora marca last_end (eco). STT/VAD/fim de turno revisados sem defeito novo"
       ],
       "blocker": {
         "cause": "Pré-visualização de imagem e edição de artefato na interface exigem build da UI (Node ausente)",
@@ -14114,7 +14119,8 @@
       "status": "INTEGRATED",
       "evidence": [
         "Varredura AST: 0 definições sem referência; 1 import sem uso removido; exceções conhecidas (process_worker, marcadores do smoke)",
-        "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam (falha silenciosa virou erro tipado)"
+        "Falhas equivalentes: replanejador usava minLength/maxLength e objeto livre (params), recusados pela API; schema_problems() em core/ai_client.py confere todos os limites antes da chamada e levanta StructuredSchemaError sem custo; todos os 6 schemas do app passam (falha silenciosa virou erro tipado)",
+        "Testes que importavam app.scripts só passavam rodando da raiz; agora rodam de qualquer pasta (test_phase_five_recovery, test_supply_chain_inventory)"
       ],
       "blocker": null,
       "section": 307,
@@ -14157,7 +14163,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "Chamada com schema inválido barrada antes de custar; catálogo em cache por processo",
-        "Modelos locais: nenhum autorizado (memory.semantic_retrieval falso)"
+        "Modelos locais: nenhum autorizado (memory.semantic_retrieval falso)",
+        "Recuperação da memória em lote (BrainStore.reading_batch): raízes e pastas conferidas uma vez e reconferidas no fim (pasta trocada por junção anula o lote), sem realpath por nota; playbooks e lições leem no mesmo lote. No teste do cofre de fábrica: stat 176.901 -> 112.547 e realpath 30.846 -> 20.454; módulo 76 s -> 15 s na mesma máquina. Causa do estouro de 600 s da etapa regressions do gate"
       ],
       "blocker": null,
       "section": 307,
@@ -14401,7 +14408,7 @@
       ]
     }
   ],
-  "checkpoint": "07/12/2026 — Missão generalista registrada (generalist-mission.md, IDs G-*). Feito nesta rodada: causa do BadRequestError em documentos achada (400 \"Schema is too complex\": opcionais em item de array) e corrigida com variantes sem opcionais; schemas do replanejador sem palavras recusadas pela API; conferência local de limites antes de qualquer chamada (StructuredSchemaError); effort e busca na web adaptados por modelo; diagnóstico com a mensagem técnica da API; catálogo único de capacidades (disponível / não configurado / não autorizado / não implementado) no system prompt da Conversa; Conversa vê imagens (ver_imagem) e lê PPTX; conflito do prompt sobre pesquisa na web removido. Próximo: geração de imagem e modelos especializados (exigem provedor autorizado), pré-visualização na UI (exige Node), comparação API direta x Chat x harness (exige inferência paga autorizada). PRODUCTION_READY falso.",
+  "checkpoint": "08/12/2026 — Pendências da missão generalista fechadas. Chamada real paga (autorizada) confirmou que o schema do documento é aceito e revelou 2 defeitos do caminho real (cabeçalho prefixo do título recusava o PDF; \"PDF e Word\" gerava só PDF), corrigidos com fixture do manifesto real. Estouro de tempo do gate: leitura da memória em lote sem realpath por nota, mesmas proteções (pasta trocada por junção anula o lote). Voz: \"parar\" logo após \"falar\" agora para. Testes independentes do diretório. Próximo: geração de imagem (provedor), transcrição de arquivo de áudio, pré-visualização na UI (Node), comparação API x Chat x harness (inferência paga com orçamento). PRODUCTION_READY falso.",
   "summary": {
     "total": 568,
     "PENDING": 352,

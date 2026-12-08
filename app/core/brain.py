@@ -234,6 +234,12 @@ class Brain:
         rules = _section(self.store.read_memory(f"{folder}/{name}.md"), "Regras de execucao")
         return rules[:GUIDE_MAX_CHARS]
 
+    def _batched(self, read):
+        """Roda `read` num lote de leitura da memória (store.reading_batch); só vale se o lote seguiu intacto."""
+        with self.store.reading_batch() as ready:
+            result = read() if ready else []
+            return result if ready and self.store.batch_intact() else []
+
     def _index_rank(self, task):
         try:
             return {row["rel"]: index for index, row in enumerate(self.store.search_memory(task, limit=24))}
@@ -255,6 +261,11 @@ class Brain:
             return []
         if index_rank is None:
             index_rank = self._index_rank(task)
+        scored = self._batched(lambda: self._reference_candidates(want, agent, retired, index_rank, base_only))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return self._reference_ranking(task, scored)[:k]
+
+    def _reference_candidates(self, want, agent, retired, index_rank, base_only):
         scored = []
         for folder in ("30 Tarefas de referencia", "10 Agentes"):
             for rel, f in self.store.files(folder):
@@ -288,8 +299,7 @@ class Brain:
                     scored.append((score, {"title": prompt_text(f.stem), "agent": fm.get("agente", ""),
                                            "path": path[:REFERENCE_MAX_CHARS], "note": rel,
                                            "memory_kind": "procedural", "retrieval_mode": "fallback_lexical"}))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return self._reference_ranking(task, scored)[:k]
+        return scored
 
     def _reference_ranking(self, task, scored):
         """Ranking lexical preservado; embeddings locais só com opt-in e fontes já elegíveis."""
@@ -372,8 +382,13 @@ class Brain:
         want = _tokens(task)
         if not want:
             return []
-        scored = []
         index_rank = self._index_rank(task) if index_rank is None else index_rank
+        scored = self._batched(lambda: self._lesson_candidates(want, index_rank))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return [l for _, l in scored[:k]]
+
+    def _lesson_candidates(self, want, index_rank):
+        scored = []
         for rel, f in sorted(self.store.files(LESSONS_DIR, recursive=False)):
             md = self.store.read_memory(rel)
             if not md:
@@ -390,8 +405,7 @@ class Brain:
                     scored.append((len(hit) / len(want) + bonus, {
                         "title": title, "note": f.stem,
                         "rule": re.sub(r"\s*·\s*\[\[.*$", "", (rule.group(1) if rule else body))[:240]}))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [l for _, l in scored[:k]]
+        return scored
 
     def context_for(self, agent: str, task: str, compact: bool = False) -> str:
         return self.context_packet(agent, task, compact).render()

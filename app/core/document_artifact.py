@@ -36,7 +36,9 @@ def requested_format(task):
 
 _FORMAT_WORDS = (
     ("pdf", r"\bpdf\b"),
-    ("docx", r"\bdocx\b|\b(?:documento|arquivo|formato)\s+(?:do\s+|em\s+)?word\b|\bno\s+word\b|\bem\s+word\b"),
+    # "em PDF e Word" pedia os dois e saía só PDF (geração real, 08/12/2026)
+    ("docx", r"\bdocx\b|\b(?:documento|arquivo|formato)\s+(?:do\s+|em\s+)?word\b|\bno\s+word\b|\bem\s+word\b"
+             r"|\bpdf\s*(?:e|ou|/|\+)\s*(?:em\s+|no\s+)?(?P<at>word)\b|\bword\s*(?:e|ou|/|\+)\s*(?:em\s+)?pdf\b"),
     ("xlsx", r"\bxlsx\b"),
     ("pptx", r"\bpptx\b|\bpower\s*point\b|\bapresenta[cç][aã]o\s+(?:de\s+|em\s+)?slides\b"),
     ("md", r"\bmarkdown\b|\bem\s+md\b"),          # "README.md" num projeto é código
@@ -54,7 +56,9 @@ def requested_formats(task):
     for fmt, pattern in _FORMAT_WORDS:
         match = re.search(pattern, task or "", re.I)
         if match:
-            hits.append((match.start(), fmt))
+            # (?P<at>...) marca onde o formato aparece quando o padrão começa antes dele ("PDF e Word")
+            at = match.start("at") if "at" in match.re.groupindex and match.group("at") else match.start()
+            hits.append((at, fmt))
     return [fmt for _, fmt in sorted(hits)]
 
 
@@ -104,6 +108,20 @@ def _application():
         raise ValueError("Renderizador PDF sem fonte local disponível.")
 
 
+def strip_furniture(page, header="", footer=""):
+    """Retira cabeçalho, rodapé e "Página X de N" de uma página extraída, só como LINHAS INTEIRAS no início e no
+    fim, nunca do meio do texto. O Qt extrai o cabeçalho no fim da página, junto do rodapé. Antes o cabeçalho
+    era cortado como prefixo: com cabeçalho "Boas Praticas de Backup" e título "Boas Praticas de Backup para
+    Pequenas Empresas", o começo do título sumia e um PDF correto era recusado (geração real, 08/12/2026)."""
+    tokens = [re.escape(t.strip()) for t in (header, footer) if t and t.strip()] + [r"P[áa]gina\s*\d+\s*de\s*\d+"]
+    any_token = "(?:" + "|".join(tokens) + ")"
+    line = any_token + r"(?:[ \t]+" + any_token + ")*"
+    page = re.sub(r"(?:(?:^|\r?\n)[ \t]*" + line + r"[ \t]*)+\s*$", "", page)
+    if header and header.strip():
+        page = re.sub(r"^\s*" + re.escape(header.strip()) + r"[ \t]*(?:\r?\n|$)", "", page)
+    return page
+
+
 def verify_pdf(path, texts=(), furniture=()):
     """Parsing e conteúdo conferidos por QtPdf, independente do renderizador."""
     from PySide6.QtPdf import QPdfDocument
@@ -115,17 +133,8 @@ def verify_pdf(path, texts=(), furniture=()):
     try:
         if document.load(str(path)) != QPdfDocument.Error.None_ or not 1 <= document.pageCount() <= 200:
             return False
-        # Cabeçalho, rodapé e "Página X de N" são retirados por POSIÇÃO em cada página (início e fim), nunca do
-        # meio do texto: um bloco que atravessa a página não pode virar divergência, nem conteúdo igual ao rodapé sumir
         header, footer = (list(furniture) + ["", ""])[:2]
-        tail = [r"P[áa]gina\s*\d+\s*de\s*\d+"] + ([re.escape(footer)] if footer else [])
-        pages = []
-        for i in range(document.pageCount()):
-            page = document.getAllText(i).text()
-            if header:
-                page = re.sub(r"^\s*" + re.escape(header), "", page)
-            page = re.sub(r"(?:\s*(?:" + "|".join(tail) + r"))+\s*$", "", page)
-            pages.append(page)
+        pages = [strip_furniture(document.getAllText(i).text(), header, footer) for i in range(document.pageCount())]
         actual = "".join(pages)
         # Sem espaços: o layout quebra tokens longos (caminhos, arquivo:linha) em células estreitas
         actual = re.sub(r"\s+", "", actual)

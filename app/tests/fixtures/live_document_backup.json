@@ -1,0 +1,111 @@
+{
+ "name": "backup-pme",
+ "title": "Boas Praticas de Backup para Pequenas Empresas",
+ "subtitle": "Guia comparativo de estrategias de backup local, em nuvem e hibrido",
+ "author": "Equipe de TI",
+ "header": "Boas Praticas de Backup",
+ "footer": "Documento interno - uso corporativo",
+ "toc": true,
+ "blocks": [
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "1. Introducao as Estrategias de Backup"
+  },
+  {
+   "type": "paragraph",
+   "text": "Pequenas empresas dependem cada vez mais de dados digitais para operar, e a perda desses dados pode comprometer a continuidade do negocio. Este documento apresenta tres abordagens principais de backup - local, em nuvem e hibrida - comparando custo, velocidade de restauracao e risco, alem de uma lista de verificacao pratica para implementacao."
+  },
+  {
+   "type": "note",
+   "text": "Os valores de custo mensal apresentados neste documento sao estimativas fornecidas no pedido original e devem ser ajustados conforme o porte da empresa e o volume de dados."
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "2. Comparativo entre Modelos de Backup"
+  },
+  {
+   "type": "paragraph",
+   "text": "A tabela a seguir resume as principais caracteristicas de cada modelo de backup, considerando custo mensal estimado, velocidade de restauracao e nivel de risco associado."
+  },
+  {
+   "type": "table",
+   "caption": "Comparativo de modelos de backup",
+   "header": [
+    "Modelo",
+    "Custo mensal estimado (R$)",
+    "Velocidade de restauracao",
+    "Risco"
+   ],
+   "rows": [
+    [
+     "Local",
+     "50",
+     "Rapida (dependente do hardware local)",
+     "Alto (vulneravel a incendio, roubo ou falha fisica)"
+    ],
+    [
+     "Nuvem",
+     "80",
+     "Moderada (dependente da conexao de internet)",
+     "Baixo (redundancia geografica, mas dependente do provedor)"
+    ],
+    [
+     "Hibrido",
+     "120",
+     "Rapida para dados criticos, moderada para o restante",
+     "Baixo a moderado (combina vantagens dos dois modelos)"
+    ]
+   ]
+  },
+  {
+   "type": "chart",
+   "title": "Custo Mensal Estimado por Modelo de Backup",
+   "labels": [
+    "Local",
+    "Nuvem",
+    "Hibrido"
+   ],
+   "values": [
+    50,
+    80,
+    120
+   ],
+   "unit": "R$"
+  },
+  {
+   "type": "paragraph",
+   "text": "Observa-se que o modelo hibrido apresenta o maior custo mensal, porem oferece o melhor equilibrio entre velocidade de restauracao e reducao de risco, pois combina a agilidade do armazenamento local com a seguranca da redundancia em nuvem."
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "3. Lista de Verificacao para Implementacao"
+  },
+  {
+   "type": "paragraph",
+   "text": "A seguir, uma lista de verificacao numerada com os passos recomendados para implementar uma rotina de backup eficaz em pequenas empresas."
+  },
+  {
+   "type": "list",
+   "ordered": true,
+   "items": [
+    "Mapear todos os dados criticos da empresa e definir prioridades de backup",
+    "Escolher o modelo de backup (local, nuvem ou hibrido) de acordo com orcamento e necessidade",
+    "Definir a frequencia dos backups (diaria, semanal ou em tempo real)",
+    "Configurar criptografia dos dados armazenados, tanto em transito quanto em repouso",
+    "Estabelecer politica de retencao de versoes antigas dos backups",
+    "Testar periodicamente a restauracao dos dados para validar a integridade dos backups",
+    "Documentar o processo de backup e restauracao para toda a equipe responsavel",
+    "Monitorar o espaco de armazenamento utilizado e planejar expansao quando necessario",
+    "Revisar e atualizar a estrategia de backup ao menos uma vez por ano"
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "Um backup que nunca foi testado nao e garantia de recuperacao - apenas uma suposicao de seguranca."
+  }
+ ],
+ "references": []
+}

@@ -59,6 +59,17 @@ class _Piper:
         return np.concatenate(chunks) if chunks else None
 
 
+def latest_speech(text, pending):
+    """So a fala mais recente importa (as anteriores foram substituidas); um "stop" na fila cancela o que veio antes
+    dele. Antes o "stop" era descartado aqui e o corte limpo em seguida: parar logo depois de falar nao parava."""
+    while True:
+        try:
+            command, value = pending.get_nowait()
+        except queue.Empty:
+            return text
+        text = value if command == "say" else None
+
+
 def create_speaker(cfg):
     """Auto selects Live only with a real configured key; never probes the API at startup."""
     import os
@@ -178,6 +189,7 @@ class Speaker:
                 cmd, text = self._q.get(timeout=0.1)
             except queue.Empty:
                 if not piper and self._speaking.is_set() and eng.WaitUntilDone(0):
+                    self.last_end = time.time()   # eco da voz do Windows tambem conta (desktop/voice.py)
                     self._speaking.clear()
                 continue
             if cmd == "stop":
@@ -185,14 +197,12 @@ class Speaker:
                     eng.Speak("", SVSF_ASYNC | SVSF_PURGE)
                 self._speaking.clear()
                 continue
-            # so a fala MAIS recente importa (as anteriores foram substituidas)
-            while not self._q.empty():
-                try:
-                    nxt = self._q.get_nowait()
-                    if nxt[0] == "say":
-                        text = nxt[1]
-                except queue.Empty:
-                    break
+            text = latest_speech(text, self._q)
+            if text is None:                  # "stop" chegou junto: nada do que estava na fila e falado
+                if not piper:
+                    eng.Speak("", SVSF_ASYNC | SVSF_PURGE)
+                self._speaking.clear()
+                continue
             self._cut.clear()
             self._speaking.set()
             if piper:

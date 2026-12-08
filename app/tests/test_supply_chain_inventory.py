@@ -1,6 +1,12 @@
+import sys
 import unittest
+from pathlib import Path
 
-from app.scripts.export_sbom import ROOT, inventory
+REPO = Path(__file__).resolve().parents[2]
+if str(REPO) not in sys.path:   # "app.scripts" vem da raiz do repositório, rodando de qualquer pasta
+    sys.path.append(str(REPO))
+
+from app.scripts.export_sbom import ROOT, inventory  # noqa: E402
 
 
 class SupplyChainInventoryTests(unittest.TestCase):

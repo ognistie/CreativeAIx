@@ -78,9 +78,26 @@ class MemoryConsolidationTests(unittest.TestCase):
         self.assertFalse(getattr(self.store._batch, 'roots_checked', False))    # flag não vaza do lote
         from core import brain_store
         real = brain_store._plain_below
-        linked = lambda root, path: False if path.name == 'publica.md' else real(root, path)
+        linked = lambda root, path, *rest: False if path.name == 'publica.md' else real(root, path, *rest)
         with patch('core.brain_store._plain_below', side_effect=linked):
             self.assertEqual(self.store.search_memory('planilha mensal'), [])
+
+    def test_folder_turned_into_a_junction_during_the_batch_voids_the_batch(self):
+        # Pastas são conferidas uma vez por lote (lstat é caro no OneDrive) e reconferidas no fim do lote.
+        from core import brain_store
+        self.note('Notas/publica.md', 'planilha mensal')
+        swapped, real = [], brain_store._plain_node
+        junction = lambda node: False if swapped and node.name == 'Notas' else real(node)
+        accept = lambda rel, text: swapped.append(rel) or True
+        with patch('core.brain_store._plain_node', side_effect=junction):
+            self.assertEqual(self.store.search_memory('planilha mensal', accept=accept), [])
+        self.assertEqual(swapped, ['Notas/publica.md'])
+        with self.store.reading_batch() as ready:
+            self.assertTrue(ready)
+            self.assertIn('planilha', self.store.read_memory('Notas/publica.md'))
+            self.assertEqual({folder.name for folder in self.store._batch.folders}, {'Notas'})
+            self.assertTrue(self.store.batch_intact())
+        self.assertFalse(getattr(self.store._batch, 'roots_checked', False))
 
     def test_fallback_without_fts_uses_only_eligible_corpus(self):
         class NoFTS(sqlite3.Connection):

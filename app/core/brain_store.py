@@ -26,6 +26,7 @@ import shutil
 import sqlite3
 import stat
 import threading
+from contextlib import contextmanager
 import time
 import unicodedata
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -47,22 +48,47 @@ def _fold(text: str) -> str:
     return "".join(c for c in text if not unicodedata.combining(c)).lower().strip()
 
 
-def _plain_below(root: Path, path: Path) -> bool:
-    """Como resumable_reads._plain_source, mas só abaixo de `root` (já conferida pelo chamador)."""
+def _plain_node(node: Path) -> Optional[bool]:
+    """False se `node` é link ou junção (reparse point); None se não existe."""
+    try:
+        info = node.lstat()
+    except FileNotFoundError:
+        return None
+    return not (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400)
+
+
+def _plain_below(root: Path, path: Path, folders: Optional[set] = None) -> bool:
+    """Como resumable_reads._plain_source, mas só abaixo de `root` (já conferida pelo chamador).
+
+    `folders`: pastas já conferidas neste lote; o lote as reconfere no fim (BrainStore.batch_intact)."""
     try:
         parts = path.relative_to(root).parts
     except ValueError:
         return False
     node = root
-    for part in parts:
+    for index, part in enumerate(parts):
         node = node / part
-        try:
-            info = node.lstat()
-        except FileNotFoundError:
+        last = index == len(parts) - 1
+        if folders is not None and not last and node in folders:
+            continue
+        plain = _plain_node(node)
+        if plain is None:
             return node == path
-        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+        if not plain:
             return False
+        if folders is not None and not last:
+            folders.add(node)
     return True
+
+
+def _stat_identity(path: str) -> tuple | None:
+    """verification.file_identity sem realpath (mesma forma da tupla); só para caminhos já provados sem link."""
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return None
+    return (os.path.normcase(path), info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns,
+            info.st_ctime_ns)
 
 
 def _hidden(rel: str) -> bool:
@@ -127,7 +153,7 @@ class BrainStore:
         self._db: Optional[sqlite3.Connection] = None
         self._fts = True
         self._removed_cache: tuple = (None, frozenset())
-        # Busca em lote (search_memory): raízes conferidas no início e no fim; por nota, só abaixo delas
+        # Leitura em lote (reading_batch): raízes e pastas conferidas uma vez e de novo no fim; por nota, só o arquivo
         self._batch = threading.local()
 
     # ── camadas ───────────────────────────────────────────────────────
@@ -181,6 +207,17 @@ class BrainStore:
                 return None
         p = self._inside(self.base, rel)
         return p if p and p.is_file() else None
+
+    def _layer_path(self, rel: str) -> Optional[Path]:
+        """resolve() sem realpath, para o lote de search_memory: só vale com links já excluídos por _plain_below."""
+        if self.personal:
+            own = self.personal / rel
+            if not _hidden(rel) and own.is_file():
+                return own
+            if rel in self.removed():
+                return None
+        p = self.base / rel
+        return p if p.is_file() else None
 
     def layer_of(self, rel: str) -> str:
         """'pessoal' (so existe la), 'editada' (copia pessoal de uma nota de fabrica), 'base'."""
@@ -248,13 +285,20 @@ class BrainStore:
             candidate, root = self.base / rel, self.base
             if self.personal and (self.personal / rel).is_file():
                 candidate, root = self.personal / rel, self.personal
-            plain = (lambda: _plain_below(root, candidate)) if roots_checked else (lambda: _plain_source(candidate))
+            if roots_checked:
+                # Lote: raízes já conferidas e _plain_below prova que não há link/junção abaixo delas, então o
+                # caminho já é o real; dispensa realpath (caro no OneDrive) sem afrouxar nenhuma conferência.
+                folders = self._batch.folders
+                plain = lambda: _plain_below(root, candidate, folders)  # noqa: E731
+                locate, identity = self._layer_path, _stat_identity
+            else:
+                plain, locate, identity = (lambda: _plain_source(candidate)), self.resolve, file_identity
             if not plain():
                 return ""
-            path = self.resolve(rel)
+            path = locate(rel)
             if path is None or path != candidate:
                 return ""
-            before = file_identity(str(path))
+            before = identity(str(path))
             if before is None or not stat.S_ISREG(before[3]) or before[4] > 4 * MAX_NOTE_CHARS:
                 return ""
             with path.open('rb') as stream:
@@ -262,8 +306,8 @@ class BrainStore:
                 if (opened.st_dev, opened.st_ino) != before[1:3]:
                     return ""
                 raw = stream.read(before[4] + 1)
-            if (len(raw) != before[4] or file_identity(str(path)) != before
-                    or not plain() or self.resolve(rel) != path):
+            if (len(raw) != before[4] or identity(str(path)) != before
+                    or not plain() or locate(rel) != path):
                 return ""
             text = raw.decode("utf-8")
             personal = self.personal is not None and path.is_relative_to(self.personal)
@@ -602,10 +646,11 @@ class BrainStore:
         """
         if limit <= 0 or not any(len(word) >= 2 for word in re.findall(r"\w+", _fold(query))):
             return []
-        if not self._roots_plain():
-            return []
+        with self.reading_batch() as ready:
+            return self._search_batch(query, limit, accept) if ready else []
+
+    def _search_batch(self, query: str, limit: int, accept) -> list[dict]:
         db = sqlite3.connect(':memory:')
-        self._batch.roots_checked = True
         try:
             try:
                 db.execute("CREATE VIRTUAL TABLE notas USING fts5(rel UNINDEXED, titulo, corpo, "
@@ -620,11 +665,35 @@ class BrainStore:
                 if text and (accept is None or accept(rel, text)):
                     db.execute("INSERT INTO notas VALUES (?, ?, ?)",
                                (rel, prompt_text(_title_of(rel)), text))
-            # Raiz trocada por link/junção durante a busca: nada do lote vale
-            return self._query_index(db, query, limit, fts) if self._roots_plain() else []
+            # Raiz ou pasta trocada por link/junção durante a busca: nada do lote vale
+            return self._query_index(db, query, limit, fts) if self.batch_intact() else []
         finally:
-            self._batch.roots_checked = False
             db.close()
+
+    @contextmanager
+    def reading_batch(self):
+        """Várias read_memory seguidas conferindo raízes e pastas uma vez (cada lstat custa caro no OneDrive).
+
+        Rende False se as raízes não estão limpas. Por nota continuam a conferência do próprio arquivo, a identidade
+        antes e depois da leitura, a camada pessoal e as remoções. Quem usa o lote chama batch_intact() antes de
+        confiar no resultado: raiz ou pasta trocada por link/junção durante o lote anula o lote inteiro.
+        Reentrante: um lote dentro de outro usa o de fora."""
+        state = self._batch
+        if getattr(state, "roots_checked", False):
+            yield True
+            return
+        if not self._roots_plain():
+            yield False
+            return
+        state.roots_checked, state.folders = True, set()
+        try:
+            yield True
+        finally:
+            state.roots_checked, state.folders = False, set()
+
+    def batch_intact(self) -> bool:
+        folders = list(getattr(self._batch, "folders", ()))
+        return self._roots_plain() and all(_plain_node(folder) for folder in folders)
 
     def _roots_plain(self) -> bool:
         from core.resumable_reads import _plain_source
