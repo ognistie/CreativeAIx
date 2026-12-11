@@ -48,6 +48,14 @@ class KnowledgeContextTests(unittest.TestCase):
         self.assertEqual(packet.conflicts, ('nexo.budget',))
         self.assertNotIn('15000', packet.render())
 
+    def test_packet_is_discarded_if_batch_changes_after_search_before_return(self):
+        self.note('Nexo', 'Orçamento Nexo aprovado: 9600.')
+        # O índice é válido; só a conferência final do pacote detecta a troca posterior.
+        with patch.object(self.brain.store, 'batch_intact', side_effect=[True, False]):
+            packet = self.brain.knowledge_packet('CHAT', 'orçamento Nexo')
+        self.assertEqual(packet.evidence, ())
+        self.assertFalse(getattr(self.brain.store._batch, 'roots_checked', False))
+
     def test_expiry_agent_filter_and_private_receipts_apply_before_limit(self):
         own = self.note('Nexo válido', 'Orçamento Nexo aprovado: 9600.', agente='CHAT')
         self.note('Nexo vencido', 'Orçamento Nexo aprovado: 11111.', valid_until='2000-01-01')
@@ -97,6 +105,56 @@ class KnowledgeContextTests(unittest.TestCase):
             guide = brain_guide('DATA', 'Qual o prazo do projeto Nexo?')
         self.assertIn('18 de março', guide)
         self.assertIn('sha256', guide)
+
+    def test_rsi_context_changes_real_retrieval_limits_only_inside_its_agent_scope(self):
+        from core.rsi_components import evaluation_scope
+        for index in range(3):
+            self.note(f'Nexo {index}', f'Nexo orçamento aprovado: {9600 + index}.')
+        baseline = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE')
+        self.assertEqual(len(baseline.evidence), 3)
+        mutation = {'schema_version': 1, 'category': 'context', 'agent': 'FILE', 'baseline': 'file-v1',
+                    'hypothesis': 'Reduzir contexto mantendo as fontes mais relevantes.',
+                    'strategy': 'focused', 'max_sources': 1, 'max_bytes': 900}
+        with evaluation_scope(mutation):
+            candidate = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE')
+            self.assertEqual(len(candidate.evidence), 1)
+            self.assertTrue(candidate.render())
+            self.assertLessEqual(len(candidate.render(10000).encode('utf-8')), 900)
+            other = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='CODE')
+            self.assertEqual(len(other.evidence), 3)
+        restored = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE')
+        self.assertEqual(restored, baseline)
+
+    def test_rsi_progressive_stops_at_two_full_coverage_sources_and_compact_abstains_on_large_unit(self):
+        from core.rsi_components import evaluation_scope
+        for index in range(3):
+            self.note(f'Nexo {index}', f'Nexo orçamento aprovado: {9600 + index}.')
+        mutation = {'schema_version': 1, 'category': 'context', 'agent': 'FILE', 'baseline': 'file-v1',
+                    'hypothesis': 'Limitar expansão quando as fontes já cobrem a consulta.',
+                    'strategy': 'progressive', 'max_sources': 4, 'max_bytes': 3000}
+        with evaluation_scope(mutation):
+            candidate = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE')
+            self.assertEqual(len(candidate.evidence), 2)
+        for path in (self.root / 'base/Conhecimento').glob('*.md'):
+            path.unlink()
+        self.note('Nexo longo', 'Nexo orçamento ' + 'dado ' * 120)
+        self.assertEqual(len(retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE').evidence), 1)
+        mutation.update(strategy='compact', max_sources=4, max_bytes=3000)
+        with evaluation_scope(mutation):
+            compact = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE')
+        self.assertEqual(compact.evidence, ())
+
+    def test_rsi_compact_does_not_hide_contradiction_from_an_oversized_excerpt(self):
+        from core.rsi_components import evaluation_scope
+        self.note('Nexo A', 'Nexo orçamento aprovado: 9600.', fact_key='nexo.budget', fact_value='9600')
+        self.note('Nexo B', 'Nexo orçamento ' + 'dado ' * 120, fact_key='nexo.budget', fact_value='15000')
+        mutation = {'schema_version': 1, 'category': 'context', 'agent': 'FILE', 'baseline': 'file-v1',
+                    'hypothesis': 'Reduzir contexto sem apagar conflitos das fontes elegíveis.',
+                    'strategy': 'compact', 'max_sources': 1, 'max_bytes': 900}
+        with evaluation_scope(mutation):
+            packet = retrieve_knowledge(self.brain.store, 'Nexo orçamento', agent='FILE')
+        self.assertEqual(packet.evidence, ())
+        self.assertEqual(packet.conflicts, ('nexo.budget',))
 
 
 class FactoryRelevanceTests(unittest.TestCase):

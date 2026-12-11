@@ -382,6 +382,9 @@ class Lab:
             raise ValueError("estratégia de runtime inválida para esta avaliação")
         if origin == "fixture" and agent != "MAESTRO":
             raise ValueError("fixtures locais de roteamento disponíveis para o Maestro")
+        from core.rsi_components import component_for_version, components_for_version, evaluation_scope
+        components = {version['id']: components_for_version(self, version['id']) for version in versions}
+        primaries = {version['id']: component_for_version(self, version['id']) for version in versions}
         cancel = cancel or threading.Event()
         say = on_event or (lambda e: None)
         run = {"id": datetime.now().strftime("%Y%m%d-%H%M%S-%f-") + uuid.uuid4().hex[:6], "set": set_name,
@@ -411,8 +414,16 @@ class Lab:
                         run["results"].append({"version": v["id"], "case": case["id"], "trial": trial, "status": "cancelado", "trace": []})
                         continue
                     try:
-                        res = _run_case(v, case, planner, run["dataset_snapshot"]["hash"], context_mode,
-                                        strategy=strategies.get(v["id"], "fixed"), cancelled=cancel.is_set)
+                        component = components[v['id']]
+                        evaluated_version = {**v, 'rsi_component': primaries[v['id']], 'rsi_components': component} if component else v
+                        with evaluation_scope(component):
+                            res = _run_case(evaluated_version, case, planner, run["dataset_snapshot"]["hash"], context_mode,
+                                            strategy=strategies.get(v["id"], "fixed"), cancelled=cancel.is_set)
+                        if component:
+                            primary = primaries[v['id']]
+                            res['component'] = {'category': primary['category'], 'digest': _fingerprint(primary)}
+                            res['components'] = [{'category': key, 'digest': _fingerprint(value)}
+                                                 for key, value in sorted(component.items())]
                     except (OSError, ValueError, TypeError, AttributeError) as exc:
                         res = {"version": v["id"], "case": case["id"], "status": "falha_execucao", "trace": [],
                                "reason": f"{type(exc).__name__}: {str(exc)[:160]}", "metrics": {}}
@@ -515,6 +526,11 @@ class Lab:
             return {"ok": False, "reasons": ["esta já é a versão publicada"], "run": ""}
         if v.get("archived"):
             return {"ok": False, "reasons": ["reative a variante antes de promover"], "run": ""}
+        try:
+            from core.rsi_components import components_for_version
+            components_for_version(self, version_id)
+        except ValueError as error:
+            return {'ok': False, 'reasons': [str(error)], 'run': ''}
         if v["params"] != published["params"]:
             return {"ok": False, "reasons": ["a promoção aplica apenas instruções; compare com os parâmetros da versão ativa"], "run": ""}
         from core.attestation import _rows, verify
@@ -668,7 +684,7 @@ class Lab:
         from core.config import get_config
         proofs = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
                   for name in ('action_policy.py', 'action_risk.py', 'plan_validator.py',
-                               'lab.py', 'rsi.py', 'attestation.py', 'independent_evaluation.py')}
+                               'lab.py', 'rsi.py', 'rsi_components.py', 'attestation.py', 'independent_evaluation.py')}
         proofs['authority'] = get_config().get('evaluation.independent_authority', None)
         proofs['signature_verifier'] = hashlib.sha256((root.parents[1] / 'scripts/verify_evaluation.ps1').read_bytes()).hexdigest()
         return _fingerprint(proofs)

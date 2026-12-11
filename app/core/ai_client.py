@@ -272,6 +272,8 @@ def _gate(model: str, service: str) -> str:
     provider = provider_of(model)
     if not (provider.local and get_config().get("privacy.allow_local_models", False) is True):
         require_online(service)
+    from core.file_egress import require_permission
+    require_permission(model)
     return provider.kind
 
 

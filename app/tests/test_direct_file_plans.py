@@ -9,6 +9,19 @@ from core.file_contracts import direct_steps, request_roots, validate
 
 
 class DirectStepsTests(unittest.TestCase):
+    def test_network_destination_is_rejected_before_any_filesystem_probe(self):
+        with patch('core.file_contracts.os.path.isdir') as probe:
+            self.assertIsNone(direct_steps('Copie "C:/a.txt" para "\\\\servidor/share/a.txt"'))
+            probe.assert_not_called()
+
+    def test_local_junction_is_rejected_before_isdir_can_follow_it(self):
+        from types import SimpleNamespace
+        import stat
+        with patch('pathlib.Path.lstat', return_value=SimpleNamespace(st_mode=stat.S_IFLNK)), \
+                patch('core.file_contracts.os.path.isdir') as probe:
+            self.assertIsNone(direct_steps('Copie "C:/a.txt" para "C:/redirecionado/b.txt"'))
+            probe.assert_not_called()
+
     def test_single_explicit_operations_become_fixed_steps_inside_the_request_scope(self):
         with TemporaryDirectory() as root:
             (Path(root) / 'a.txt').write_text('x', encoding='utf-8')

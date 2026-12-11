@@ -1,0 +1,14 @@
+{
+  "commit": "db4edaa38dd130c390f985f845dc492eb3b8605c",
+  "source_digest": "c5c2ee0429dfd981a4d7b99918ce9d88418fa24f46a9a48f19c25afd58804ad4",
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "node": "C:\\Program Files\\nodejs\\node.EXE",
+  "pwsh": "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1204-861-0_26.1204.861.0_x64__3k8sg7r9htsxt\\dependencies\\native\\powershell\\pwsh.EXE",
+  "paid_inference": false,
+  "ui_tests": 77,
+  "ui_typecheck": true,
+  "ui_build_stamp": true,
+  "smoke_utf8_exit": 0,
+  "native_screens": 10
+}

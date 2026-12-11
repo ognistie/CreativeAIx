@@ -5,6 +5,60 @@ const ev = (name: string, payload: unknown, now = 1000): TaskAction => ({ type: 
 const run = (actions: TaskAction[], from: TaskState = initialTaskState) => actions.reduce(taskReducer, from);
 
 describe("taskReducer", () => {
+  it("recusa eventos operacionais de outra execução antes e depois da primeira fase", () => {
+    const awaiting = run([
+      { type: "start", text: "pedido anterior", dryRun: false, now: 1 },
+      ev("phaseChanged", { run_id: 7 }),
+      ev("historyChanged", { entry: { run_id: 7, success: true } }),
+      ev("executionFinished", { run_id: 7 }),
+      { type: "start", text: "novo pedido", dryRun: false, now: 2 },
+    ]);
+    const foreign = [
+      ev("phaseChanged", { run_id: 7, msg: "fase antiga" }),
+      ev("planReady", { run_id: 7, plan: { steps: [{ description: "[FILE] passo antigo" }] } }),
+      ev("stepStart", { run_id: 7, step: 1, desc: "passo antigo" }),
+      ev("stepDone", { run_id: 7, step: 1, ok: true }),
+      ev("contextExtracted", { run_id: 7, files: ["outro.txt"] }),
+      ev("planReview", { run_id: 7, token: "aprovação antiga" }),
+      ev("errorRaised", { run_id: 7, msg: "erro antigo" }),
+      ev("cancelled", { run_id: 7 }),
+      ev("taskDone", { run_id: 7 }),
+      ev("executionFinished", { run_id: 7 }),
+    ];
+    for (const event of foreign) expect(taskReducer(awaiting, event)).toBe(awaiting);
+    const active = run([ev("phaseChanged", { run_id: 8, msg: "fase nova" })], awaiting);
+    expect(active.runId).toBe(8);
+    for (const event of foreign) expect(taskReducer(active, event)).toBe(active);
+    expect(run([ev("stepStart", { run_id: 8, step: 1, desc: "passo novo" })], active).steps[0]?.desc).toBe("passo novo");
+    expect(run([ev("executionFinished", { run_id: 8 })], active).busy).toBe(false);
+  });
+
+  it("não reabre tarefa encerrada nem perde o id aposentado ao trocar de conversa", () => {
+    const done = run([
+      { type: "start", text: "pedido", dryRun: false, now: 1 },
+      ev("phaseChanged", { run_id: 4 }),
+      ev("historyChanged", { entry: { run_id: 4, success: true } }),
+      ev("executionFinished", { run_id: 4 }),
+    ]);
+    expect(run([ev("phaseChanged", { run_id: 4 })], done)).toBe(done);
+    const fresh = run([{ type: "newConversation" }, { type: "start", text: "novo", dryRun: false, now: 2 }], done);
+    expect(fresh.lastRunId).toBe(4);
+    expect(run([ev("phaseChanged", { run_id: 4 })], fresh)).toBe(fresh);
+    expect(run([ev("phaseChanged", { run_id: 5 })], fresh).runId).toBe(5);
+  });
+
+  it("preserva eventos sem id do núcleo legado e eventos globais", () => {
+    const active = run([
+      { type: "start", text: "pedido", dryRun: false, now: 1 },
+      ev("phaseChanged", { run_id: 8 }),
+      ev("apiUsage", { run_id: 7, calls: 3 }),
+      ev("stepStart", { step: 1, desc: "legado" }),
+    ]);
+    expect(active.usageNow.calls).toBe(3);
+    expect(active.steps[0]?.desc).toBe("legado");
+    expect(run([ev("executionFinished", {})], active).busy).toBe(false);
+  });
+
   it("restores artifact references with the saved conversation", () => {
     const document = { artifact_id: "a".repeat(32), name: "relatorio.pdf", mime: "application/pdf", size: 2048 };
     const restored = run([{ type: "showConversation", turns: [{

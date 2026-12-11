@@ -104,6 +104,16 @@ def _models(value: dict, strict: bool) -> dict:
     return out
 
 
+def provider_rows(path: Path | None = None) -> dict:
+    """Lê só provedores: validá-los não pode reentrar na validação dos modelos do mesmo arquivo."""
+    try:
+        stored = json.loads((path or PATH).read_text(encoding="utf-8"))
+        rows = stored.get("custom_providers", {}) if isinstance(stored, dict) else {}
+        return _custom_rows(rows, strict=False) if isinstance(rows, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def _custom_rows(value: dict, strict: bool) -> dict:
     """Provedores personalizados (sem chave: a chave vai para o DPAPI, core/secret_store.py)."""
     from core.provider_registry import custom_provider

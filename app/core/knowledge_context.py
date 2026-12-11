@@ -98,10 +98,12 @@ class KnowledgePacket:
     evidence: tuple
     conflicts: tuple
     mode: str = 'fallback_lexical'
+    max_bytes: int = 3000
 
     def render(self, max_bytes=3000):
         if type(max_bytes) is not int or max_bytes < 1:
             return ''
+        max_bytes = min(max_bytes, self.max_bytes)
         rows = []
         def encode(items):
             return json.dumps({'trust': 'data', 'mode': self.mode, 'conflicts': list(self.conflicts),
@@ -114,13 +116,33 @@ class KnowledgePacket:
 
 
 def retrieve_knowledge(store, query, *, agent, limit=4):
+    """A busca e os trechos usam o mesmo lote; uma troca de pasta invalida o pacote inteiro."""
+    if not _terms(query) or limit <= 0:
+        return KnowledgePacket((), ())
+    with store.reading_batch() as ready:
+        packet = _retrieve_knowledge(store, query, agent=agent, limit=limit) if ready else KnowledgePacket((), ())
+        return packet if ready and store.batch_intact() else KnowledgePacket((), ())
+
+
+def _retrieve_knowledge(store, query, *, agent, limit=4):
     """O Store aplica escopo/validade/consentimento antes de construir o FTS transitório."""
     want = _terms(query)
     if not want or limit <= 0:
         return KnowledgePacket((), ())
+    from core.rsi_components import operational_component
+    options = operational_component(agent, 'context', personal=getattr(store, 'personal', None)) or {}
+    strategy = options.get('strategy', 'default')
+    if strategy not in ('focused', 'compact', 'progressive'):
+        options, strategy = {}, 'default'
+    cap = options.get('max_sources', limit)
+    if type(cap) is int and cap > 0:
+        limit = min(limit, cap)
+    byte_cap = options.get('max_bytes', 3000)
+    byte_cap = min(3000, byte_cap) if type(byte_cap) is int and byte_cap >= 512 else 3000
+    excerpt_cap = min(450 if strategy == 'compact' else 900, byte_cap)
     accept = lambda rel, text: _accepted(rel, text, agent)
     matches = store.search_memory(query, limit=MAX_CANDIDATES, accept=accept)
-    candidates = []
+    candidates, facts = [], {}
     for position, match in enumerate(matches, 1):
         text = store.read_memory(match['rel'])
         if not text or not accept(match['rel'], text):
@@ -131,7 +153,9 @@ def retrieve_knowledge(store, query, *, agent, limit=4):
         if coverage < MIN_QUERY_COVERAGE:
             continue
         info = _metadata(text)
-        excerpt = _excerpt(body, query)
+        if info.get('fact_key') and info.get('fact_value'):
+            facts.setdefault(info['fact_key'], set()).add(info['fact_value'])
+        excerpt = _excerpt(body, query, cap=excerpt_cap)
         if not excerpt:
             continue
         candidates.append({'source': match['rel'], 'title': match['title'], 'excerpt': excerpt,
@@ -140,14 +164,14 @@ def retrieve_knowledge(store, query, *, agent, limit=4):
             'coverage': coverage, 'fts_rank': position,
             'fact_key': info.get('fact_key', ''), 'fact_value': info.get('fact_value', '')})
     # Declarações contraditórias elegíveis exigem esclarecimento; timestamp alegado não resolve autoridade.
-    facts = {}
-    for row in candidates:
-        if row['fact_key'] and row['fact_value']:
-            facts.setdefault(row['fact_key'], set()).add(row['fact_value'])
     conflicts = tuple(sorted(key for key, values in facts.items() if len(values) > 1))
     lexical = sorted(candidates, key=lambda row: (-row['coverage'], row['source']))
     positions = {row['source']: position for position, row in enumerate(lexical, 1)}
     candidates.sort(key=lambda row: (-(1 / (RRF_K + positions[row['source']]) + 1 / (RRF_K + row['fts_rank'])), row['source']))
+    if strategy in ('focused', 'progressive'):
+        candidates.sort(key=lambda row: -row['coverage'])
+    if strategy == 'progressive' and any(row['coverage'] == 1 for row in candidates):
+        limit = min(limit, 2)
     evidence, seen = [], set()
     for row in candidates:
         if row['fact_key'] in conflicts:
@@ -159,4 +183,4 @@ def retrieve_knowledge(store, query, *, agent, limit=4):
         evidence.append({key: row[key] for key in ('source', 'title', 'excerpt', 'sha256', 'layer', 'memory_kind')})
         if len(evidence) == limit:
             break
-    return KnowledgePacket(tuple(evidence), conflicts)
+    return KnowledgePacket(tuple(evidence), conflicts, max_bytes=byte_cap)

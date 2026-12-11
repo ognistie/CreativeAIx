@@ -3,6 +3,7 @@ import { Button, Spinner, StatusDot } from "../components/ui";
 import { core } from "../lib/host";
 import { useCoreEvent, useCoreStatus } from "../lib/useCore";
 import { ModelProviders } from "./ModelProviders";
+import { ConnectedMcpServers } from "./ConnectedMcpServers";
 import { Row, Section, Switch } from "./Page";
 
 // SettingsView: execucao, voz, interface, instrucoes e atalhos (desktop/data/settings.json via saveSettings).
@@ -99,6 +100,7 @@ export function GeneralSettings() {
       </Section>
 
       {status === "open" && <ModelProviders />}
+      {status === "open" && <ConnectedMcpServers />}
 
       {!s ? (
         <Spinner />

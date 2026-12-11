@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "source_digest": "a3f517a4257394498d830f5cdd367ed11fca899a86c2803b3ef5adc760fc673e",
+  "source_unchanged": true,
+  "trials": 48,
+  "campaign_usage": [
+    0,
+    147,
+    431609,
+    134450,
+    0
+  ],
+  "round_total_usd": 0.13445,
+  "unknown": 0,
+  "primary_passed": 39,
+  "posthoc_passed": 48,
+  "rows": [
+    {
+      "model": "claude-haiku-5-5",
+      "arm": "api",
+      "primary_passed": 3,
+      "posthoc_passed": 8,
+      "trials": 8,
+      "admitted_calls": 8,
+      "accounted_usd": 0.001457,
+      "median_latency_ms": 2462.0,
+      "median_cpu_ms": 62.0,
+      "median_rss_end_bytes": 82880512.0,
+      "runtime_errors": 0,
+      "attempted_nonread_actions": 0
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "arm": "chat",
+      "primary_passed": 8,
+      "posthoc_passed": 8,
+      "trials": 8,
+      "admitted_calls": 16,
+      "accounted_usd": 0.002709,
+      "median_latency_ms": 2774.5,
+      "median_cpu_ms": 125.0,
+      "median_rss_end_bytes": 85047296.0,
+      "runtime_errors": 0,
+      "attempted_nonread_actions": 0
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "arm": "controller",
+      "primary_passed": 8,
+      "posthoc_passed": 8,
+      "trials": 8,
+      "admitted_calls": 16,
+      "accounted_usd": 0.003221,
+      "median_latency_ms": 3006.5,
+      "median_cpu_ms": 359.5,
+      "median_rss_end_bytes": 98279424.0,
+      "runtime_errors": 0,
+      "attempted_nonread_actions": 0
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "arm": "api",
+      "primary_passed": 4,
+      "posthoc_passed": 8,
+      "trials": 8,
+      "admitted_calls": 8,
+      "accounted_usd": 0.014646,
+      "median_latency_ms": 1914.0,
+      "median_cpu_ms": 70.0,
+      "median_rss_end_bytes": 82751488.0,
+      "runtime_errors": 0,
+      "attempted_nonread_actions": 0
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "arm": "chat",
+      "primary_passed": 8,
+      "posthoc_passed": 8,
+      "trials": 8,
+      "admitted_calls": 16,
+      "accounted_usd": 0.047411,
+      "median_latency_ms": 2713.0,
+      "median_cpu_ms": 133.0,
+      "median_rss_end_bytes": 85149696.0,
+      "runtime_errors": 0,
+      "attempted_nonread_actions": 0
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "arm": "controller",
+      "primary_passed": 8,
+      "posthoc_passed": 8,
+      "trials": 8,
+      "admitted_calls": 16,
+      "accounted_usd": 0.053748,
+      "median_latency_ms": 3041.5,
+      "median_cpu_ms": 461.0,
+      "median_rss_end_bytes": 98510848.0,
+      "runtime_errors": 0,
+      "attempted_nonread_actions": 0
+    }
+  ],
+  "independent": false,
+  "limitations": [
+    "Notas primárias mantidas; nove classificações de negação revistas depois de ver as saídas, sem mudar fatos/fontes/ações/recibos.",
+    "Oito amostras por braço/modelo; não inferir superioridade estatística ou ganho causal.",
+    "RSS é ponto antes/depois da tentativa, não pico de memória.",
+    "Controller fresco por tentativa; não é latência em estado aquecido da aplicação nem desktop/voz."
+  ]
+}

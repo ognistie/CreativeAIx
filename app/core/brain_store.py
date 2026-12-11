@@ -315,6 +315,10 @@ class BrainStore:
             if not note_eligible(rel, text, personal=personal, approved=receipt is not None,
                                  origin_session=receipt.get('session') if receipt else None):
                 return ""
+            if personal:
+                from core.file_egress import track
+                import hashlib
+                track(str(path), identity=before, content_digest=hashlib.sha256(raw).hexdigest())
             return prompt_text(text)
         except (OSError, ValueError, UnicodeDecodeError):
             return ""

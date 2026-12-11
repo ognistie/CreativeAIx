@@ -1,6 +1,11 @@
 # Arquitetura do Creative AIx
 
-Estado revisado em 2026-11-26 (versão `0.1.0-internal`). Um app só: `python app/main.py`.
+Estado revisado em 2026-12-11 (versão `0.1.0-internal`). Um app só: `python app/main.py`.
+
+O [incremento cognitivo de 10/12](cognitive-evolution-2026-12-10.md) registra experiências pessoais com recibos,
+workflow TXT qualificado, confiabilidade do Chat, leitura por snapshot e MCP somente leitura.
+O [fechamento local de 11/12](cognitive-completion-2026-12-11.md) amplia workflows nativos, RSI tipado,
+consentimento por arquivo, janelas documentais e integrações MCP na interface, com limites e dependências externos explícitos.
 
 Incrementos e evidências da evolução operacional: [harness-evolution.md](harness-evolution.md).
 O [observatório cognitivo](cognitive-observatory.md) documenta as regiões 3D, eventos observados, replay e seus limites de evidência.
@@ -91,6 +96,8 @@ A integração entre conversa, visão, resultados e seus limites está em [voice
 | Histórico de execuções | `desktop/data/history.jsonl` | ignorado pelo git |
 | Segundo cérebro | `vault/` (fábrica) + `Documentos/AI Farm Agent` (pessoal) | `core/brain_store.py`; escrita só na camada pessoal |
 | Planos aprendidos | `memory/learned_plans.json` | `core/learned_plans.py`: um tipo de pedido com 3 sucessos seguidos e o mesmo plano passa a rodar sem chamar o Maestro; uma falha rebaixa o molde e duas o bloqueiam; políticas e porta de efeitos valem sempre; `learning.autopilot` desliga |
+| Workflows aprendidos | seção `workflows` da mesma loja | `core/learned_workflows.py`: contrato `read-file-v1`, três execuções distintas e dois caminhos de entrada; TTL de 30 dias; versões incompatíveis e falhas suspendem reprodução; sem texto de arquivos ou caminhos concretos persistidos |
+| Experiência episódica | camada pessoal, `40 Execucoes/` | `core/experience.py`: sucesso operacional, objetivo comprovado, recibos, dependências e uso; `Observadas` não equivale a `Sucesso`. Origem fornecida pelo host fora do Markdown permite recuperação apenas na sessão elegível |
 | Preferências e Harness | `core/user_settings.py`, `core/harness.py` | validados por esquema |
 | Documentos entregues (PDF, DOCX, XLSX) | `%LOCALAPPDATA%/CreativeAIx/artifacts/<sessão>/<execução>/<id>/` | `core/document_model.py` (manifesto v2 e renderizadores), `core/document_artifact.py` (registro com recibo SHA-256, acesso só por id e sessão); ver [Entrega A](entrega-a-artifact-engineering.md) |
 | Análise de fontes | leitura local, nada enviado nem executado | `core/source_analysis.py` (mapa, módulos, relações, riscos com arquivo:linha, cobertura), `core/source_report.py`; ver [Entrega B](entrega-b-source-intelligence.md) |

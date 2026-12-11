@@ -12,11 +12,13 @@ from time import monotonic, sleep
 
 
 @contextmanager
-def native_workspace():
-    directory = tempfile.TemporaryDirectory(prefix="caix-native-")
+def native_workspace(parent=None):
+    directory = tempfile.TemporaryDirectory(prefix="caix-native-", dir=parent)
     try:
         yield directory.name
     finally:
+        if parent is not None and Path(directory.name).resolve().parent != Path(parent).resolve():
+            raise ValueError('Fixture fora do workspace indicado; limpeza recusada.')
         deadline = monotonic() + 8
         while True:
             try:
@@ -33,7 +35,8 @@ def main():
     if sys.platform != "win32":
         raise SystemExit("Esta validação usa Windows.")
     repo = Path(__file__).resolve().parents[2]
-    with native_workspace() as temp:
+    completion = '--completion' in sys.argv
+    with native_workspace(repo if completion else None) as temp:
         root = Path(temp)
         folders = ("app/agents", "app/core", "app/desktop", "app/design", "vault", "ui/dist")
         for folder in folders:
@@ -44,6 +47,8 @@ def main():
         for file in ("app/scripts/snapshot_web_ui.py", "app/scripts/native_read_resume_probe.py", "app/scripts/native_artifact_probe.py", "app/scripts/cleanup_old_files.py", "app/mcp_server.py",
                      "app/memory/__init__.py", "app/memory/workflow_store.py"):
             shutil.copy2(repo / file, root / file)
+        if completion:
+            shutil.copy2(repo / 'app/scripts/native_completion_probe.py', root / 'app/scripts/native_completion_probe.py')
         (root / "config.yaml").write_text("privacy:\n  offline: true\n", encoding="utf-8")
         profile = root / "profile"
         for name in ("local", "roaming", "docs"):
@@ -56,7 +61,7 @@ def main():
                    TMP=temp, TEMP=temp, PYTHONIOENCODING="utf-8", QT_QPA_PLATFORM="offscreen",
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
         args = [str(root / "app/scripts/snapshot_web_ui.py"), str(root / "shots")]
-        args.extend(flag for flag in ("--read-resume", "--workbook-recovery", "--artifact-delivery") if flag in sys.argv)
+        args.extend(flag for flag in ("--read-resume", "--workbook-recovery", "--artifact-delivery", '--completion') if flag in sys.argv)
         script = (
             "import sys,runpy; "
             f"sys.path.insert(0,{str(root / 'app')!r}); "
@@ -64,6 +69,7 @@ def main():
             "hotkey.GlobalHotkey.start_and_wait=lambda self,timeout=2.0:False; "
             "from core import paths; "
             f"paths.known_folder=lambda key:{str(profile / 'docs')!r}; "
+            + (f"from scripts.native_completion_probe import prepare; prepare({str(root)!r}); " if completion else '') +
             f"sys.argv={args!r}; "
             "runpy.run_path(sys.argv[0],run_name='__main__')"
         )

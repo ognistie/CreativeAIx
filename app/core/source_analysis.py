@@ -336,6 +336,8 @@ def analyze_source(source, *, should_stop=lambda: False, max_files=None, max_tot
         try:
             data, identity = _read(path, root)
             text = data.decode("utf-8-sig")
+            from core.file_egress import track
+            track(str(path), identity=identity, content_digest=hashlib.sha256(data).hexdigest())
         except (ValueError, UnicodeDecodeError, OSError):
             cov.not_read.append(rel)
             cov.exclude("ilegível como texto UTF-8 ou alterado durante a leitura", rel)

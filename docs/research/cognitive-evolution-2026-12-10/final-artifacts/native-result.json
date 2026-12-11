@@ -1,0 +1,21 @@
+{
+  "ok": false,
+  "out": "perfil sintético descartável",
+  "shots": [
+    "splash.png",
+    "task.png",
+    "history.png",
+    "activity.png",
+    "brain.png",
+    "journal.png",
+    "library.png",
+    "lab.png",
+    "settings.png",
+    "mini.png"
+  ],
+  "missing": [],
+  "console": [],
+  "core": "open",
+  "source_outcome": "partial",
+  "artifact_delivery": "card_not_visible"
+}

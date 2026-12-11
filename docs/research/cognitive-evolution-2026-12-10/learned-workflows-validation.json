@@ -1,0 +1,21 @@
+{
+  "suites": [
+    "tests.test_learned_workflows",
+    "tests.test_learned_plans",
+    "tests.test_memory_consolidation_readers",
+    "tests.test_goal_integrity",
+    "tests.test_direct_file_plans"
+  ],
+  "tests": 52,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 2.672,
+  "successful": true,
+  "paid_calls": 0,
+  "limits": [
+    "Workflow read-file-v1: uma leitura TXT local integral",
+    "Controller e executor reais com modelo proibido; ambiente e dependencias de interface substituidos na fixture",
+    "Nao mede ganho causal contra baseline com modelo real"
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "origin": "paired_public_factory_queries",
+  "independent": false,
+  "parallel_workload": false,
+  "cases": [
+    {
+      "query": "contexto seletivo continuidade",
+      "baseline": {
+        "milliseconds": 184.178,
+        "roots_checks": 3,
+        "sources": [
+          "90 Sistema/Conhecimento/Contexto seletivo.md"
+        ],
+        "conflicts": []
+      },
+      "candidate": {
+        "milliseconds": 174.221,
+        "roots_checks": 3,
+        "sources": [
+          "90 Sistema/Conhecimento/Contexto seletivo.md"
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "query": "avaliação resultado evidência",
+      "candidate": {
+        "milliseconds": 170.227,
+        "roots_checks": 3,
+        "sources": [
+          "90 Sistema/Conhecimento/Avaliação por resultado.md"
+        ],
+        "conflicts": []
+      },
+      "baseline": {
+        "milliseconds": 174.213,
+        "roots_checks": 3,
+        "sources": [
+          "90 Sistema/Conhecimento/Avaliação por resultado.md"
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "query": "interoperabilidade MCP",
+      "baseline": {
+        "milliseconds": 165.685,
+        "roots_checks": 3,
+        "sources": [
+          "90 Sistema/Conhecimento/Interoperabilidade MCP.md"
+        ],
+        "conflicts": []
+      },
+      "candidate": {
+        "milliseconds": 175.209,
+        "roots_checks": 3,
+        "sources": [
+          "90 Sistema/Conhecimento/Interoperabilidade MCP.md"
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "query": "ler arquivo texto",
+      "candidate": {
+        "milliseconds": 178.205,
+        "roots_checks": 3,
+        "sources": [
+          "00 Maestro/Mapa de roteamento.md",
+          "70 Dicionario/Formas de pedir.md",
+          "70 Dicionario/Termos de computador.md"
+        ],
+        "conflicts": []
+      },
+      "baseline": {
+        "milliseconds": 184.152,
+        "roots_checks": 5,
+        "sources": [
+          "00 Maestro/Mapa de roteamento.md",
+          "70 Dicionario/Formas de pedir.md",
+          "70 Dicionario/Termos de computador.md"
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "query": "planilha vendas região",
+      "baseline": {
+        "milliseconds": 223.104,
+        "roots_checks": 13,
+        "sources": [
+          "70 Dicionario/Termos de computador.md"
+        ],
+        "conflicts": []
+      },
+      "candidate": {
+        "milliseconds": 199.239,
+        "roots_checks": 3,
+        "sources": [
+          "70 Dicionario/Termos de computador.md"
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "query": "pesquisa científica fontes",
+      "candidate": {
+        "milliseconds": 216.853,
+        "roots_checks": 3,
+        "sources": [
+          "70 Dicionario/Termos de computador.md"
+        ],
+        "conflicts": []
+      },
+      "baseline": {
+        "milliseconds": 230.899,
+        "roots_checks": 21,
+        "sources": [
+          "70 Dicionario/Termos de computador.md"
+        ],
+        "conflicts": []
+      }
+    }
+  ],
+  "same_sources_and_conflicts": true,
+  "limits": [
+    "Seis consultas públicas, mesma máquina, ordem alternada; sem inferência.",
+    "Redução de conferências não comprova ganho de latência do sistema ou inteligência."
+  ]
+}

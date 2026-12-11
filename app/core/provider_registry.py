@@ -100,10 +100,10 @@ def custom_provider(name: str, row: dict) -> Optional[Provider]:
 def _custom() -> dict[str, Provider]:
     """providers.custom no config.yaml e os criados em Configurações > Modelos (settings.json)."""
     from core.config import get_config
-    from core.user_settings import PATH, load
+    from core.user_settings import provider_rows
     rows = dict(get_config().get("providers.custom", {}) or {})
     try:
-        rows.update(load(PATH).get("custom_providers", {}))
+        rows.update(provider_rows())
     except Exception:
         pass
     out = {}

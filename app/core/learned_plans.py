@@ -322,6 +322,39 @@ class LearnedPlans:
     def __init__(self, path: Optional[Path] = None):
         self.path = Path(path or STORE)
 
+    def workflow_for(self, task: str) -> Optional[dict]:
+        """Contrato de passos qualificado pelo host, separado das rotas do Maestro."""
+        if not _enabled():
+            return None
+        from core.learned_workflows import select
+        with _lock:
+            return select(_load(self.path), task)
+
+    def observe_workflow(self, task, plan, run, steps, *, success, replayed=False):
+        if not _enabled():
+            return None
+        from core.learned_workflows import observe
+        with _lock:
+            data = _load(self.path)
+            state = observe(data, task, plan, run, steps, success=success, replayed=replayed)
+            if state is not None:
+                _save(self.path, data)
+            return state
+
+    def workflow_entries(self) -> list[dict]:
+        from core.learned_workflows import summaries
+        with _lock:
+            return summaries(_load(self.path))
+
+    def forget_workflow(self, workflow_id: str) -> bool:
+        with _lock:
+            data = _load(self.path)
+            entries = data.get('workflows')
+            if not isinstance(entries, dict) or entries.pop(workflow_id, None) is None:
+                return False
+            _save(self.path, data)
+            return True
+
     # Leitura: plano pronto para um pedido novo, se o molde já foi promovido
     def plan_for(self, task: str) -> Optional[dict]:
         if not _enabled() or depends_on_context(task):

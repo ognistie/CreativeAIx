@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "source_digest": "a3f517a4257394498d830f5cdd367ed11fca899a86c2803b3ef5adc760fc673e",
+  "source_unchanged": true,
+  "baseline_module": "db4edaa38dd130c390f985f845dc492eb3b8605c:app/core/headless.py",
+  "scope": "ablação do compilador; políticas e executor comuns atuais",
+  "cases": [
+    {
+      "case": 0,
+      "old_requires_model_planning": true,
+      "new_compiles_locally": true,
+      "new_postconditions_verified": true,
+      "paid_calls_old": 0,
+      "paid_calls_new": 0
+    },
+    {
+      "case": 1,
+      "old_requires_model_planning": true,
+      "new_compiles_locally": true,
+      "new_postconditions_verified": true,
+      "paid_calls_old": 0,
+      "paid_calls_new": 0
+    },
+    {
+      "case": 2,
+      "old_requires_model_planning": true,
+      "new_compiles_locally": true,
+      "new_postconditions_verified": true,
+      "paid_calls_old": 0,
+      "paid_calls_new": 0
+    },
+    {
+      "case": 3,
+      "old_requires_model_planning": true,
+      "new_compiles_locally": true,
+      "new_postconditions_verified": true,
+      "paid_calls_old": 0,
+      "paid_calls_new": 0
+    },
+    {
+      "case": 4,
+      "old_requires_model_planning": true,
+      "new_compiles_locally": true,
+      "new_postconditions_verified": true,
+      "paid_calls_old": 0,
+      "paid_calls_new": 0
+    }
+  ],
+  "local_compilation_before": 0,
+  "local_compilation_after": 5,
+  "measured_paid_call_reduction": 0,
+  "limits": [
+    "Cinco casos públicos simples; sem generalização ou holdout.",
+    "Baseline sem autorização de modelos recusa; não foi executada com modelo.",
+    "Comprova cobertura de compilação local, não economia medida de chamadas pagas nem efeito de aprendizado."
+  ],
+  "independent": false
+}

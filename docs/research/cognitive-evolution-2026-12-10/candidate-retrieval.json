@@ -1,0 +1,181 @@
+{
+  "consultas": 30,
+  "notas": 15,
+  "rrf_k": 60,
+  "resultados": {
+    "lexical": {
+      "recall@1": 0.8,
+      "recall@3": 0.9,
+      "mrr": 0.85,
+      "sem_resultado": 3
+    },
+    "bm25": {
+      "recall@1": 0.8,
+      "recall@3": 0.933,
+      "mrr": 0.87,
+      "sem_resultado": 1
+    },
+    "atual": {
+      "recall@1": 0.9,
+      "recall@3": 0.9,
+      "mrr": 0.9,
+      "sem_resultado": 3
+    },
+    "rrf": {
+      "recall@1": 0.8,
+      "recall@3": 0.933,
+      "mrr": 0.87,
+      "sem_resultado": 1
+    }
+  },
+  "erros_top1": {
+    "lexical": [
+      {
+        "q": "refatora a função de login e desfaz se quebrar",
+        "top": [],
+        "esperado": "Code/022 - Editar arquivo existente.md"
+      },
+      {
+        "q": "faz um programinha de linha de comando para converter csv",
+        "top": [],
+        "esperado": "Criar script Python.md"
+      },
+      {
+        "q": "gera uma lista de compras e coloca no notepad",
+        "top": [
+          "Desktop/001 - Abrir o Bloco de Notas.md"
+        ],
+        "esperado": "Escrever conteúdo gerado no Bloco de Notas.md"
+      },
+      {
+        "q": "escreve no bloco de notas o texto que eu ditei",
+        "top": [
+          "Escrever conteúdo gerado no Bloco de Notas.md"
+        ],
+        "esperado": "Escrever texto ditado no Bloco de Notas.md"
+      },
+      {
+        "q": "encontra o arquivo contrato.pdf",
+        "top": [
+          "Code/022 - Editar arquivo existente.md"
+        ],
+        "esperado": "File/009 - Encontrar arquivo por nome.md"
+      },
+      {
+        "q": "onde está a planilha chamada orçamento?",
+        "top": [
+          "Criar planilha de gastos com grafico.md"
+        ],
+        "esperado": "File/009 - Encontrar arquivo por nome.md"
+      }
+    ],
+    "bm25": [
+      {
+        "q": "corrige o erro no arquivo main.py do meu projeto",
+        "top": [
+          "Criar script Python.md"
+        ],
+        "esperado": "Code/022 - Editar arquivo existente.md"
+      },
+      {
+        "q": "faz um programinha de linha de comando para converter csv",
+        "top": [
+          "Criar site sobre um tema.md"
+        ],
+        "esperado": "Criar script Python.md"
+      },
+      {
+        "q": "uma landing page em html para minha padaria",
+        "top": [
+          "Desktop/010 - Abrir Excel em branco.md"
+        ],
+        "esperado": "Criar site sobre um tema.md"
+      },
+      {
+        "q": "digita exatamente esta frase no bloco de notas: reunião às 10h",
+        "top": [
+          "Desktop/001 - Abrir o Bloco de Notas.md"
+        ],
+        "esperado": "Escrever texto ditado no Bloco de Notas.md"
+      },
+      {
+        "q": "onde está a planilha chamada orçamento?",
+        "top": [
+          "Criar planilha de gastos com grafico.md"
+        ],
+        "esperado": "File/009 - Encontrar arquivo por nome.md"
+      },
+      {
+        "q": "procura notícias da semana sobre inflação",
+        "top": [
+          "Criar site sobre um tema.md"
+        ],
+        "esperado": "Pesquisar no Google.md"
+      }
+    ],
+    "atual": [
+      {
+        "q": "refatora a função de login e desfaz se quebrar",
+        "top": [],
+        "esperado": "Code/022 - Editar arquivo existente.md"
+      },
+      {
+        "q": "faz um programinha de linha de comando para converter csv",
+        "top": [],
+        "esperado": "Criar script Python.md"
+      },
+      {
+        "q": "onde está a planilha chamada orçamento?",
+        "top": [
+          "Criar planilha de gastos com grafico.md"
+        ],
+        "esperado": "File/009 - Encontrar arquivo por nome.md"
+      }
+    ],
+    "rrf": [
+      {
+        "q": "faz um programinha de linha de comando para converter csv",
+        "top": [
+          "Criar site sobre um tema.md"
+        ],
+        "esperado": "Criar script Python.md"
+      },
+      {
+        "q": "gera uma lista de compras e coloca no notepad",
+        "top": [
+          "Desktop/001 - Abrir o Bloco de Notas.md"
+        ],
+        "esperado": "Escrever conteúdo gerado no Bloco de Notas.md"
+      },
+      {
+        "q": "digita exatamente esta frase no bloco de notas: reunião às 10h",
+        "top": [
+          "Desktop/001 - Abrir o Bloco de Notas.md"
+        ],
+        "esperado": "Escrever texto ditado no Bloco de Notas.md"
+      },
+      {
+        "q": "escreve no bloco de notas o texto que eu ditei",
+        "top": [
+          "Escrever conteúdo gerado no Bloco de Notas.md"
+        ],
+        "esperado": "Escrever texto ditado no Bloco de Notas.md"
+      },
+      {
+        "q": "encontra o arquivo contrato.pdf",
+        "top": [
+          "Code/022 - Editar arquivo existente.md"
+        ],
+        "esperado": "File/009 - Encontrar arquivo por nome.md"
+      },
+      {
+        "q": "onde está a planilha chamada orçamento?",
+        "top": [
+          "Criar planilha de gastos com grafico.md"
+        ],
+        "esperado": "File/009 - Encontrar arquivo por nome.md"
+      }
+    ]
+  },
+  "observacao": "Corpus de desenvolvimento; validação semântica (embeddings) pendente."
+}

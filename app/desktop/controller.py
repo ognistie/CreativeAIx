@@ -304,7 +304,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             print(f"  [Registro de tarefas] falhou: {type(error).__name__}")
 
     def _learn_from_run(self, task, subtasks, run, entry, *, all_success, skipped, learn_source, records,
-                        task_id, goal_verified) -> None:
+                        task_id, goal_verified, workflow_steps=None, workflow=None) -> None:
         """O que a execução ensina, depois dos passos. Nenhuma falha daqui muda o resultado da tarefa.
 
         Rota: agentes + tipo de ação (sem conteúdo), só com objetivo verificado. Plano aprendido: o resultado
@@ -319,6 +319,17 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     self._log("INFO", "MEMORY", f"Rota registrada ({'sucesso' if all_success else 'falha'})")
             except Exception as mem_err:
                 self._log("WARN", "MEMORY", f"Falha ao registrar rota: {mem_err}")
+        if not skipped and workflow_steps is not None:
+            try:
+                from core.learned_plans import get_learned
+                state = get_learned().observe_workflow(task, {'subtasks': subtasks}, run,
+                    workflow_steps.get(1, []), success=all_success, replayed=workflow is not None)
+                if state:
+                    entry['workflow_learning'] = state
+                if workflow is not None:
+                    entry['workflow_id'] = workflow['id']
+            except Exception as workflow_error:
+                self._log('WARN', 'MEMORY', f'Workflow não registrado: {type(workflow_error).__name__}')
         if learn_source is None or not records or skipped \
                 or not (learn_source.get("learned_key") or not learn_source.get("fast_path")):
             return
@@ -352,7 +363,12 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 "primary_path": extracted.get("primary_path"), "url": extracted.get("url")}
 
     @staticmethod
-    def _agent_plan(agent, agent_name, agent_task, original_task, subtask_params, legacy_ctx):
+    def _agent_plan(agent, agent_name, agent_task, original_task, subtask_params, legacy_ctx, *, workflow=None):
+        if workflow is not None and agent_name == 'FILE':
+            from core.learned_workflows import replay_steps
+            steps = replay_steps(workflow, original_task)
+            if steps is not None:
+                return {'steps': steps, 'agent': 'FILE', 'workflow_id': workflow['id']}
         # DESKTOP com app recebe os próprios parâmetros como contexto; os demais, a saída da dependência.
         if agent_name == "DESKTOP" and subtask_params.get("app"):
             return agent.plan({"task": agent_task, "params": subtask_params, "original_task": original_task},
@@ -542,9 +558,13 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             usd = float(config.get("execution.model_budget_usd", 0))
             timeout = float(config.get("execution.run_limit_s", 0))
             cancelled = lambda: not self._alive()
+            from core.lab_budget import current as current_budget
+            outer_budget = current_budget.get()
+            parent_journal = (outer_budget._parent_journal or outer_budget.journal) if outer_budget else None
             budget = Budget(usd, timeout if timeout > 0 else 0,
                             int(config.get("execution.model_call_limit", 30)),
-                            int(config.get("execution.model_token_limit", 300000)), cancelled) if usd > 0 else None
+                            int(config.get("execution.model_token_limit", 300000)), cancelled,
+                            parent_journal=parent_journal) if usd > 0 else outer_budget
             deadline = budget.deadline if budget else time.monotonic() + timeout if timeout > 0 else None
             from core.file_contracts import conversation_roots
             run = RunContext(task, cancelled, deadline, budget, dry_run=dry_run,
@@ -586,7 +606,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             clock = PhaseClock(getattr(self._tls, "queued_at", None))
             self._tls.queued_at, self._tls.phase_clock = None, clock
             from core.memory_types import access_scope
-            with budget_scope(run.budget), activity_scope(trace), phase_scope(clock), access_scope(
+            from core.file_egress import scope as file_egress_scope
+            with file_egress_scope(self.session, lambda question: self._wait_effect(question, False)), \
+                    budget_scope(run.budget), activity_scope(trace), phase_scope(clock), access_scope(
                     self.session.id, allow_personal=config.get('memory.allow_personal_retrieval', False) is True):
                 self._run_inner(task, dry_run, gen_report, run_id, run=run)
         except Exception as error:
@@ -786,11 +808,22 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             resume_plan = ({"analysis": "Retomada de " + resume.task_id + ": " + resume.summary(),
                             "subtasks": [dict(sub) for sub in resume.subtasks], "fast_path": "retomada"}
                            if resume is not None else None)
+            learned_workflow = get_learned().workflow_for(route_task) if learnable and not target else None
+            from core.cognitive_runtime import component, route_plan
+            selected_workflow = component('FILE', 'workflow') if learnable else None
+            preferred_workflow_plan = None
+            if selected_workflow and learned_workflow and selected_workflow['workflow_id'] == learned_workflow['id']:
+                entry['rsi_workflow'] = selected_workflow['workflow_id']
+                preferred_workflow_plan = learned_workflow['plan']
+            rsi_route = route_plan(route_task) if kind == 'new' and not target else None
             plan = resume_plan or (resumable_reads.plan(read_request[1]) if read_request else None) \
                 or (document_workbook.plan() if document_request else None) or ext_plan or artifact_plan \
-                or vault_plan(route_task) or existing_plan(route_task, self.session) \
+                or preferred_workflow_plan or vault_plan(route_task) or rsi_route or existing_plan(route_task, self.session) \
                 or continue_plan(route_task, kind, target, self.session) \
+                or (learned_workflow['plan'] if learned_workflow is not None else None) \
                 or (get_learned().plan_for(route_task) if learnable else None)
+            if learned_workflow is not None and plan is not learned_workflow['plan']:
+                learned_workflow = None
             # Sem atalho nem plano aprendido: a conversa responde (pergunta, analise, leitura de pastas) ou devolve
             # um pedido de acao para o Maestro. "continue" age no que esta aberto e segue direto para os agentes.
             if not plan and chat_on and not artifact_format and kind in ("new", "question"):
@@ -999,6 +1032,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
             self.engine._target_hwnd = None
             entry["runtime"] = {"coordinator": "execute_graph"}
             halted = False
+            workflow_steps = {}
 
             def on_node_state(node, state):
                 nonlocal all_success, halted
@@ -1067,7 +1101,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     except (ValueError, OSError):
                         document_parent_missing.append(document_parent)
 
-                agent_plan = self._agent_plan(agent, agent_name, agent_task, original_task, subtask_params, legacy_ctx)
+                workflow_args = {'workflow': learned_workflow} if learned_workflow is not None else {}
+                agent_plan = self._agent_plan(agent, agent_name, agent_task, original_task, subtask_params, legacy_ctx,
+                                              **workflow_args)
                 if objective_replan:
                     agent_plan = self._recover_plan(run, node, agent, agent_name, agent_plan, agent_task,
                                                     original_task, subtask_params, legacy_ctx, ledger, task_id)
@@ -1120,6 +1156,9 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                     if hasattr(agent, "report_result") and not dry_run:
                         agent.report_result({"task": agent_task}, False)
                     return StageOutcome.FAILED
+
+                from copy import deepcopy
+                workflow_steps[node.id] = deepcopy(agent_steps)
 
                 sub_results = []
                 verified_text = []
@@ -1340,7 +1379,8 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
 
             self._learn_from_run(task, subtasks, run, entry, all_success=all_success, skipped=bool(skipped_steps),
                                  learn_source=learn_source, records=all_records, task_id=task_id,
-                                 goal_verified=all_success and not skipped_steps and assess(run, True).goal_verified)
+                                 goal_verified=all_success and not skipped_steps and assess(run, True).goal_verified,
+                                 workflow_steps=workflow_steps, workflow=learned_workflow)
 
             # NB: o registro de execucoes vive em desktop/history_store.py
             # (gravado no finally desta funcao). Aprendizado de rotas vive
@@ -1451,7 +1491,7 @@ class Controller(ReplyMixin, GateMixin, TelemetryMixin):
                 # entra em 40 Execucoes/Sucesso ou Falhas (consulta futura).
                 if not str(entry.get("error") or "").startswith(("clarification", "limitation")):
                     try:
-                        self._brain.finish(brain_plan, entry, all_records)
+                        self._brain.finish(brain_plan, entry, all_records, run=run)
                     except Exception as brain_err:
                         print(f"  [Brain] Falhou ao registrar: {brain_err}")
 

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "source_digest": "a3f517a4257394498d830f5cdd367ed11fca899a86c2803b3ef5adc760fc673e",
+  "source_unchanged": true,
+  "protocol_sha256": "a69f1098ca0937217d73a36794a0a5df1261e48861457cd8900bd7715c8bef14",
+  "origin": "real_local_files_with_host_contract",
+  "independent": false,
+  "cases": [
+    {
+      "case": 0,
+      "novel_binding": false,
+      "a_verified": true,
+      "c_verified": true,
+      "same_content": true,
+      "a_local_execution_ms": 2.47,
+      "c_local_execution_ms": 2.475,
+      "external_calls_a": 0,
+      "external_calls_c": 0
+    },
+    {
+      "case": 1,
+      "novel_binding": false,
+      "a_verified": true,
+      "c_verified": true,
+      "same_content": true,
+      "a_local_execution_ms": 2.394,
+      "c_local_execution_ms": 2.28,
+      "external_calls_a": 0,
+      "external_calls_c": 0
+    },
+    {
+      "case": 2,
+      "novel_binding": true,
+      "a_verified": true,
+      "c_verified": true,
+      "same_content": true,
+      "a_local_execution_ms": 5.614,
+      "c_local_execution_ms": 2.283,
+      "external_calls_a": 0,
+      "external_calls_c": 0
+    },
+    {
+      "case": 3,
+      "novel_binding": true,
+      "a_verified": true,
+      "c_verified": true,
+      "same_content": true,
+      "a_local_execution_ms": 2.149,
+      "c_local_execution_ms": 4.575,
+      "external_calls_a": 0,
+      "external_calls_c": 0
+    },
+    {
+      "case": 4,
+      "novel_binding": true,
+      "a_verified": true,
+      "c_verified": true,
+      "same_content": true,
+      "a_local_execution_ms": 2.183,
+      "c_local_execution_ms": 2.145,
+      "external_calls_a": 0,
+      "external_calls_c": 0
+    }
+  ],
+  "verified_a": 5,
+  "verified_c": 5,
+  "external_call_reduction": 0,
+  "model_inference": false,
+  "b_knowledge": "measured_separately_by_retrieval_benchmark",
+  "d_rsi": "not_executed_no_supervised_workflow_mutation_contract",
+  "limits": [
+    "Cinco tarefas públicas simples; três caminhos novos, sem generalização semântica.",
+    "A baseline de leitura já usa executor local, sem inferência.",
+    "Tempos medem só a execução local; não incluem planejamento ou busca do workflow.",
+    "Não mede benefício cognitivo, qualidade de modelo, holdout ou RSI."
+  ]
+}

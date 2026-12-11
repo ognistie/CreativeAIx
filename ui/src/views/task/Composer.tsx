@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 import { useVoice } from "../../lib/stores";
 import { core, inApp, pickFiles, pickFolder } from "../../lib/host";
 import { parseSlash, SLASH_COMMANDS, slashMatches, toolName, withTool, type SlashTool } from "../../lib/slash";
+import { AttachmentError, messageWithAttachments } from "../../lib/messageAttachments";
 
 // Editor da memoria dos agentes (o mesmo do Lab), carregado so quando a pessoa abre: nao pesa na conversa
 const AgentMemoryDialog = lazy(() => import("../lab/AgentMemoryDialog"));
@@ -66,7 +67,7 @@ export function Composer({
   compact?: boolean;
   home?: boolean;
   placeholder?: string;
-  onSubmit: (text: string, opts: ComposerOptions) => void;
+  onSubmit: (text: string, opts: ComposerOptions) => void | Promise<void>;
   autoFocus?: boolean;
   prefill?: { text: string; at: number } | null;
 }) {
@@ -80,7 +81,10 @@ export function Composer({
   const input = useRef<HTMLTextAreaElement>(null);
   const voice = useVoice();
   const recording = voice.state === "recording";
-  const canSend = !running && text.trim().length > 0;
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const [sendError, setSendError] = useState("");
+  const canSend = !running && !sending && text.trim().length > 0;
   const [recSeconds, setRecSeconds] = useState(0);
   const [attachments, setAttachments] = useState<string[]>([]);
   const [auth, setAuth] = useState<AuthMode | null>(null);
@@ -93,6 +97,7 @@ export function Composer({
   useEffect(() => setMenuIndex(0), [matches.length]);
 
   const addFiles = (paths: string[]) => {
+    if (sendingRef.current) return;
     setAttachments((cur) => [...cur, ...paths.filter((p) => p && !cur.includes(p))].slice(-6));
     input.current?.focus();
   };
@@ -125,6 +130,8 @@ export function Composer({
 
   /** Texto digitado: "/codex " no inicio vira a ficha da ferramenta e sai do texto. */
   function onText(value: string) {
+    if (sendingRef.current) return;
+    setSendError("");
     const parsed = compact ? null : parseSlash(value);
     if (parsed && /\s/.test(value.slice(parsed.tool.length + 1, parsed.tool.length + 2))) {
       setTool(parsed.tool);
@@ -135,40 +142,45 @@ export function Composer({
   }
 
   const chooseTool = (t: SlashTool) => {
+    if (sendingRef.current) return;
     setTool(t);
     setText((cur) => (slashMatches(cur).length ? "" : cur));
     requestAnimationFrame(() => input.current?.focus());
   };
 
   const clearTool = () => {
+    if (sendingRef.current) return;
     setTool(null);
     setFolder("");
     input.current?.focus();
   };
 
   const askFolder = async () => {
+    if (sendingRef.current) return;
     const picked = await pickFolder().catch(() => "");
     if (picked) setFolder(picked);
     input.current?.focus();
   };
 
   const send = async () => {
-    if (!canSend) return;
-    let t = withTool(text, tool, folder);
-    if (attachments.length) {
-      // Os anexos ficam na conversa (o assistente pode ler) e o pedido cita o caminho para os agentes
-      try {
-        const ok = (await core().call("attachFiles", JSON.stringify(attachments))) as string[];
-        if (ok.length) t += ["", "", "Arquivos anexados:", ...ok.map((x) => `- ${x}`)].join("\n");
-      } catch {
-        /* sem anexos: o pedido segue so com o texto */
-      }
+    if (!canSend || sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setSendError("");
+    try {
+      const t = await messageWithAttachments(withTool(text, tool, folder), attachments,
+        (paths) => core().call("attachFiles", JSON.stringify(paths)));
+      await onSubmit(t, { dryRun, report });
       setAttachments([]);
+      setText("");
+      // A ferramenta vale só para este pedido; a pasta continua disponível para o próximo.
+      setTool(null);
+    } catch (error) {
+      setSendError(error instanceof AttachmentError ? error.message : "Não foi possível enviar o pedido. Tente novamente.");
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
     }
-    onSubmit(t, { dryRun, report });
-    setText("");
-    // A ferramenta vale so para este pedido; a pasta fica, porque o proximo pedido costuma ser no mesmo projeto
-    setTool(null);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -293,6 +305,7 @@ export function Composer({
               ref={input}
               rows={1}
               value={text}
+              disabled={sending}
               autoFocus={autoFocus}
               onChange={(e) => onText(e.target.value)}
               onKeyDown={onKeyDown}
@@ -311,13 +324,14 @@ export function Composer({
           </div>
         )}
         {voice.error && <p className="px-4 pb-1 text-sm text-bad-ink">{voice.error}</p>}
+        {sendError && <p role="alert" className="px-4 pb-1 text-sm text-bad-ink">{sendError}</p>}
         {attachments.length > 0 && (
           <ul className="flex flex-wrap gap-1.5 px-3 pb-1" aria-label="Anexos">
             {attachments.map((f) => (
               <li key={f} className="animate-pop flex items-center gap-1.5 rounded-full bg-chip py-1 pl-2.5 pr-1 text-xs text-fg" title={f}>
                 <Icon name="file" size={12} />
                 <span className="max-w-[180px] truncate">{baseName(f)}</span>
-                <button type="button" aria-label={`Remover ${f}`} onClick={() => setAttachments((c) => c.filter((x) => x !== f))} className="grid size-5 place-items-center rounded-full hover:bg-hover">
+                <button type="button" disabled={sending} aria-label={`Remover ${f}`} onClick={() => setAttachments((c) => c.filter((x) => x !== f))} className="grid size-5 place-items-center rounded-full hover:bg-hover">
                   <Icon name="x" size={10} />
                 </button>
               </li>
@@ -327,7 +341,7 @@ export function Composer({
         <div className="flex items-center gap-1.5 px-2.5 pb-2.5 pt-1.5">
           {full && inApp && (
             <Hint text="Anexar arquivos">
-              <IconButton icon="plus" label="Anexar arquivos" flat className="size-7" onClick={() => void pickFiles().then(addFiles)} />
+              <IconButton icon="plus" label="Anexar arquivos" flat disabled={sending} className="size-7" onClick={() => void pickFiles().then(addFiles)} />
             </Hint>
           )}
           {full && a && (
@@ -340,7 +354,7 @@ export function Composer({
           )}
           {full && (
             <>
-              <TogglePill checked={dryRun} onCheckedChange={setDryRun} icon="eye" aria-label="Simular" title="Simular: só planeja, sem executar nada" className="shrink-0 whitespace-nowrap">
+              <TogglePill disabled={sending} checked={dryRun} onCheckedChange={setDryRun} icon="eye" aria-label="Simular" title="Simular: só planeja, sem executar nada" className="shrink-0 whitespace-nowrap">
                 <span className="hidden @xl:inline">Simular</span>
               </TogglePill>
               <TogglePill checked={report} onCheckedChange={setReport} icon="file-text" aria-label="Relatório" title="Relatório: gera um relatório ao terminar" className="shrink-0 whitespace-nowrap">
@@ -377,7 +391,7 @@ export function Composer({
               type="button"
               onClick={() => void send()}
               disabled={!canSend}
-              aria-label="Enviar pedido"
+              aria-label={sending ? "Enviando pedido" : "Enviar pedido"}
               className="press motion-normal grid size-[34px] shrink-0 place-items-center rounded-full bg-primary text-fg-inverse transition-[opacity,transform] disabled:scale-95 disabled:opacity-30"
             >
               <Icon name="arrow-up" size={16} weight={2} />

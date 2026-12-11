@@ -1,0 +1,708 @@
+
+=== Maestro ambiguity gate (cenarios A e J) ===
+OK   | ambiguo: 'deixa rodando' | detectou=True
+OK   | ambiguo: 'deixa o projeto rodando' | detectou=True
+OK   | ambiguo: 'atualiza o relatorio do mes passado' | detectou=True
+OK   | ambiguo: 'manda pra ela' | detectou=True
+OK   | ambiguo: '' | detectou=True
+OK   | claro:   'crie um arquivo python que renomeia imagens' | passou_clean=True
+OK   | claro:   'pesquise no google sobre Palmeiras' | passou_clean=True
+OK   | claro:   'abra o vs code na pasta meu-projeto' | passou_clean=True
+OK   | claro:   "envie 'oi' para Joao no Teams" | passou_clean=True
+
+9/9 passou
+
+=== workflow_store quarantine ===
+[workflow_store] quarentena ativa: C:\Users\Guilherme\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{f0443048-dbe7-4158-aa47-b786b75b49e2}\Temp\tmp44btsijn\workflows\.corrupted (Expecting value: line 1 column 20 (char 19))
+OK   | arquivo truncado movido para .corrupted/
+OK   | arquivo valido nao foi tocado
+OK   | arquivo truncado nao esta mais em workflows/
+
+=== WebAgent circuit-breaker (cenarios B e L) ===
+OK   | apos 3 falhas seguidas = tentativa 4 (circuito aberto)
+OK   | 5 execucoes com sucesso seguidas = sempre tentativa 1 ([1, 1, 1, 1, 1])
+
+=== Auto-installer: AST vs regex (bug Instalando database) ===
+OK   | top-level capturado: ['os', 'subprocess', 'webbrowser']
+OK   | database/utils dentro de string NAO foram capturados
+
+=== CodeAgent v20 (validacao + replace os.startfile + multi-file) ===
+OK   | detecta tarefa 'sistema python'
+OK   | NAO detecta tarefa de site como 'sistema python'
+OK   | conta 5 arquivos .py num creator multi-file
+OK   | conta 1 arquivo .py num creator solo
+OK   | detecta os.startfile(*.html) no creator
+OK   | substitui os.startfile por webbrowser.open
+OK   | nao substitui os.startfile para .pdf (so .html)
+
+7/7 passou
+
+=== Detector de programa inline (Tkinter/Flask) ===
+OK   | Tkinter inline detectado (Tkinter mainloop)
+OK   | Creator script com file writes NAO foi marcado como inline
+OK   | Flask inline detectado (Flask/FastAPI app.run)
+OK   | detecta 'python+tkinter' como py task
+OK   | NAO detecta site como py task
+
+5/5 passou
+
+=== CodeAgent effort por complexidade ===
+OK   | {'complexity': 'prototype', 'needs_sonnet': False} => medium
+OK   | {'complexity': 'small', 'needs_sonnet': False} => medium
+OK   | {'complexity': 'small', 'needs_sonnet': True} => high
+OK   | {'complexity': 'medium', 'needs_sonnet': False} => high
+OK   | {'complexity': 'professional', 'needs_sonnet': True} => high
+
+5/5 passou
+
+=== workflow_store v6 (rotas sem conteudo) ===
+OK   | mesma tarefa 2x = 1 arquivo (upsert)
+OK   | contador de sucesso incrementa
+OK   | valores dos params/subtask nao sao gravados
+OK   | rota guarda so os NOMES dos params
+OK   | rota reaproveitada para tema diferente (estrutura igual)
+OK   | sugestao sem tema antigo: 'CODE(create_file)'
+OK   | tarefa sem relacao nao recebe sugestao
+OK   | rota multi-agente preservada: 'WEB(search) -> DESKTOP(teams/send_message)'
+OK   | rota que falha mais do que funciona nao e sugerida
+OK   | formato antigo (v5) ignorado
+
+10/10 passou
+
+=== DataAgent skills ===
+OK   | tipo 'crie planilha de vendas do Q1'                    => vendas
+OK   | tipo 'planilha de gastos do mes'                        => gastos
+OK   | tipo 'lista de contatos dos clientes'                   => contatos
+OK   | tipo 'controle de estoque do almoxarifado'              => inventario
+OK   | tipo 'boletim dos alunos da turma B'                    => alunos
+OK   | tipo 'agendamento de consultas medicas'                 => agendamento
+OK   | tipo 'planilha qualquer'                                => None
+OK   | chart 'crie planilha com grafico de barras'    => True
+OK   | chart 'planilha com visualizacao'              => True
+OK   | chart 'lista simples'                          => False
+OK   | formulas 'planilha que some o total e calcule a media'      => {'AVERAGE', 'SUM'}
+OK   | formulas 'contar quantos produtos por categoria'            => {'COUNT/COUNTIF'}
+OK   | formulas 'planilha sem formula'                             => set()
+
+13/13 passou
+
+=== FileAgent skills + safety ===
+OK   | 'organize meus downloads por tipo'                 => op=organize destr=False
+OK   | 'mover fotos para Backup'                          => op=move destr=False
+OK   | 'copiar arquivos para o pendrive'                  => op=copy destr=False
+OK   | 'deletar todos os arquivos antigos'                => op=delete destr=True
+OK   | 'renomear imagens em lote'                         => op=rename destr=False
+OK   | 'encontrar arquivos duplicados'                    => op=find_duplicates destr=False
+OK   | 'compactar pasta projetos'                         => op=archive destr=False
+OK   | confirm 'delete tudo, confirma'             => True
+OK   | confirm 'delete tudo, tenho certeza'        => True
+OK   | confirm 'delete tudo'                       => False
+OK   | confirm 'apague esses arquivos'             => False
+OK   | sensivel 'delete c:\\windows\\system32'      => True
+OK   | sensivel 'delete /etc/passwd'                => True
+OK   | sensivel 'delete ~/Downloads/lixo'           => False
+OK   | sensivel 'delete C:/Users'                   => True
+
+15/15 passou
+
+=== MemoryAgent policies ===
+OK   | should ''                                                 => False (tarefa vazia)
+OK   | should 'oi'                                               => False (tarefa curta (1 palavras))
+OK   | should 'test'                                             => False (tarefa curta (1 palavras))
+OK   | should 'hello world test'                                 => False (parece prompt de teste/debug)
+OK   | should 'crie planilha de vendas do Q1'                    => True (ok)
+OK   | should 'abra o vscode'                                    => False (tarefa sem tema nem tags tecnicas suficientes)
+OK   | should 'crie um site profissional sobre Muay Thai'        => True (ok)
+OK   | should 'crie testes unitarios para o app de vendas'       => True (ok)
+OK   | redact 'envie email para joao@example.com'                     => envie email para [EMAIL]
+OK   | redact 'CPF 123.456.789-00 do cliente'                         => CPF [CPF] do cliente
+OK   | redact 'senha=admin123 nao salve'                              => senha=[REDACTED] nao salve
+OK   | redact 'a chave eh sk-ant-FAKE_TEST_KEY_REDACT_ME_NOT_REAL_99' => a chave eh [API_KEY]
+OK   | naoredact 'texto normal sem nada secreto'                        
+
+13/13 passou
+
+=== AIClient pricing (custo real) ===
+OK   | sonnet-5 $2/$10
+OK   | haiku-4-5 $1 input
+OK   | prefixo mais longo vence
+OK   | custo input
+OK   | cache read = 0.1x
+OK   | cache write = 1.25x
+OK   | effort so em modelos que aceitam
+OK   | request usa cache + effort
+
+8/8 passou
+
+=== RetryEngine v2 ===
+OK   | 'element not found'                 att=0 => WAIT_AND_RETRY
+OK   | 'permission denied'                 att=0 => ABORT
+OK   | 'stale element reference'           att=1 => MUTATE
+OK   | 'cookie popup blocked'              att=0 => ALTERNATIVE_PATH
+OK   | 'foco perdido na janela'            att=0 => RECOVER_STATE
+OK   | 'not found'                         att=1 => ESCALATE_METHOD
+OK   | reset_memory()
+OK   | BACKOFF_BASE_S == 2
+
+8/8 passou
+
+=== CodeAgent v21 skills detection ===
+OK   | type 'crie um site sobre Muay Thai em HTML e CSS'                 => static_site
+OK   | type 'site interativo com HTML, CSS e JS'                         => interactive_site
+OK   | type 'API REST de gerenciamento de tarefas'                       => rest_api
+OK   | type 'crie um sistema profissional em python de dentista'         => python_gui
+OK   | type 'crie uma ferramenta CLI em python para parsear logs'        => python_cli
+OK   | type 'rodar pelo terminal um menu de cadastro em python'          => python_cli
+OK   | type 'script python para renomear imagens em lote'                => python_automation
+OK   | type 'crie um jogo da velha em pygame'                            => python_game
+OK   | type 'interface grafica com tkinter para calculadora'             => python_gui
+OK   | type 'notebook de analise de dados com pandas'                    => python_data
+OK   | type 'bot do telegram que responde piadas'                        => python_bot
+OK   | type 'projeto Node.js com Express'                                => node_js
+OK   | type 'dashboard web para vendas'                                  => web_app
+OK   | type 'fullstack com Flask + frontend'                             => fullstack_web
+OK   | type 'documentacao em markdown do projeto'                        => documentation
+OK   | complex 'crie um site simples sobre algo'                       => prototype
+OK   | complex 'crie um site profissional completo sobre algo'         => professional
+OK   | complex 'crie um sistema com varias paginas e login'            => medium
+OK   | stack 'API com FastAPI'                        => fastapi
+OK   | stack 'API simples'                            => flask
+OK   | stack 'GUI com customtkinter'                  => customtkinter
+OK   | stack 'GUI tkinter classico'                   => tkinter
+OK   | stack 'GUI moderna'                            => customtkinter
+OK   | stack 'site com tailwind'                      => tailwind
+OK   | topic 'site sobre Muay Thai'                        => site_muay_thai
+OK   | topic 'sistema dental em Python'                    => sistema_dental
+OK   | topic 'jogo da velha em pygame'                     => jogo_velha
+OK   | langs 'HTML e CSS'                        => {'html', 'css'}
+OK   | langs 'HTML, CSS e JavaScript'            => {'html', 'js', 'css'}
+OK   | langs 'Python e SQL'                      => {'sql', 'python'}
+OK   | deps 'API com FastAPI e Pydantic'             => {'fastapi', 'pydantic'}
+OK   | deps 'jogo em pygame'                         => {'pygame'}
+OK   | deps 'analise com pandas e matplotlib'        => {'pandas', 'matplotlib'}
+OK   | analyze() retorna {'languages', 'project_type', 'dependencies', 'topic', 'complexity', 'needs_sonnet', 'stack'}
+
+34/34 passou
+
+=== CodeAgent v21 validators ===
+OK   | placeholder em "html = '<h1>Bem-vindo</h1>'"                 => ['<h1>Bem-vindo</h1>']
+OK   | placeholder em "css = '/* Styles CSS placeholder */'"        => ['/* Styles CSS placeholder */']
+OK   | placeholder em "x = 'Lorem ipsum dolor sit amet'"            => ['Lorem ipsum']
+OK   | placeholder em '# TODO: implementar'                         => ['TODO']
+OK   | conteudo real nao gera placeholder
+OK   | count: {'.py': 2, '.html': 1}
+OK   | python_cli + .html => bloqueia
+OK   | static_site + .js => bloqueia
+OK   | python_cli com 1 .py => bloqueia
+OK   | Tkinter inline detectado
+OK   | os.startfile -> webbrowser.open (n=1)
+OK   | sintaxe invalida detectada
+OK   | sintaxe valida passa
+OK   | theme leak: dental em projeto muay_thai
+OK   | codigo dentista NAO bloqueado quando task pede dentista
+OK   | caminho relativo DETECTADO (pasta iria pro CWD)
+OK   | caminho absoluto (expanduser) PASSA
+OK   | path com BASE injetado PASSA
+OK   | ''' nao fechada DETECTADA
+OK   | """ nao fechada DETECTADA
+OK   | strings balanceadas PASSAM
+OK   | import quebrado entre arquivos detectado
+OK   | refs coerentes PASSAM
+OK   | projeto solo (<2 .py) nao valida
+OK   | creator que nao cria arquivos => HARD
+OK   | creator com open(,'w').write => passa
+OK   | python_gui com 0 .py => severe (era SOFT, agora HARD)
+OK   | python_gui com 2 .py (precisa 3) => marginal (SOFT)
+OK   | python_gui com 3 .py => ok
+OK   | validate_all aceita codigo bom: ok=True reason=
+
+30/30 passou
+
+=== CodeAgent v21 prompts modulares ===
+OK   | system prompt para static_site (5878 chars)
+OK   | system prompt para python_cli (5437 chars)
+OK   | system prompt para rest_api (5125 chars)
+OK   | system prompt para python_game (5172 chars)
+OK   | system prompt para python_gui (7387 chars)
+OK   | system prompt para python_data (4920 chars)
+OK   | system prompt para python_bot (4820 chars)
+OK   | system prompt para node_js (4810 chars)
+OK   | user message inclui skills detectados
+OK   | retry feedback injetado na user message
+
+10/10 passou
+
+=== CodeAgent v21.3 planner.validate_plan ===
+OK   | plano vazio rejeitado
+OK   | plano coerente passa
+OK   | ciclo detectado: ciclo de imports: b -> a
+OK   | plano sem exports rejeitado: nenhum arquivo declara 'exports' — projeto provavelmente vazio
+OK   | format_plan_for_generator inclui arquivos
+
+5/5 passou
+
+=== Maestro preserva original_task ===
+OK   | Maestro injeta 'original_task' em subtasks LLM
+OK   | Maestro sem atalho de memoria e sem cache de plano
+OK   | Controller extrai original_task da subtask
+OK   | Controller propaga original_task ao agente
+OK   | BaseAgent expoe _extract_original_task
+OK   | CodeAgent usa original_task para skills/topic
+
+6/6 passou
+
+=== AIClient v3 (thinking blocks, cache, metricas) ===
+OK   | ignora bloco thinking, pega texto
+OK   | system com cache_control
+OK   | effort enviado
+OK   | sem temperature (Sonnet 5 rejeita)
+OK   | cache read contabilizado
+OK   | metrica por agente
+OK   | snapshot anterior nao muda (deep copy)
+OK   | historico grava delta da execucao, nao acumulado
+
+8/8 passou
+
+=== Deteccao de falha de step ===
+OK   | '❌ erro' => sucesso=False
+OK   | '⚠️ Confianca muito baixa: 10%' => sucesso=False
+OK   | '⛔ Bloqueado' => sucesso=False
+OK   | 'Timeout' => sucesso=False
+OK   | 'script\nOK' => sucesso=True
+OK   | '✅ Bloco de Notas' => sucesso=True
+OK   | 'script ok\n⚠️ warning no stderr' => sucesso=True
+
+7/7 passou
+
+=== WebAgent busca por URL ===
+OK   | 'abra o google e pesquisa por eleições 2026 brasil' -> https://www.google.com/search?q=elei%C3%A7%C3%B5es+2026+brasil
+OK   | 'abra o google e pesquise por eleicoes 2026 brasil na ab' -> https://www.google.com/search?q=eleicoes+2026+brasil
+OK   | 'abra o youtube e pesquise videos de skate' -> https://www.youtube.com/results?search_query=videos+de+skate
+OK   | 'busque receitas de bolo, depois abra o primeiro' -> https://www.google.com/search?q=receitas+de+bolo
+OK   | 'abrir google e pesquisar' -> https://www.google.com/search?q=bob+marley
+OK   | 'abra o google' -> https://www.google.com
+OK   | 'abra o github' -> https://github.com
+OK   | sem Playwright 'abra o google e pesquise por gmail e entre no gmail' -> ['open_url', 'wait', 'open_url', 'wait']
+OK   | sem Playwright 'clique no primeiro link do gmail' -> ['open_url', 'wait', 'wait', 'browser_click']
+OK   | sem Playwright 'pesquise tabela fipe e abra o primeiro resultado' -> ['open_url', 'wait']
+OK   | extract_query remove 'no google sobre'
+
+11/11 passou
+
+=== Politicas de aceite ===
+OK   | 'Abra o bloco de notas e escreva a letra da musica ' => POL-002
+OK   | 'abra o bloco de notas e escreva um poema sobre o m' => POL-002
+OK   | 'abra o bloco de notas e escreva um poema sobre o m' => aprovado
+OK   | 'abra o bloco de notas e escreva a frase "ola mundo' => aprovado
+OK   | 'abra o bloco de notas e escreva um texto' => POL-001
+OK   | 'abra o google e pesquise' => POL-003
+OK   | 'abra o bloco de notas' => aprovado
+OK   | 'faca algo' => POL-005
+OK   | POL-007: pesquisar sem entrar no site pedido e reprovado
+OK   | POL-007: abrir sem clicar no pedido de clique e reprovado
+OK   | passos que so abrem o Google sao reprovados
+OK   | passos com URL de busca sao aprovados
+
+12/12 passou
+
+=== Segundo cerebro (Obsidian) ===
+OK   | le 'Regras de execução' (com acento)
+OK   | acha tarefa de referencia pela keyword
+OK   | plano gravado na camada pessoal em 40 Execucoes/Planos
+OK   | agente anexa seus passos ao plano
+OK   | segredo redigido antes de gravar
+OK   | sucesso sem prova do objetivo fica observado
+OK   | plano sem prova não vira objetivo executado
+OK   | bloqueia escrita fora do vault
+
+8/8 passou
+
+=== Controller: token de execucao ===
+OK   | thread antiga ve que deve parar
+OK   | so a execucao atual emite eventos (['fresh'])
+
+=== Subagentes ===
+OK   | 5 agentes x 3 subagentes (entender/montar/conferir)
+OK   | QueryBuilder extrai termo
+OK   | QueryBuilder reprova busca sem termo
+OK   | Navigator monta URL de busca
+OK   | ContentGuard marca prompt injection
+OK   | AppResolver resolve apelido
+OK   | ContentComposer converte quebra de linha
+OK   | ScreenGuard adiciona espera apos abrir app
+OK   | SheetReviewer reprova codigo sem .xlsx
+OK   | PathResolver resolve Downloads
+OK   | OperationPlanner: apagar sem confirmacao = simular
+OK   | OperationPlanner: com confirmacao = executar
+OK   | SafetyAuditor bloqueia apagar em modo simulacao
+OK   | SafetyAuditor bloqueia pasta do sistema
+
+14/14 passou
+
+=== Tarefas de referencia (vault) ===
+OK   | referencias canonicas por agente, estado explicito {'WEB': 2, 'DESKTOP': 7, 'CODE': 3, 'DATA': 1, 'FILE': 2}
+OK   | 'pesquise a cotacao do dolar hoje' -> Playbook - Pesquisa no Google [WEB]
+OK   | 'mande uma mensagem no whatsapp para o joao' -> - []
+OK   | 'crie uma api de clientes com fastapi' -> Playbook - API REST [CODE]
+OK   | 'crie uma planilha de controle de estoque' -> Playbook - Lista e cadastro [DATA]
+OK   | 'organize os arquivos da pasta downloads por tipo' -> Playbook - Organizar pasta por tipo [FILE]
+
+6/6 passou
+
+=== Tipo de site com JavaScript ===
+OK   | 'crie um site com html, css e js' -> interactive_site
+OK   | 'crie um site html css javascript sobre cafe' -> interactive_site
+OK   | 'crie um site html e css sobre cafe' -> static_site
+
+3/3 passou
+
+=== Links do navegador (UIA) e caminhos ===
+OK   | 1o resultado do Google ignora links do Google -> 'Tabela Fipe - Preço Médio de Veículos https://veiculos.fipe.org.br/'
+OK   | 2o resultado do Google -> 'Tabela FIPE 2026 | Webmotors https://www.webmotors.com.br/tabela-fipe'
+OK   | link pelo texto -> 'Brasil - Wikipedia https://pt.wikipedia.org/wiki/Brasil'
+OK   | link pelo dominio -> 'GitHub oficial https://github.com/'
+OK   | 'primeiro link do gmail' dentro do Gmail = primeiro e-mail -> 'não lida, Banco X, Sua fatura chegou, 10:32 '
+OK   | alvo inexistente devolve None (cai na visao) -> None
+OK   | pagina de CAPTCHA do Google e detectada
+OK   | open_path 'abra a pasta downloads' -> 'C:\\Users\\Guilherme\\Downloads'
+OK   | open_path 'abra a pasta projetos dentro de documentos' -> 'C:\\Users\\Guilherme\\Documents\\projetos'
+OK   | open_path 'abrir C:\\Users\\Public' -> 'C:\\Users\\Public'
+OK   | open_path 'organize a pasta downloads' -> False
+OK   | open_path 'abra a pasta downloads e crie um arquivo notas.txt' -> False
+OK   | open_path 'pesquise no google e baixe o pdf para downloads' -> False
+OK   | open_path 'abra o bloco de notas e escreva oi' -> False
+OK   | sem Playwright: web_click/web_read -> ['open_url', 'wait', 'browser_click', 'wait', 'browser_read']
+
+15/15 passou
+
+=== Piloto do navegador (qualquer site) ===
+OK   | rota fixa: 'abra o github'
+OK   | rota fixa: 'entre no meu gmail'
+OK   | rota fixa: 'abra o google e pesquise eleicoes 2026'
+OK   | rota fixa: 'pesquise tabela fipe'
+OK   | rota fixa: 'abra o youtube e pesquise lofi'
+OK   | rota fixa: 'em uma nova aba pesquise sobre o clima em sao paulo'
+OK   | rota fixa: 'abra www.ibge.gov.br'
+OK   | piloto: 'entre no g1 e me diga a manchete'
+OK   | piloto: 'abra o site do ibge'
+OK   | piloto: 'abra o youtube e pesquise lofi e abra o segundo video'
+OK   | piloto: 'no mercado livre pesquise fone bluetooth e me diga o preco do primeiro'
+OK   | piloto: 'abra o google e pesquise gmail e entre no gmail'
+OK   | piloto: 'clique no primeiro link do gmail'
+OK   | piloto: 'abra o spotify web e toque rock'
+OK   | piloto: 'pesquise tabela fipe e abra o primeiro resultado'
+OK   | piloto comeca no 1o site citado (google antes do gmail)
+OK   | piloto comeca no mercado livre
+OK   | validador aceita passo do piloto (cobre busca + clique)
+OK   | piloto: click -> done com resultado
+OK   | format_result separa resposta e trilha
+OK   | back para 'reconferir' e bloqueado depois de clique conferido
+OK   | resposta nao-JSON tem 1 nova tentativa
+OK   | CAPTCHA: piloto para e pede o usuario (nao tenta resolver)
+OK   | trilha do piloto nao vai para a proxima etapa
+
+24/24 passou
+
+=== Conversa continua (sessao) ===
+OK   | sessao vazia: pedido novo sem chamar o modelo
+OK   | 'agora abra esse segundo video' -> continue na aba web
+OK   | contexto enviado ao modelo lista os itens visiveis
+OK   | alvo inventado pelo modelo e descartado (vira pedido novo)
+OK   | app que NAO esta aberto = pedido novo, sem chamar o modelo
+OK   | com algo aberto, 'clica em X' consulta a conversa (antes virava pedido novo)
+OK   | comando nunca vira 'resposta' (ex.: 'já está aberto'): age
+OK   | 'para' cancela sem modelo
+OK   | resposta a pergunta continua o pedido original
+OK   | desktop continua na MESMA janela (foco por handle + digitar, sem reabrir)
+OK   | app que nao e editor de texto -> piloto de apps na mesma janela (nao digita as cegas)
+OK   | web continua na mesma aba (resume, sem aba nova)
+OK   | edicao grava e guarda versao
+OK   | projeto lido ignora .ai_versions
+OK   | desfaz restaura o arquivo e apaga o criado
+OK   | caminho fora do projeto e recusado
+OK   | 'desfaz' com projeto na conversa -> undo sem modelo
+OK   | contexto da sessao marca o FOCO
+
+18/18 passou
+
+=== Modo voz (sem microfone) ===
+OK   | fala sem URL, caminho, emoji nem trilha
+OK   | atalho 'ctrl+alt+v' -> Ctrl|Alt + V
+OK   | detector de fala ignora ruido de fundo
+OK   | dicionario carregado do Obsidian (>500 jeitos de falar)
+OK   | 'google escute' -> VS Code
+OK   | gaguejo 'o meu, meu, meu Google' -> 'o Google'
+OK   | 'zap' e WhatsApp
+OK   | 'receita de bolo' nao vira Receita Federal
+OK   | 'abre o youtube' bem ouvido: sem modelo, confirma na hora
+OK   | pedido composto nao cai no atalho (vai inteiro)
+OK   | duvida -> pergunta com o palpite (nunca executa o palpite)
+OK   | 'pode sim' = sim; 'melhor nao' = nao
+OK   | configuracoes do Windows -> ms-settings (sem procurar no menu)
+OK   | 'abre o bluetooth nas configurações' -> pagina certa
+OK   | 'configurações do youtube' NAO e do Windows
+OK   | YouTube aberto + 'configuração do windows' = pedido novo (sem modelo)
+OK   | 'abre youtube' (2 palavras) nao e barrado como vago
+OK   | abrir pagina com rotulo em 'text' nao e reprovado por POL-001 (bug do teste ao vivo)
+OK   | fala entendida vira pedido e o agente confirma
+OK   | com um pedido em andamento, o proximo entra na FILA (e a fala diz qual)
+OK   | nao entendeu: pergunta UMA vez so
+OK   | 'isso mesmo' executa o palpite confirmado
+OK   | silencio/ruido na conversa ao vivo: fica quieto
+OK   | 'para' interrompe e esvazia a fila
+
+24/24 passou
+
+=== Causas de fundo (rodada 3) ===
+OK   | chave unica do app: settings = configurações = Configurações do Windows
+OK   | 'clicar em Sistema' NAO abre Cores ('tema' dentro de 'sistema')
+OK   | 'clicar em X' nas Configurações termina com o piloto (clique de verdade)
+OK   | pedido de clicar sem passo que clique e REPROVADO (antes saia 'concluida')
+OK   | 'abrir o Excel' com o Excel aberto: so traz para a frente (nao reabre)
+OK   | preencher no Excel aberto: piloto NA mesma janela
+OK   | abrir o Excel E preencher: a rotina de abrir ganha o piloto no fim (antes POL-001 reprovava)
+OK   | so abrir o Excel nao chama o piloto
+OK   | conversa salva aparece na lista com titulo
+OK   | conversa reaberta traz pedidos, respostas e o projeto
+OK   | id de conversa invalido nao le arquivo arbitrario
+OK   | janela fechada sai dos alvos (nunca continuar no vazio)
+
+12/12 passou
+
+=== Voz e segundo cerebro (rodada 4) ===
+OK   | dicionario ampliado (>2000 jeitos de falar)
+OK   | 'ficou excelente' NAO vira Excel
+OK   | 'o ponto de encontro' nao vira pontuacao
+OK   | 'tira um print' nao ganha '(captura de tela)'
+OK   | 'vê esse código aqui' nao vira VS Code (so dica)
+OK   | 'google escute' continua virando VS Code
+OK   | 'clica ali' / 'liga pro pedro' / 'tô do lado' nao sao apps
+OK   | som parecido: 'espotifaim' ~ Spotify (so pista)
+OK   | trechos do dicionario: o mais especifico primeiro
+OK   | pagina das Configuracoes ensinada no Obsidian ('tela de bloqueio')
+OK   | lista em codigo continua valendo ('bluetooth')
+OK   | 'configurações do windows' sozinho abre a inicial
+OK   | 'que horas são' responde na hora, sem modelo
+OK   | 'que dia é hoje' responde a data local
+OK   | pedido cortado ('abre o...') pergunta o que falta (nunca 'abrir algum app')
+OK   | 'hum' e ruido, sem modelo
+OK   | reticencias do reconhecimento em fala completa NAO viram pedido cortado
+OK   | 'fecha' sozinho NAO e pedido cortado (fecha o que esta aberto)
+OK   | 'pesquisa X no google' bem ouvido: sem modelo e com acento na fala
+OK   | com site aberto, 'pesquisa X' vai pro modelo (pode ser DENTRO do site)
+OK   | 'abre o excel' com o Excel aberto: continua nele (alvo), sem modelo
+OK   | alvo inventado pelo modelo e descartado
+OK   | prompt do entendimento traz alvos abertos e a persona
+OK   | dado do momento nunca sai 'de cabeça' (vira pedido)
+OK   | conversa ao vivo: prompt manda tratar conversa de fundo como ruido
+OK   | 'e abre o spotify' NAO e um 'sim'; 'é' sozinho e
+OK   | persona lida do Obsidian (estilo editavel)
+OK   | fala pronta do Obsidian; variacao com campo desconhecido e ignorada
+OK   | persona nao repete a fala anterior
+OK   | dica da voz valida: continua no Excel sem chamar o resolvedor
+OK   | dica com alvo que nao existe -> resolvedor normal
+OK   | dica que cita app NAO aberto vira pedido novo
+OK   | com pergunta pendente, a dica nao atropela
+OK   | contexto da conversa inclui o que o assistente disse (ofertas)
+OK   | voz entrega ao controller como entendeu (continua no Excel)
+OK   | pedido demorado ganha UM aviso de progresso
+OK   | pergunta respondida de cabeça: mensagem propria, nada executado
+OK   | 'voltar para a tela anterior' navega no app (piloto), nao so traz a janela
+OK   | 'voltar para o Excel' continua so trazendo a janela pra frente
+OK   | cerebro: regras e falhas conhecidas do agente
+OK   | cerebro: termos do dicionario que tocam no pedido
+OK   | cerebro: registra as notas consultadas
+OK   | licoes aprendidas recuperadas pelo pedido
+OK   | brain_guide(agente, pedido) usa o contexto completo
+OK   | todos os agentes passam o PEDIDO ao segundo cerebro
+OK   | pilotos (navegador e apps) recebem o contexto do cerebro
+
+46/46 passou
+
+=== Travas de seguranca (rodada 4) ===
+OK   | open_path recusa caminho de rede (\\atacante.com\share\x)
+OK   | open_path recusa caminho de rede (//10.0.0.5/c$)
+OK   | open_path recusa caminho de rede (file://servidor/pasta)
+OK   | open_path continua abrindo pasta local (simulado)
+OK   | extensoes que executam codigo estao bloqueadas
+OK   | busca do Iniciar recusa comando/caminho: cmd /c del C:\x
+OK   | busca do Iniciar recusa comando/caminho: powershell -Command iex(x)
+OK   | busca do Iniciar recusa comando/caminho: C:\Windows\System32\x
+OK   | busca do Iniciar recusa comando/caminho: calc & notepad
+OK   | busca do Iniciar recusa comando/caminho: x.exe
+OK   | busca do Iniciar recusa comando/caminho: %COMSPEC%
+OK   | nome de app normal passa: Microsoft Teams
+OK   | nome de app normal passa: WhatsApp
+OK   | nome de app normal passa: Bloco de Notas
+OK   | nome de app normal passa: notepad.exe
+OK   | nome de app normal passa: Power BI Desktop
+OK   | entendimento de voz trata texto da tela como dado, nao ordem
+OK   | resolvedor de conversa trata texto da tela como dado
+
+18/18 passou
+
+=== Skills do catalogo nos agentes ===
+OK   | 15 skills do catalogo lidas do Obsidian
+OK   | toda skill tem 'o que faz', regras e o que conferir
+OK   | todo agente listado numa skill tem linhas de 'como aplicar'
+OK   | site -> frontend + premium-ui + senior
+OK   | mudar projeto existente -> code-review primeiro
+OK   | api com login -> full-stack + seguranca
+OK   | apagar arquivos -> seguranca em primeiro
+OK   | pesquisa de preço -> rag (resposta com evidencia)
+OK   | mandar mensagem -> seguranca no Desktop
+OK   | pedido com etapas -> tech-lead no Maestro
+OK   | no maximo 3 skills por pedido
+OK   | agente sem linhas proprias (Visao) nao recebe skill
+OK   | cada skill cabe no orcamento e so com linhas inteiras
+OK   | so as linhas DESTE agente vao para o prompt
+OK   | pilotos recebem 1 skill curta
+OK   | skill ensinada no Obsidian ativa pelas palavras do pedido
+OK   | nota que nao e skill e ignorada
+OK   | contexto do agente traz o bloco de skills
+OK   | skills usadas ficam registradas (plano e log)
+OK   | contexto respeita o teto sem cortar no meio da frase
+
+[Maestro] Analisando...
+OK   | Maestro planeja com as skills dele (tech-lead)
+OK   | ditado com dois-pontos ('escreve embaixo: X') nao e barrado como eco (achado no benchmark)
+OK   | pedido de conteudo que so repete o pedido continua barrado (POL-002)
+OK   | piloto de apps digita a conta inteira na calculadora (achado no benchmark)
+OK   | edicao de projeto (Code) tambem consulta o cerebro e as skills
+
+25/25 passou
+
+=== Mini chat (troca de janela) ===
+OK   | mini chat aparece sem roubar o foco do app do agente
+OK   | tarefa rodando: passa a vigiar a janela em primeiro plano
+OK   | a propria janela na frente: continua na janela completa
+OK   | outro app na frente: entra no mini chat
+OK   | e para de vigiar (uma troca por tarefa)
+OK   | entrar de novo nao duplica nada
+OK   | nova tarefa dentro do mini chat nao reinicia a vigia
+OK   | abrir a janela completa: mini some e a janela volta maximizada e ativa
+OK   | usuario volta pela barra de tarefas: mini chat sai de cena
+OK   | fechar o mini chat nao reabre a janela principal
+OK   | ui.mini_chat: false desliga a troca
+OK   | compara o processo da janela com o do app
+OK   | minimiza sem ativar outra janela (SW_SHOWMINNOACTIVE)
+OK   | durante a tarefa o mini chat nao recebe cliques nem foco
+OK   | composer compacto esconde Simular/Relatorio
+OK   | abertura sai com qualquer tecla ou clique
+
+16/16 passou
+
+=== Latencia (rodada 5) ===
+OK   | 'abrir <app/site>' vira plano direto (sem IA) e passa nas politicas
+OK   | site abre pela URL do dicionario
+OK   | app abre pela chave do dicionario
+OK   | pedido com algo a mais (pesquisar, criar, pasta, arquivo) continua no Maestro
+OK   | com algo aberto na conversa, o atalho nao decide
+OK   | janela nova pronta: espera acaba cedo (0.6s de 3s)
+OK   | nada mudou na tela: espera o tempo pedido (comportamento antigo)
+OK   | titulo ainda mudando (carregando): nao considera pronto
+OK   | app ainda ocupado/travado: nao considera pronto
+OK   | simulacao nao espera de verdade
+OK   | sem acao anterior conhecida: espera fixa
+OK   | Excel/Word: documento em branco por Ctrl+N (sem clique por visao)
+OK   | WhatsApp/Teams so abrir: sem procurar conversa
+OK   | WhatsApp com contato e mensagem mantem o fluxo completo
+OK   | Office novo e reconhecido como em branco (e arquivo salvo nao)
+OK   | site com URL pronta abre direto (sem o piloto do navegador)
+OK   | historico guarda o tempo de IA (total e por agente)
+OK   | historico guarda o tempo por fase
+OK   | resposta ao usuario sai antes de gravar no Obsidian
+OK   | andamento repassado (pensando -> caracteres), no maximo ~1x/s
+OK   | andamento so durante a tarefa e so de agentes da tarefa
+
+21/21 passou
+
+=== Rodada 6: conversa, memoria e vault ===
+OK   | Windows negou o foco: nada e colado
+OK   | janela certa na frente: cola
+OK   | app_type so cola via _paste_front (os 3 caminhos)
+OK   | outra janela na frente depois de abrir o app: continua esperando
+OK   | janela DO app na frente: pronta (0.7s)
+OK   | hints do app
+OK   | focus_window espera o app (ate 8 s) e confere o foco
+OK   | mensagem inteira no contexto do pedido mais recente
+OK   | limite estourado: saem os pedidos ANTIGOS (o recente fica)
+OK   | conteudo sem repetir o que o pedido ja diz
+OK   | regras: copiar conteudo retomado e 'escrever sobre' (voz e resolvedor)
+OK   | ao ligar a conversa: 'Como posso ajudar?'
+OK   | falar por cima do agente o interrompe e a fala e gravada
+OK   | so o eco da voz do agente (mesmo alto) nao interrompe
+OK   | registro automatico de execucao nao entra no prompt
+OK   | retencao: ficam os 40 mais recentes, o resto sai do vault (movidos 5)
+OK   | vault atual: nenhuma tarefa de referencia obsoleta, vazia ou duplicada
+OK   | resposta de falha: so o que esta no resultado (nada de 'nao esta instalado')
+OK   | falha registra o passo que falhou de verdade
+OK   | memoria nao guarda prompt de teste/debug ('test', 'debug') mas guarda 'testes unitarios'
+
+20/20 passou
+
+=== Rodada 7: conversa fluida e rapida ===
+[Maestro] Atalho: Continuar em app:explorer (atalho da conversa, sem IA)
+[Maestro] Atalho: Continuar em web (atalho da conversa, sem IA)
+[Maestro] Atalho: Continuar em web (atalho da conversa, sem IA)
+[Maestro] Atalho: Continuar em app:explorer (atalho da conversa, sem IA)
+OK   | acao dentro do alvo aberto vai direto ao agente (sem Maestro)
+OK   | criar, escrever, resumir ou encadear outro app continua no Maestro
+OK   | pedido novo (sem alvo) continua no Maestro
+OK   | 'resumo da planilha que acabou de ser gerada' -> le a planilha
+OK   | 'me explica esse site' -> le o site
+OK   | logo depois de criar: 'quanto deu o total?' -> le o arquivo
+OK   | mudar o arquivo ou pedir outra coisa NAO vira pergunta
+OK   | planilha lida com valores e formulas por aba
+OK   | uma chamada com o conteudo como DADO
+OK   | controller responde lendo o arquivo ANTES de planejar
+OK   | arquivo criado fica guardado na conversa (e no arquivo salvo)
+OK   | pilotos devolvem a frase para o usuario (say) e param apos o limite de tempo
+OK   | frase do piloto vira a resposta, sem outra chamada de IA
+OK   | Excel/Word: tela inicial sai com Esc antes do Ctrl+N
+OK   | app que nunca fica ocioso: estavel e respondendo basta (1.2s de 4s)
+OK   | nome duvidoso com algo aberto: pede esclarecimento
+OK   | acao com consequencia ou nada aberto: continua perguntando
+OK   | pausa de 0,3 s ja entrega o audio para transcrever (antes do fim confirmado)
+OK   | so reaproveita a transcricao antecipada se depois da pausa so veio silencio
+
+19/19 passou
+
+=== Rodada 8: leitura de planilha ===
+OK   | totais calculados pelo app vem PRIMEIRO, por aba e coluna
+OK   | soma exata das entradas de 2025 (sem o modelo fazer conta)
+OK   | maior valor com o rotulo da linha
+OK   | colunas de formula (saldo, comparativo) nao viram total falso
+OK   | prompt explicita limites das estatisticas
+OK   | limite de resposta folgado (o raciocinio nao come a resposta)
+OK   | arquivo lido sem resposta: avisa e PARA (nao cai no piloto que le a tela)
+
+7/7 passou
+
+=== Rodada 9: velocidade, memoria verificada e app ===
+OK   | Sonnet 5 aceita desligar o raciocinio; Sonnet 5.5/Opus 5.5 nao (viraria 400)
+OK   | config: Maestro, voz, resolvedor e resposta sem raciocinio; geracao e piloto com
+OK   | requisicao: thinking disabled so onde configurado, modelo aceita e sem imagem
+OK   | formato do plano sem campos que nenhum codigo le
+[Maestro] 1 subtask(s)
+OK   | texto generico nao pedido ('Olá') e limpo em codigo
+OK   | verificacao: comprovada fica verificada; hipotese preservada no vault
+OK   | so caminho verificado entra no prompt
+OK   | hipotese continua no vault apos registrar resultado
+OK   | falha mais do que acerta: rebaixada (sai do prompt)
+OK   | mapa de roteamento lista so verificados
+OK   | configuracoes: so chaves conhecidas, texto limitado, booleanos
+OK   | instrucoes entram no Maestro e na resposta, sem ampliar permissoes
+OK   | renomear conversa
+OK   | excluir tira da lista e guarda em _excluidas (nunca apaga)
+OK   | id invalido nao toca em arquivo
+OK   | anexo: so arquivo que existe entra na conversa
+OK   | revisao do plano: espera aprovacao so em pedido digitado, com tempo limite
+OK   | parar libera um plano esperando aprovacao
+OK   | acesso rapido: abre o mini chat com foco; de novo, fecha
+OK   | caixa de pedido: + anexar (dialogo do Windows) e etiquetas
+OK   | voz: a fala transcrita (voiceCommand) vira pedido na tela
+OK   | barra lateral: Configuracoes (Ctrl+,), busca e renomear/excluir conversas
+OK   | voz: sinal sonoro 'ouvi' ao terminar de falar (configuravel)
+
+23/23 passou

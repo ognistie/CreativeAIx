@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "branch": "desenvolvimento",
+  "base_commit": "db4edaa38dd130c390f985f845dc492eb3b8605c",
+  "source_digest": "0f2b08c7191fee1496223a86b4a92f9d5ba523d3f01f650942814b7f94675a3b",
+  "code_ready": true,
+  "main_ready": true,
+  "production_ready": false,
+  "mission_complete": false,
+  "paid_cap_usd": 1,
+  "round_accounted_usd": 0.010503,
+  "round_calls": 64,
+  "evidence_sha256": {
+    "release-batched-gate.json": "3a5501c176b2061be7cbcf1b63e60148c833f60bc6a3d5c4188924675c8cb9dc",
+    "release-local-learning-results.json": "ea0c34ddb68e16a5b2f19dd72d704b12bac5519049a6f0b63ce12577af7f20ea",
+    "paid-comparison-summary.json": "3ea0f446bc8c40317e7426086c198014a82e314bd658d7371f8fc7ef12e2232d",
+    "paid-comparison-protocol-v2.json": "9a5a966122ba1c7f2d15e17f4fd32e5c258453c7787f9ecad837cfccff7f7405",
+    "paid-comparison-results-v2.json": "0ccacd8bec91d282611ffbebf65b419625fa25f2587e0980b0467a9060aa9642",
+    "release-current-artifacts/native-result.json": "4def8f7359400a69ce0c03c2cf1edd23259d601d5ae784a0e7a5e1572b647026",
+    "release-current-resume/native-result.json": "7be1d9093b51f1cca2c0aeed6333f010d13658e6cc6a72655987650f847b1141"
+  },
+  "ui_validation": "90 testes, typecheck e build aprovados nesta sessão; fontes de UI preservadas no digest qualificado.",
+  "native": "Runner oficial isolado; 11 capturas de artefatos e 10 de retomada, console vazio. Hotkeys não exercitadas no perfil de teste.",
+  "remaining": [
+    "Harness completo e modelos adicionais na avaliação",
+    "Aprendizado generalista e RSI além de prompt",
+    "Cliente MCP genérico e configuração externa",
+    "Matemática, realce de sintaxe e edição de mensagens",
+    "Holdout e aceitação produtiva independentes"
+  ]
+}

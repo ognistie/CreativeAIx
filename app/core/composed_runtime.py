@@ -71,6 +71,11 @@ def execute_graph(run, subtasks, stages, *, on_replan=lambda node, ordinal: None
     order = tuple(node.id for node in schedule.nodes if not subtasks[node.id - 1].get('removed'))
     if checkpoint and checkpoint.order:
         order = checkpoint.order
+    if pending_order is None and checkpoint is None and not skipped:
+        from core.cognitive_runtime import read_order
+        proposed = read_order(subtasks, stages)
+        if proposed is not None:
+            pending_order = PendingOrder(proposed)
     if pending_order is not None:
         if skipped or run.interrupted() or not all(stage.read_only for stage in stages):
             raise LedgerUnavailable("Só grafos de leitura aceitam ajuste de ordem.")

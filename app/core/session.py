@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -99,6 +100,8 @@ class Session:
         self.code: Optional[dict] = None
         self.folder: Optional[str] = None
         self.files: list[str] = []      # arquivos que o assistente criou nesta conversa (mais recente por ultimo)
+        self.local_file_sources: dict[str, list[str]] = {}
+        self.legacy_file_history: bool = False
         self.custom_title: Optional[str] = None   # nome dado pelo usuario (Renomear)
         self.focus: Optional[str] = None      # "web" | "app:<key>" | "code" | "folder"
         self.pending: Optional[dict] = None   # {"question", "task"}
@@ -318,7 +321,8 @@ class Session:
                 "updated_at": time.time(), "focus": self.focus,
                 "turns": [asdict(t) for t in self.turns],
                 "web": self.web, "apps": self.apps, "code": self.code, "folder": self.folder,
-                "files": self.files, "pending": self.pending, "custom_title": self.custom_title}
+                "files": self.files, "pending": self.pending, "custom_title": self.custom_title,
+                "local_file_sources": self.local_file_sources, 'legacy_file_history': self.legacy_file_history}
 
     # ── conversas salvas (barra lateral) ──────────────────────────
     @staticmethod
@@ -364,6 +368,13 @@ class Session:
         self.code, self.folder = data.get("code"), data.get("folder")
         self.focus, self.pending = data.get("focus"), data.get("pending")
         self.files = list(data.get("files") or [])
+        sources = data.get('local_file_sources', {})
+        # Estado legado sem inventário não concede autorização; concessões nunca são persistidas.
+        self.local_file_sources = sources if isinstance(sources, dict) and len(sources) <= 1000 else {'invalid': ['invalid']}
+        self.legacy_file_history = data.get('legacy_file_history') is True or (
+            'local_file_sources' not in data and (bool(self.files) or any(
+                (t.content and 'FILE' in t.agents) or re.search(r'[A-Za-z]:[\\/]|\\\\', t.said or '')
+                for t in self.turns)))
         self.custom_title = data.get("custom_title")
 
     @staticmethod

@@ -22,6 +22,11 @@ class Goal:
 
     def step_coverage_error(self, agent, steps):
         """Critério prévio apenas para o contrato de leitura explícita."""
+        if self.intent == 'native_file':
+            from core.native_workflows import compile_request
+            request = compile_request(self.original)
+            actual = [{'action': s.get('action'), 'params': s.get('params')} for s in steps if isinstance(s, dict)]
+            return '' if request and agent == 'FILE' and actual == request['steps'] else 'O plano não cobre exatamente as operações de arquivo pedidas.'
         if self.intent == "deliver_artifact" and agent in ("CODE", "DATA"):
             from core.document_artifact import DOCUMENT_FORMATS, formats_of
             wanted = formats_of(self.expected)
@@ -56,6 +61,11 @@ class Goal:
         if web:
             return cls(task, "read_web", web[1], "texto da página aberta",
                        ("same_url", "observed_text"), roots)
+        from core.native_workflows import compile_request
+        native = compile_request(task)
+        if native:
+            return cls(task, 'native_file', native['bindings'][0], native['contract'],
+                       ('exact_requested_steps', 'current_policy', 'independent_postconditions'), roots)
         from core.document_workbook import request
         document = request(task)
         if document:
@@ -130,6 +140,9 @@ def assess(run, success, *, skipped=False, stop_reason=None):
                       and check["identity"] == file_identity(goal.resource))
         elif goal.intent == "document_workbook":
             proven = run.document_goal == goal
+        elif goal.intent == 'native_file':
+            from core.native_workflows import proven_goal
+            proven = proven_goal(run)
     if (ok and run.document_reconciled and goal.intent == "document_workbook"
             and run.document_goal == goal and not (skipped or run.dry_run)):
         independent = proven = True
@@ -159,5 +172,5 @@ def admit(task, subtasks, run):
             or any(r.get("run_id") != run.task_id for r in run.evidence)):
         return False
     agents = tuple(s.get("agent") for s in subtasks)
-    expected = {"read_file": ("FILE",), "document_workbook": ("FILE", "DATA")}
+    expected = {"read_file": ("FILE",), "document_workbook": ("FILE", "DATA"), 'native_file': ('FILE',)}
     return agents == expected.get(run.contract.intent) and assess(run, True).goal_verified

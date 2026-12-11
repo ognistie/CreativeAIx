@@ -1,0 +1,33 @@
+{
+  "ok": false,
+  "out": "perfil sintético descartável",
+  "shots": [
+    "splash.png",
+    "chat-features.png",
+    "mcp-client.png",
+    "file-consent.png",
+    "task.png",
+    "history.png",
+    "activity.png",
+    "brain.png",
+    "journal.png",
+    "library.png",
+    "lab.png",
+    "settings.png",
+    "mini.png"
+  ],
+  "missing": [],
+  "console": [],
+  "core": "open",
+  "completion_checks": {
+    "math_rendered_pixels": true,
+    "syntax_tokens": true,
+    "copy_controls": true,
+    "edit_prepares_draft_without_dispatch": true,
+    "integration_settings_real": true,
+    "mcp_call_via_ui": true,
+    "file_grant_via_ui": true,
+    "file_revoke_via_ui": true
+  },
+  "completion": "timeout_revoke_mcp"
+}

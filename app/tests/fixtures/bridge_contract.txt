@@ -1,5 +1,3 @@
-# Assinaturas Qt do Bridge (Signals e Slots) congeladas antes da extracao do BridgeCore.
-# Mudou de proposito? Atualize este arquivo no mesmo commit e registre em docs/architecture/overview.md.
 signal _quickEntryHotkey() -> void
 signal answerDelta(QString) -> void
 signal answerReady(QString) -> void
@@ -20,6 +18,7 @@ signal labFinished(QString) -> void
 signal labProgress(QString) -> void
 signal logEntry(QString) -> void
 signal phaseChanged(QString) -> void
+signal planPatched(QString) -> void
 signal planReady(QString) -> void
 signal planReview(QString) -> void
 signal quickEntry() -> void
@@ -40,9 +39,11 @@ slot _on_quick_entry() -> void
 slot _on_running_changed(bool) -> void
 slot activitySummary() -> QString
 slot agentProfile(QString) -> QString
+slot answerSnapshot(QString) -> QString
 slot appearance() -> QString
 slot approvePlan(bool,QString) -> void
 slot approvePlanSteps(QString,QString) -> void
+slot artifactPreview(QString) -> QString
 slot attachFiles(QString) -> QString
 slot brainCreate(QString,QString) -> QString
 slot brainCreateFolder(QString) -> QString
@@ -67,15 +68,18 @@ slot devDiff(QString) -> QString
 slot devList() -> QString
 slot devPropose(QString,QString) -> QString
 slot executeTask(QString,bool,bool) -> void
+slot fileEgressRevokeAll() -> QString
+slot fileEgressSet(QString,bool) -> QString
+slot fileEgressStatus() -> QString
 slot forceStop() -> void
 slot getSettings() -> QString
 slot harnessGet() -> QString
 slot harnessPanorama() -> QString
-slot answerSnapshot(QString) -> QString
+slot harnessPatch(QString,QString) -> QString
 slot harnessRestore(QString) -> QString
 slot harnessSave(QString,QString) -> QString
-slot harnessPatch(QString,QString) -> QString
 slot historyDetail(QString) -> QString
+slot interruptedTasks() -> QString
 slot introSeen() -> QString
 slot journalDates() -> QString
 slot journalDelete(QString) -> QString
@@ -101,8 +105,6 @@ slot labPromotionCheck(QString) -> QString
 slot labPublish(QString) -> QString
 slot labReport(QString,QString,QString) -> QString
 slot labResearch(QString) -> QString
-slot rsiHistory(QString) -> QString
-slot rsiDecide(QString,QString,bool) -> QString
 slot labRollback(QString,QString,bool) -> QString
 slot labRun(QString) -> QString
 slot labRunDetail(QString) -> QString
@@ -117,6 +119,15 @@ slot libraryTopic(QString) -> QString
 slot loadConversations(bool) -> QString
 slot loadHistory() -> QString
 slot mainActivated() -> void
+slot mcpClientCall(QString) -> QString
+slot mcpClientConnect(QString) -> QString
+slot mcpClientDisconnect(QString) -> QString
+slot mcpClientHealth(QString) -> QString
+slot mcpClientRegister(QString) -> QString
+slot mcpClientRevoke(QString) -> QString
+slot mcpClientTools(QString) -> QString
+slot mcpClients() -> QString
+slot mcpConnectionTemplates() -> QString
 slot newSession() -> void
 slot openBrainFolder() -> void
 slot openConversation(QString) -> QString
@@ -128,6 +139,9 @@ slot providerModels(QString) -> QString
 slot providerStatus() -> QString
 slot renameConversation(QString,QString) -> bool
 slot restoreMain() -> void
+slot rsiCreateTypedCandidate(QString) -> QString
+slot rsiDecide(QString,QString,bool) -> QString
+slot rsiHistory(QString) -> QString
 slot saveSettings(QString) -> QString
 slot setIntroSeen(QString,bool) -> void
 slot setLiveConversation(bool) -> void
@@ -147,6 +161,3 @@ slot wallpaperRemove(QString) -> QString
 slot wallpapersList() -> QString
 slot youProfile() -> QString
 slot youSave(QString,QString) -> QString
-signal planPatched(QString) -> void
-slot interruptedTasks() -> QString
-slot artifactPreview(QString) -> QString

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "local_criteria_total": 19,
+  "local_verified": 19,
+  "external_blocked": 6,
+  "legacy_inventory_summary": {
+    "total": 1236,
+    "PENDING": 609,
+    "IN_PROGRESS": 427,
+    "IMPLEMENTED": 0,
+    "INTEGRATED": 69,
+    "VERIFIED": 83,
+    "BLOCKED": 48,
+    "verified_percent": 6.72,
+    "normative_lines": 1131,
+    "covered_lines": 1131
+  },
+  "qualification": "qualification-final.json"
+}

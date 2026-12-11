@@ -35,6 +35,9 @@ export interface Methods {
   devList: [args: [], result: unknown];
   devPropose: [args: [request: string, tool: string], result: unknown];
   executeTask: [args: [task: string, dry_run: boolean, generate_report: boolean], result: null];
+  fileEgressRevokeAll: [args: [], result: unknown];
+  fileEgressSet: [args: [path: unknown, approved: unknown], result: unknown];
+  fileEgressStatus: [args: [], result: unknown];
   forceStop: [args: [], result: null];
   getSettings: [args: [], result: unknown];
   harnessGet: [args: [], result: unknown];
@@ -83,6 +86,15 @@ export interface Methods {
   loadConversations: [args: [include_turns: boolean], result: unknown];
   loadHistory: [args: [], result: unknown];
   mainActivated: [args: [], result: null];
+  mcpClientCall: [args: [payload: unknown], result: unknown];
+  mcpClientConnect: [args: [server_id: unknown], result: unknown];
+  mcpClientDisconnect: [args: [server_id: unknown], result: unknown];
+  mcpClientHealth: [args: [server_id: unknown], result: unknown];
+  mcpClientRegister: [args: [payload: unknown], result: unknown];
+  mcpClientRevoke: [args: [server_id: unknown], result: unknown];
+  mcpClientTools: [args: [server_id: unknown], result: unknown];
+  mcpClients: [args: [], result: unknown];
+  mcpConnectionTemplates: [args: [], result: unknown];
   newSession: [args: [], result: null];
   openBrainFolder: [args: [], result: null];
   openConversation: [args: [sid: string], result: unknown];
@@ -94,6 +106,7 @@ export interface Methods {
   providerStatus: [args: [], result: unknown];
   renameConversation: [args: [sid: string, title: string], result: boolean];
   restoreMain: [args: [], result: null];
+  rsiCreateTypedCandidate: [args: [payload: unknown], result: unknown];
   rsiDecide: [args: [candidate: string, decision: string, confirmed: boolean], result: unknown];
   rsiHistory: [args: [agent: string], result: unknown];
   saveSettings: [args: [payload: string], result: unknown];

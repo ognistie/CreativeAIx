@@ -343,8 +343,12 @@ def fast_file_plan(task: str, continue_in: str = "") -> Optional[dict]:
     from core.file_contracts import direct_steps
     steps = direct_steps(task)
     if not steps:
+        from core.native_workflows import compile_request
+        native = compile_request(task)
+        steps = native['steps'] if native else None
+    if not steps:
         return None
-    return {"analysis": f"{steps[0]['description']} (atalho, sem IA)", "skills": [], "fast_path": "arquivo",
+    return {"analysis": f"{steps[0].get('description', 'Operações locais explícitas')} (atalho, sem IA)", "skills": [], "fast_path": "arquivo",
             "subtasks": [{"agent": "FILE", "task": task, "original_task": task, "params": {}}]}
 
 

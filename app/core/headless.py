@@ -267,6 +267,10 @@ def compile_goal(goal, session, *, budget, allow_models=False, conversation='', 
 
     from core.file_contracts import direct_steps
     direct = direct_steps(goal)
+    if not direct:
+        from core.native_workflows import compile_request
+        native = compile_request(goal)
+        direct = native['steps'] if native else None
     if direct:
         result = {'goal': goal, 'session': session, 'plan': {'subtasks': [
             {'agent': 'FILE', 'task': goal, 'steps': [{'action': step['action'], 'params': step['params']}

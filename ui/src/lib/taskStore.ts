@@ -70,6 +70,8 @@ export interface TaskState {
   review: Review | null;
   /** Execucao do nucleo dona desta tela (chega no 1o phaseChanged). Eventos de outra execucao sao ignorados. */
   runId: number | null;
+  /** Maior execução já vinculada nesta janela; impede que uma fase antiga capture o próximo pedido. */
+  lastRunId: number;
   /** Resposta da conversa enquanto o modelo escreve (answerDelta); a final chega em answerReady. */
   streamText: string;
   streamSeq: number;
@@ -104,6 +106,7 @@ export const initialTaskState: TaskState = {
   turns: [],
   review: null,
   runId: null,
+  lastRunId: 0,
   streamText: "",
   streamSeq: -1,
   cognitive: [],
@@ -151,6 +154,7 @@ function cleared(s: TaskState, turns: Turn[]): TaskState {
     ...initialTaskState,
     usageNow: s.usageNow,
     usageBase: s.usageNow,
+    lastRunId: s.lastRunId,
     turns,
   };
 }
@@ -193,6 +197,10 @@ export function taskReducer(s: TaskState, a: TaskAction): TaskState {
 }
 
 function onEvent(s: TaskState, name: string, p: P, now: number): TaskState {
+  // Uso acumulado e conversa espontânea são globais. Os demais eventos com id pertencem a uma execução.
+  const id = runOf(p.run_id);
+  if (id !== null && name !== "phaseChanged" && name !== "apiUsage" && name !== "voiceChat"
+      && name !== "sessionReset" && id !== s.runId) return s;
   switch (name) {
     case "cognitiveActivity": {
       if (s.runId === null || p.run_id !== s.runId) return s;
@@ -201,10 +209,11 @@ function onEvent(s: TaskState, name: string, p: P, now: number): TaskState {
       return { ...s, cognitive: [...s.cognitive, event] };
     }
     case "phaseChanged": {
-      // A 1a fase de uma execucao traz o run_id: a partir dai a tela so aceita eventos atrasados dela
-      const id = runOf(p.run_id);
-      const runId = s.runId === null && s.status === "running" && id !== null ? id : s.runId;
-      return { ...s, busy: true, runId, phaseMsg: str(p.msg) || s.phaseMsg };
+      // Só a primeira fase nova vincula o pedido. Uma fase atrasada não reabre execução encerrada.
+      if (s.status !== "running" || (id !== null && (s.runId !== null
+          ? id !== s.runId : id <= s.lastRunId))) return s;
+      const runId = s.runId ?? id;
+      return { ...s, busy: true, runId, lastRunId: runId ?? s.lastRunId, phaseMsg: str(p.msg) || s.phaseMsg };
     }
     case "answerSnapshot": {
       if (p.ok !== true || s.runId === null || p.run_id !== s.runId || (!s.busy && s.status !== "running")) return s;

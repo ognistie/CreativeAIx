@@ -187,8 +187,12 @@ class ControllerIntegration(unittest.TestCase):
 
     def run_task(self, results, ledger, cancel_at=None, retryable=False, action="wait", *,
                  goal="fazer", domain="DESKTOP", steps=None, execute_step=None, agent_plan=None,
-                 subtasks=None, agents=None, context_factory=None, session_id=None, config=None, voice=False):
+                 subtasks=None, agents=None, context_factory=None, session_id=None, config=None, voice=False,
+                 learned=None):
         from desktop.controller import Controller
+        from core.learned_plans import LearnedPlans
+        # Casos negativos não podem herdar workflows ensinados por outro teste ou pelo perfil pessoal.
+        learned = learned if learned is not None else LearnedPlans(ledger.root / 'learned-test.json')
         c = Controller.__new__(Controller)
         c.state = {"running": True}
         c._lock = threading.Lock()
@@ -239,7 +243,8 @@ class ControllerIntegration(unittest.TestCase):
         c._after_turn = Mock()
         c._metrics_delta = lambda before, after: {}
         c._emit_usage = lambda: None
-        with patch("core.task_ledger.get_ledger", return_value=ledger), patch("desktop.controller.history_store.append"), \
+        with patch("core.learned_plans.get_learned", return_value=learned), \
+                patch("core.task_ledger.get_ledger", return_value=ledger), patch("desktop.controller.history_store.append"), \
                 patch("core.observer.observe", return_value=None), \
                 patch("core.plan_validator.validate_steps", return_value=Mock(approved=True)), \
                 patch("core.followup.resolve", return_value={"task": goal, "kind": "new", "target": None}), \

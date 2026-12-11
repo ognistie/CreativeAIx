@@ -3,6 +3,7 @@ import { AppDialog, Button, EmptyState, Field, GlassPanel, Spinner } from "../..
 import { core, saveLabDocument } from "../../lib/host";
 import { LabCases, type EvalSet } from "./LabCases";
 import { useCoreEvent } from "../../lib/useCore";
+import { TypedExperiment } from "./TypedExperiment";
 
 interface Version {
   id: string;
@@ -250,6 +251,8 @@ export function Experiments({ agent, evidence, onEvidence, onExperiments }: { ag
 
   return (
     <div className="space-y-4">
+      {!evidence && base && <TypedExperiment agent={agent} baseline={base.id} dataset={historical ? undefined : dataset}
+        disabled={busy} onCreated={() => { void loadVersions(); }} />}
       {notice && <p role="status" className="text-sm text-fg">{notice}</p>}
       {error && <p role="alert" className="rounded-r2 bg-bad/10 p-3 text-sm text-bad-ink">{error}</p>}
       {busy && (

@@ -21,6 +21,7 @@ Estrutura usada (ver vault/00 Maestro/Como usar o cerebro.md):
 from __future__ import annotations
 
 import logging
+import json
 import re
 import sqlite3
 import threading
@@ -52,9 +53,7 @@ LESSONS_DIR = "60 Aprendizados"
 # pode ter sido falso). Orientacao vem das notas curadas e das licoes aprendidas.
 EXEC_KEEP = 40
 RECENT_WRITE_S = 2.0
-EXEC_FOLDERS = ("40 Execucoes/Planos", "40 Execucoes/Sucesso", "40 Execucoes/Falhas")
-from core.runtime_paths import state_path
-EXEC_ARCHIVE = state_path("memory/vault_arquivo", Path(__file__).resolve().parent.parent / "memory" / "vault_arquivo")
+EXEC_FOLDERS = ("40 Execucoes/Planos", "40 Execucoes/Sucesso", "40 Execucoes/Falhas", "40 Execucoes/Observadas")
 # Notas do dicionario que ajudam a EXECUTAR (nao so a entender a fala)
 AGENT_DICT = ("Termos de computador", "Atalhos de teclado", "Configuracoes do Windows", "Formas de pedir",
               "Apps e sites")
@@ -141,6 +140,8 @@ def _frontmatter(md: str) -> dict:
 
 
 def _redact(text: str) -> str:
+    from core.chat_tools import mask_secrets
+    text = mask_secrets(text or "")
     try:
         from agents.memory_agent import _redact_pii
         return _redact_pii(text or "")[0]
@@ -177,7 +178,7 @@ class Brain:
         self.suggestions = Suggestions(self.store.personal)
         from core.journal import get_journal
         self.journal = get_journal(self.store.personal)    # Diario: so entra no contexto se a pessoa ligar
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._cache: dict[str, tuple[float, str]] = {}
         self.last_sources: dict[str, list] = {}     # agente -> notas usadas no ultimo prompt
         self.last_skills: dict[str, list] = {}      # agente -> skills aplicadas no ultimo prompt
@@ -211,13 +212,16 @@ class Brain:
             return ""
 
     def _write(self, rel: str, content: str) -> Optional[str]:
-        if not self.enabled:
+        if not self.enabled or not self.store.personal:
             return None
         try:
-            p = self._path(rel)
-            p.parent.mkdir(parents=True, exist_ok=True)
+            self._path(rel)
             with self._lock:
-                p.write_text(content, encoding="utf-8")
+                self.store.write(rel, content)
+                # Proveniência host vinculada aos bytes e à sessão atual, fora do Markdown.
+                # Uma edição posterior pelo editor invalida este recibo automaticamente.
+                if rel.startswith('40 Execucoes/'):
+                    self.store._grant_retrieval(rel, content)
             return rel
         except (OSError, ValueError) as e:
             logger.warning(f"Falha ao escrever no cerebro ({rel}): {e}")
@@ -519,7 +523,7 @@ class Brain:
         if not self.enabled:
             return None
         now = datetime.now()
-        rel = f"40 Execucoes/Planos/{now:%Y-%m-%d %H%M%S} - {_slug(task)}.md"
+        rel = f"40 Execucoes/Planos/{now:%Y-%m-%d %H%M%S} - {_slug(_redact(task))}.md"
         val = plan.get("validation") or {}
         subs = plan.get("subtasks") or []
         agents = sorted({(s.get("agent") or "").upper() for s in subs if s.get("agent")})
@@ -576,40 +580,49 @@ class Brain:
                                       else "**reprovado** — " + validation.summary()))
         self._append(rel, "\n".join(out) + "\n\n")
 
-    def finish(self, rel: Optional[str], entry: dict, records: list) -> Optional[str]:
+    def finish(self, rel: Optional[str], entry: dict, records: list, *, run=None) -> Optional[str]:
         """Resultado final: atualiza o plano e cria a nota em Sucesso ou Falhas."""
         if not self.enabled or entry.get("dry_run"):
             return None
         ok = bool(entry.get("success"))
+        from core.experience import build_experience, render_experience
+        experience = build_experience(entry, records, run=run)
+        proven = experience["objective_verified"]
+        state = "sucesso" if proven else "observado" if ok else "falha"
         if rel:
             md = self._read(rel)
             if md:
-                md = re.sub(r"^status: .*$", f"status: {'executado' if ok else 'falhou'}",
+                md = re.sub(r"^status: .*$", f"status: {'executado' if proven else state}",
                             md, count=1, flags=re.MULTILINE)
                 self._write(rel, md)
         task = entry.get("task", "")
         subs = entry.get("subtasks") or []
         agents = sorted({(s.get("agent") or "").upper() for s in subs if s.get("agent")})
-        folder = "Sucesso" if ok else "Falhas"
+        folder = "Sucesso" if proven else "Observadas" if ok else "Falhas"
         started = entry.get("started_at", "")[:19].replace("T", " ").replace(":", "")
-        note = f"40 Execucoes/{folder}/{started} - {_slug(task)}.md"
-        m = entry.get("metrics") or {}
+        note = f"40 Execucoes/{folder}/{started} - {_slug(_redact(task))}.md"
+        if entry.get("id"):
+            from hashlib import sha256
+            suffix = sha256(str(entry['id']).encode()).hexdigest()[:12]
+            note = f"40 Execucoes/{folder}/{started} - {_slug(_redact(task), limit=24)} - {suffix}.md"
         lines = [
             "---",
-            f"objetivo_comprovado: {str(entry.get('goal_verified') is True).lower()}",
-            f"evidencia: E{entry.get('evidence_level', 0)}",
-            f"tipo: execucao-{'sucesso' if ok else 'falha'}",
-            f"tarefa: {_redact(task)[:200]}",
+            f"objetivo_comprovado: {str(proven).lower()}",
+            "session_id: " + json.dumps(experience['session_id'], ensure_ascii=False),
+            "run_id: " + json.dumps(experience['run_id'], ensure_ascii=False),
+            f"evidencia: E{experience['evidence_level']}",
+            f"tipo: execucao-{state}",
+            "tarefa: " + json.dumps(_redact(task)[:200], ensure_ascii=False),
             f"agente: {', '.join(agents)}",
-            f"keywords: {' '.join(sorted(_tokens(task)))}",
+            f"keywords: {' '.join(sorted(_tokens(_redact(task))))}",
             f"data: {entry.get('started_at', '')}",
             f"duracao_ms: {entry.get('duration_ms', 0)}",
-            f"custo_usd: {m.get('cost_usd', 0)}",
-            f"status: {'sucesso' if ok else 'falha'}",
-            f"tags: [execucao, {'sucesso' if ok else 'falha'}]",
-            f"cssclasses: [{'exec-ok' if ok else 'exec-fail'}]",
+            "custo_usd: " + json.dumps(experience['usage']['cost_usd']),
+            f"status: {state}",
+            f"tags: [execucao, {state}]",
+            f"cssclasses: [{'exec-ok' if proven else 'exec-fail'}]",
             "---",
-            f"# {'✅' if ok else '❌'} {_redact(task)[:120]}",
+            f"# {'✅' if proven else '◦' if ok else '❌'} {_redact(task)[:120]}",
             "",
             "Agentes: " + ", ".join(f"[[{AGENT_FOLDERS.get(a, (None, a))[1]}]]" for a in agents),
         ]
@@ -620,22 +633,25 @@ class Brain:
         lines += ["", "## Plano executado"]
         for r in records[:40]:
             mark = "✓" if r.get("success") else "✗"
-            res = str(r.get("result", "")).replace("\n", " ")[:100]
-            lines.append(f"- {mark} `{r.get('action', '')}` {_redact(res)}")
+            # O conteúdo de arquivos e respostas não é necessário à memória de execução.
+            lines.append(f"- {mark} `{r.get('action', '')}` {_redact(str(r.get('outcome') or r.get('status') or 'operacional'))}")
         if ok:
             if records:
                 how = "; ".join(str(r.get("action", "")) for r in records[:12])
             else:
                 how = "; ".join(f"{s.get('agent', '')}: {_redact(s.get('task', ''))}" for s in subs)
             lines += ["", "## Caminho", " → ".join(agents) + " — " + how]
+        lines += ["", render_experience(experience)]
         written = self._write(note, "\n".join(lines) + "\n")
         if written:
-            self._log_daily(entry, Path(written).stem, ok, agents)
+            self._log_daily(entry, Path(written).stem, True if proven else None if ok else False, agents)
             self.prune_executions()
         # Ciclo de vida da memoria: a referencia que bate com esta execucao ganha (ou perde) prova
         try:
             from core.memory_gate import record_outcome
-            change = record_outcome(self.root, entry)
+            # Sucesso declarado sem objetivo comprovado não ensina uma referência como verificada.
+            change = (record_outcome(self.store.personal, entry)
+                      if self.store.personal and (proven or not ok) else None)
             if change:
                 logger.info(f"Segundo cerebro: {change}")
         except Exception as e:
@@ -645,7 +661,9 @@ class Brain:
             try:
                 from core.suggestions import from_execution
                 has_ref = bool(entry.get("reference_evidence")) or bool(self.find_references(task, k=1))
-                item = from_execution(entry, records, has_ref, redact=_redact)
+                item = from_execution({**entry, 'goal_verified': proven,
+                                       'evidence_level': experience['evidence_level']},
+                                      records, has_ref, redact=_redact)
                 if item and self.suggestions.add(item):
                     logger.info("Segundo cerebro: nova sugestao para revisar")
             except Exception as e:
@@ -653,30 +671,29 @@ class Brain:
         return written
 
     def prune_executions(self, keep: int = EXEC_KEEP) -> int:
-        """Deixa no vault so os `keep` registros mais recentes de cada pasta de execucao;
-        os mais antigos vao para memory/vault_arquivo (fora do Obsidian). Devolve quantos moveu."""
-        if not self.enabled:
+        """Retém registros recentes na camada pessoal; antigos ficam no arquivo privado, fora da busca."""
+        if not self.enabled or not self.store.personal:
             return 0
         import shutil
         moved = 0
         for folder in EXEC_FOLDERS:
-            base = self.root / folder
+            base = self.store.personal / folder
             if not base.is_dir():
                 continue
             notes = sorted(base.glob("*.md"), key=lambda f: f.name)   # o nome comeca com a data
             for f in notes[:-keep] if len(notes) > keep else []:
-                dest = EXEC_ARCHIVE / folder / f.name
+                dest = self.store.personal / '.cerebro' / 'arquivo' / folder / f.name
                 try:
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     with self._lock:
                         shutil.move(str(f), str(dest))
-                    self._cache.pop(f.relative_to(self.root).as_posix(), None)
+                    self._cache.pop(f.relative_to(self.store.personal).as_posix(), None)
                     moved += 1
                 except OSError as e:
                     logger.warning(f"Nao arquivou {f.name}: {e}")
         return moved
 
-    def _log_daily(self, entry: dict, note_stem: str, ok: bool, agents: list) -> None:
+    def _log_daily(self, entry: dict, note_stem: str, ok: Optional[bool], agents: list) -> None:
         """Diario de operacoes: uma linha por execucao em 50 Diario/AAAA-MM-DD."""
         day = (entry.get("started_at") or datetime.now().isoformat())[:10]
         hour = (entry.get("started_at") or "")[11:16]
@@ -696,15 +713,16 @@ class Brain:
                 "## Execuções",
                 "",
             ]) + "\n")
-        mark = "✅" if ok else "❌"
+        mark = "✅" if ok is True else "◦" if ok is None else "❌"
         who = ", ".join(agents) or "—"
         self._append(rel, f"- {hour} {mark} [[{note_stem}]] · {who}\n")
 
     def _append(self, rel: str, text: str) -> None:
+        if not self.store.personal:
+            return
         try:
-            p = self._path(rel)
-            with self._lock, open(p, "a", encoding="utf-8") as fh:
-                fh.write(text)
+            with self._lock:
+                self._write(rel, self._read(rel) + text)
         except (OSError, ValueError) as e:
             logger.warning(f"Falha ao anexar no cerebro ({rel}): {e}")
 

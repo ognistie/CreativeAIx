@@ -59,7 +59,9 @@ def save(data, *, checkpoint):
              '## Continuidade e autorizações', '',
              'Após compactação/interrupção: reler integralmente master-prompt.md e execution-protocol.md nesta pasta de pesquisa, esta matriz, baseline, protocolo congelado e journal de orçamento.',
              'Preservar a árvore local. Sem instalações/downloads, administração, credenciais, commit/push ou sessões pessoais sem autorização.',
-             'Inferência desta rodada: até US$2,87, confirmação explícita; teto único cumulativo. PRODUCTION_READY permanece falso sem aceite externo.', '',
+             ('Inferência da continuação atual: até US$' + str(data.get('current_authorization', {}).get('budget_usd', 2.87))
+              + ', teto único cumulativo. Commit: ' + ('autorizado ao final' if data.get('current_authorization', {}).get('commit') else 'exige autorização')
+              + '; push não autorizado. PRODUCTION_READY permanece falso sem aceite externo.'), '',
              '## Estado consolidado', '', f"{json.dumps(data['summary'], ensure_ascii=False)}", '',
              '## Fases', '', '| Fase | Escopo |', '| --- | --- |']
     lines += [f'| {key} | {title} |' for key, title in data['phases'].items()]

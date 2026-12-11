@@ -65,7 +65,8 @@ def main():
     tmp.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, 'TMP': str(tmp), 'TEMP': str(tmp), 'PYTHONIOENCODING': 'utf-8',
            # registro de acoes dos testes fora do logs/actions.jsonl real (core/action_logger.py)
-           'CREATIVE_AIX_ACTION_LOG': str(tmp / 'actions.jsonl')}
+           'CREATIVE_AIX_ACTION_LOG': str(tmp / 'actions.jsonl'),
+           'CREATIVE_AIX_LEARNED_PLANS': str(tmp / 'learned_plans.json')}
     report = {'schema': 1, 'python': sys.version.split()[0], 'source_digest_schema': 2,
               'source_digest': source_digest(), 'checks': [], 'environment_unproven': []}
     commands = [

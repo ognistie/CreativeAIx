@@ -27,6 +27,8 @@ from typing import Callable, Optional
 
 from core import chat_tools
 from core.chat_tools import ReadScope, ToolError
+from core.egress import EgressDenied
+from core.file_egress import conversational
 
 MAX_HISTORY_TURNS = 12
 HISTORY_REPLY_CHARS = 4000
@@ -103,7 +105,11 @@ TOOLS = [
      "input_schema": {"type": "object", "additionalProperties": False, "required": ["caminho"], "properties": {
          "caminho": {"type": "string", "description": "caminho completo do arquivo"},
          "linha_inicial": {"type": "integer", "minimum": 1},
-         "max_linhas": {"type": "integer", "minimum": 1, "maximum": 800}}}},
+         "max_linhas": {"type": "integer", "minimum": 1, "maximum": 800},
+         "pagina_inicial": {"type": "integer", "minimum": 1, "description": "Somente PDF; primeira página da janela"},
+         "max_paginas": {"type": "integer", "minimum": 1, "maximum": 12},
+         "slide_inicial": {"type": "integer", "minimum": 1, "description": "Somente PPTX; primeiro slide da janela"},
+         "max_slides": {"type": "integer", "minimum": 1, "maximum": 12}}}},
     {"name": "ver_imagem", "eager_input_streaming": True,
      "description": "Mostra a você uma imagem do computador (PNG, JPG, GIF ou WebP, até 3,7 MB), por exemplo um "
                     "anexo ou captura, para descrever, ler texto, comparar ou analisar. Só leitura.",
@@ -388,7 +394,9 @@ class ChatAgent:
         if name == "listar_pasta":
             return chat_tools.list_folder(scope, args["caminho"], args.get("profundidade", 1))
         if name == "ler_arquivo":
-            return chat_tools.read_text(scope, args["caminho"], args.get("linha_inicial", 1), args.get("max_linhas", 400))
+            return chat_tools.read_text(scope, args["caminho"], args.get("linha_inicial", 1), args.get("max_linhas", 400),
+                page_start=args.get('pagina_inicial'), max_pages=args.get('max_paginas'),
+                slide_start=args.get('slide_inicial'), max_slides=args.get('max_slides'))
         if name == "ver_imagem":
             return chat_tools.read_image(scope, args["caminho"])
         if name == "buscar_arquivos":
@@ -422,6 +430,7 @@ class ChatAgent:
         }.get(name, name)
 
     # ── laco ─────────────────────────────────────────────────────────
+    @conversational
     def respond(self, said: str, session=None, *, task: str = "",
                 on_text: Optional[Callable[[str], None]] = None,
                 on_tool: Optional[Callable[[str, str, Optional[bool], str], None]] = None,
@@ -645,7 +654,15 @@ class ChatAgent:
                         out = quoted_excerpts(conversation_index.select(args["consulta"][:240])) if conversation_index else "[]"
                     else:
                         out = self.run_tool(block.name, args, scope)
+                    # O conteúdo só entra na próxima requisição após consentimento do host.
+                    from core.file_egress import require_permission
+                    require_permission(self.model)
                     ok = True
+                except EgressDenied as exc:
+                    # Recusa é resposta local; não enviamos nem o conteúdo nem um novo prompt de erro.
+                    if on_tool:
+                        on_tool(block.name, label, False, 'Envio externo não autorizado.')
+                    return ChatResult('answer', str(exc), tools_used=tools_used, stop_reason='file_egress_denied')
                 except ToolError as exc:
                     out, ok = f"Erro: {exc}", False
                 except Exception as exc:              # a ferramenta nunca derruba a conversa

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "local_services": [
+    {
+      "name": "Ollama",
+      "loopback_port": 11434,
+      "listening": false,
+      "inference_executed": false,
+      "authentication_checked": false
+    },
+    {
+      "name": "LM Studio",
+      "loopback_port": 1234,
+      "listening": false,
+      "inference_executed": false,
+      "authentication_checked": false
+    }
+  ],
+  "external_clis": {
+    "claude": {
+      "executable_found": false,
+      "authentication_checked": false,
+      "user_configuration_changed": false
+    },
+    "codex": {
+      "executable_found": true,
+      "authentication_checked": false,
+      "user_configuration_changed": false
+    },
+    "ollama": {
+      "executable_found": true,
+      "authentication_checked": false,
+      "user_configuration_changed": false
+    }
+  },
+  "credentials_read": false,
+  "models_downloaded": false,
+  "scope": "Diagnóstico TCP loopback e presença de executáveis; não prova login, modelo instalado ou funcionamento de conta."
+}

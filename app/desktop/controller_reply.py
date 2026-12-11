@@ -192,6 +192,7 @@ class ReplyMixin:
 
         from agents.chat_agent import ChatResult
         from core.ai_client import LLMCancelled
+        from core.egress import EgressDenied
         agent = getattr(self, "chat", None)
         try:
             if agent is None:
@@ -199,6 +200,10 @@ class ReplyMixin:
             result = agent.respond(said, self.session, task=task, on_text=on_text, on_tool=on_tool,
                                    should_stop=lambda: not self._alive(), spoken=spoken,
                                    allow_actions=allow_actions, on_reset=on_reset)
+        except EgressDenied as error:
+            if seq:
+                on_reset('')
+            return ChatResult('answer', str(error), stop_reason='file_egress_denied')
         except LLMCancelled as error:
             if seq:
                 on_reset("")

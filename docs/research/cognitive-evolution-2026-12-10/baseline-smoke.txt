@@ -1,0 +1,276 @@
+
+=== Maestro ambiguity gate (cenarios A e J) ===
+OK   | ambiguo: 'deixa rodando' | detectou=True
+OK   | ambiguo: 'deixa o projeto rodando' | detectou=True
+OK   | ambiguo: 'atualiza o relatorio do mes passado' | detectou=True
+OK   | ambiguo: 'manda pra ela' | detectou=True
+OK   | ambiguo: '' | detectou=True
+OK   | claro:   'crie um arquivo python que renomeia imagens' | passou_clean=True
+OK   | claro:   'pesquise no google sobre Palmeiras' | passou_clean=True
+OK   | claro:   'abra o vs code na pasta meu-projeto' | passou_clean=True
+OK   | claro:   "envie 'oi' para Joao no Teams" | passou_clean=True
+
+9/9 passou
+
+=== workflow_store quarantine ===
+[workflow_store] quarentena ativa: C:\Users\Guilherme\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{30c4fe25-4823-4579-a989-72eb0196cba0}\Temp\tmpzn1lb2c7\workflows\.corrupted (Expecting value: line 1 column 20 (char 19))
+OK   | arquivo truncado movido para .corrupted/
+OK   | arquivo valido nao foi tocado
+OK   | arquivo truncado nao esta mais em workflows/
+
+=== WebAgent circuit-breaker (cenarios B e L) ===
+OK   | apos 3 falhas seguidas = tentativa 4 (circuito aberto)
+OK   | 5 execucoes com sucesso seguidas = sempre tentativa 1 ([1, 1, 1, 1, 1])
+
+=== Auto-installer: AST vs regex (bug Instalando database) ===
+OK   | top-level capturado: ['os', 'subprocess', 'webbrowser']
+OK   | database/utils dentro de string NAO foram capturados
+
+=== CodeAgent v20 (validacao + replace os.startfile + multi-file) ===
+OK   | detecta tarefa 'sistema python'
+OK   | NAO detecta tarefa de site como 'sistema python'
+OK   | conta 5 arquivos .py num creator multi-file
+OK   | conta 1 arquivo .py num creator solo
+OK   | detecta os.startfile(*.html) no creator
+OK   | substitui os.startfile por webbrowser.open
+OK   | nao substitui os.startfile para .pdf (so .html)
+
+7/7 passou
+
+=== Detector de programa inline (Tkinter/Flask) ===
+OK   | Tkinter inline detectado (Tkinter mainloop)
+OK   | Creator script com file writes NAO foi marcado como inline
+Traceback (most recent call last):
+  File "C:\Users\Guilherme\Desktop\CreativeAIx\app\scripts\smoke_code_agent.py", line 3282, in <module>
+OK   | Flask inline detectado (Flask/FastAPI app.run)
+OK   | detecta 'python+tkinter' como py task
+OK   | NAO detecta site como py task
+
+5/5 passou
+
+=== CodeAgent effort por complexidade ===
+OK   | {'complexity': 'prototype', 'needs_sonnet': False} => medium
+OK   | {'complexity': 'small', 'needs_sonnet': False} => medium
+OK   | {'complexity': 'small', 'needs_sonnet': True} => high
+OK   | {'complexity': 'medium', 'needs_sonnet': False} => high
+OK   | {'complexity': 'professional', 'needs_sonnet': True} => high
+
+5/5 passou
+
+=== workflow_store v6 (rotas sem conteudo) ===
+OK   | mesma tarefa 2x = 1 arquivo (upsert)
+OK   | contador de sucesso incrementa
+OK   | valores dos params/subtask nao sao gravados
+OK   | rota guarda so os NOMES dos params
+OK   | rota reaproveitada para tema diferente (estrutura igual)
+OK   | sugestao sem tema antigo: 'CODE(create_file)'
+OK   | tarefa sem relacao nao recebe sugestao
+OK   | rota multi-agente preservada: 'WEB(search) -> DESKTOP(teams/send_message)'
+OK   | rota que falha mais do que funciona nao e sugerida
+OK   | formato antigo (v5) ignorado
+
+10/10 passou
+
+=== DataAgent skills ===
+OK   | tipo 'crie planilha de vendas do Q1'                    => vendas
+OK   | tipo 'planilha de gastos do mes'                        => gastos
+OK   | tipo 'lista de contatos dos clientes'                   => contatos
+OK   | tipo 'controle de estoque do almoxarifado'              => inventario
+OK   | tipo 'boletim dos alunos da turma B'                    => alunos
+OK   | tipo 'agendamento de consultas medicas'                 => agendamento
+OK   | tipo 'planilha qualquer'                                => None
+OK   | chart 'crie planilha com grafico de barras'    => True
+OK   | chart 'planilha com visualizacao'              => True
+OK   | chart 'lista simples'                          => False
+OK   | formulas 'planilha que some o total e calcule a media'      => {'AVERAGE', 'SUM'}
+OK   | formulas 'contar quantos produtos por categoria'            => {'COUNT/COUNTIF'}
+OK   | formulas 'planilha sem formula'                             => set()
+
+13/13 passou
+
+=== FileAgent skills + safety ===
+OK   | 'organize meus downloads por tipo'                 => op=organize destr=False
+OK   | 'mover fotos para Backup'                          => op=move destr=False
+OK   | 'copiar arquivos para o pendrive'                  => op=copy destr=False
+OK   | 'deletar todos os arquivos antigos'                => op=delete destr=True
+OK   | 'renomear imagens em lote'                         => op=rename destr=False
+OK   | 'encontrar arquivos duplicados'                    => op=find_duplicates destr=False
+OK   | 'compactar pasta projetos'                         => op=archive destr=False
+OK   | confirm 'delete tudo, confirma'             => True
+OK   | confirm 'delete tudo, tenho certeza'        => True
+OK   | confirm 'delete tudo'                       => False
+OK   | confirm 'apague esses arquivos'             => False
+OK   | sensivel 'delete c:\\windows\\system32'      => True
+OK   | sensivel 'delete /etc/passwd'                => True
+OK   | sensivel 'delete ~/Downloads/lixo'           => False
+OK   | sensivel 'delete C:/Users'                   => True
+
+15/15 passou
+
+=== MemoryAgent policies ===
+OK   | should ''                                                 => False (tarefa vazia)
+OK   | should 'oi'                                               => False (tarefa curta (1 palavras))
+OK   | should 'test'                                             => False (tarefa curta (1 palavras))
+OK   | should 'hello world test'                                 => False (parece prompt de teste/debug)
+OK   | should 'crie planilha de vendas do Q1'                    => True (ok)
+OK   | should 'abra o vscode'                                    => False (tarefa sem tema nem tags tecnicas suficientes)
+OK   | should 'crie um site profissional sobre Muay Thai'        => True (ok)
+OK   | should 'crie testes unitarios para o app de vendas'       => True (ok)
+OK   | redact 'envie email para joao@example.com'                     => envie email para [EMAIL]
+OK   | redact 'CPF 123.456.789-00 do cliente'                         => CPF [CPF] do cliente
+OK   | redact 'senha=admin123 nao salve'                              => senha=[REDACTED] nao salve
+OK   | redact 'a chave eh sk-ant-FAKE_TEST_KEY_REDACT_ME_NOT_REAL_99' => a chave eh [API_KEY]
+OK   | naoredact 'texto normal sem nada secreto'                        
+
+13/13 passou
+
+=== AIClient pricing (custo real) ===
+OK   | sonnet-5 $2/$10
+OK   | haiku-4-5 $1 input
+OK   | prefixo mais longo vence
+OK   | custo input
+OK   | cache read = 0.1x
+OK   | cache write = 1.25x
+OK   | effort so em modelos que aceitam
+OK   | request usa cache + effort
+
+8/8 passou
+
+=== RetryEngine v2 ===
+OK   | 'element not found'                 att=0 => WAIT_AND_RETRY
+OK   | 'permission denied'                 att=0 => ABORT
+OK   | 'stale element reference'           att=1 => MUTATE
+OK   | 'cookie popup blocked'              att=0 => ALTERNATIVE_PATH
+OK   | 'foco perdido na janela'            att=0 => RECOVER_STATE
+OK   | 'not found'                         att=1 => ESCALATE_METHOD
+OK   | reset_memory()
+OK   | BACKOFF_BASE_S == 2
+
+8/8 passou
+
+=== CodeAgent v21 skills detection ===
+OK   | type 'crie um site sobre Muay Thai em HTML e CSS'                 => static_site
+OK   | type 'site interativo com HTML, CSS e JS'                         => interactive_site
+OK   | type 'API REST de gerenciamento de tarefas'                       => rest_api
+OK   | type 'crie um sistema profissional em python de dentista'         => python_gui
+OK   | type 'crie uma ferramenta CLI em python para parsear logs'        => python_cli
+OK   | type 'rodar pelo terminal um menu de cadastro em python'          => python_cli
+OK   | type 'script python para renomear imagens em lote'                => python_automation
+OK   | type 'crie um jogo da velha em pygame'                            => python_game
+OK   | type 'interface grafica com tkinter para calculadora'             => python_gui
+OK   | type 'notebook de analise de dados com pandas'                    => python_data
+OK   | type 'bot do telegram que responde piadas'                        => python_bot
+OK   | type 'projeto Node.js com Express'                                => node_js
+OK   | type 'dashboard web para vendas'                                  => web_app
+OK   | type 'fullstack com Flask + frontend'                             => fullstack_web
+OK   | type 'documentacao em markdown do projeto'                        => documentation
+OK   | complex 'crie um site simples sobre algo'                       => prototype
+OK   | complex 'crie um site profissional completo sobre algo'         => professional
+OK   | complex 'crie um sistema com varias paginas e login'            => medium
+OK   | stack 'API com FastAPI'                        => fastapi
+OK   | stack 'API simples'                            => flask
+OK   | stack 'GUI com customtkinter'                  => customtkinter
+OK   | stack 'GUI tkinter classico'                   => tkinter
+OK   | stack 'GUI moderna'                            => customtkinter
+OK   | stack 'site com tailwind'                      => tailwind
+OK   | topic 'site sobre Muay Thai'                        => site_muay_thai
+OK   | topic 'sistema dental em Python'                    => sistema_dental
+OK   | topic 'jogo da velha em pygame'                     => jogo_velha
+OK   | langs 'HTML e CSS'                        => {'html', 'css'}
+OK   | langs 'HTML, CSS e JavaScript'            => {'js', 'html', 'css'}
+OK   | langs 'Python e SQL'                      => {'sql', 'python'}
+OK   | deps 'API com FastAPI e Pydantic'             => {'pydantic', 'fastapi'}
+OK   | deps 'jogo em pygame'                         => {'pygame'}
+OK   | deps 'analise com pandas e matplotlib'        => {'matplotlib', 'pandas'}
+OK   | analyze() retorna {'needs_sonnet', 'stack', 'topic', 'dependencies', 'languages', 'project_type', 'complexity'}
+
+34/34 passou
+
+=== CodeAgent v21 validators ===
+OK   | placeholder em "html = '<h1>Bem-vindo</h1>'"                 => ['<h1>Bem-vindo</h1>']
+OK   | placeholder em "css = '/* Styles CSS placeholder */'"        => ['/* Styles CSS placeholder */']
+OK   | placeholder em "x = 'Lorem ipsum dolor sit amet'"            => ['Lorem ipsum']
+OK   | placeholder em '# TODO: implementar'                         => ['TODO']
+OK   | conteudo real nao gera placeholder
+OK   | count: {'.py': 2, '.html': 1}
+OK   | python_cli + .html => bloqueia
+OK   | static_site + .js => bloqueia
+OK   | python_cli com 1 .py => bloqueia
+OK   | Tkinter inline detectado
+OK   | os.startfile -> webbrowser.open (n=1)
+OK   | sintaxe invalida detectada
+OK   | sintaxe valida passa
+OK   | theme leak: dental em projeto muay_thai
+OK   | codigo dentista NAO bloqueado quando task pede dentista
+OK   | caminho relativo DETECTADO (pasta iria pro CWD)
+OK   | caminho absoluto (expanduser) PASSA
+OK   | path com BASE injetado PASSA
+OK   | ''' nao fechada DETECTADA
+OK   | """ nao fechada DETECTADA
+OK   | strings balanceadas PASSAM
+OK   | import quebrado entre arquivos detectado
+OK   | refs coerentes PASSAM
+OK   | projeto solo (<2 .py) nao valida
+OK   | creator que nao cria arquivos => HARD
+OK   | creator com open(,'w').write => passa
+OK   | python_gui com 0 .py => severe (era SOFT, agora HARD)
+OK   | python_gui com 2 .py (precisa 3) => marginal (SOFT)
+OK   | python_gui com 3 .py => ok
+OK   | validate_all aceita codigo bom: ok=True reason=
+
+30/30 passou
+
+=== CodeAgent v21 prompts modulares ===
+OK   | system prompt para static_site (5878 chars)
+OK   | system prompt para python_cli (5437 chars)
+OK   | system prompt para rest_api (5125 chars)
+OK   | system prompt para python_game (5172 chars)
+OK   | system prompt para python_gui (7387 chars)
+OK   | system prompt para python_data (4920 chars)
+OK   | system prompt para python_bot (4820 chars)
+OK   | system prompt para node_js (4810 chars)
+OK   | user message inclui skills detectados
+OK   | retry feedback injetado na user message
+
+10/10 passou
+
+=== CodeAgent v21.3 planner.validate_plan ===
+OK   | plano vazio rejeitado
+OK   | plano coerente passa
+OK   | ciclo detectado: ciclo de imports: b -> a
+OK   | plano sem exports rejeitado: nenhum arquivo declara 'exports' � projeto provavelmente vazio
+OK   | format_plan_for_generator inclui arquivos
+
+5/5 passou
+
+=== Maestro preserva original_task ===
+OK   | Maestro injeta 'original_task' em subtasks LLM
+OK   | Maestro sem atalho de memoria e sem cache de plano
+OK   | Controller extrai original_task da subtask
+OK   | Controller propaga original_task ao agente
+OK   | BaseAgent expoe _extract_original_task
+OK   | CodeAgent usa original_task para skills/topic
+
+6/6 passou
+
+=== AIClient v3 (thinking blocks, cache, metricas) ===
+OK   | ignora bloco thinking, pega texto
+OK   | system com cache_control
+OK   | effort enviado
+OK   | sem temperature (Sonnet 5 rejeita)
+OK   | cache read contabilizado
+OK   | metrica por agente
+    ok20 = test_step_failure_detection()
+OK   | snapshot anterior nao muda (deep copy)
+OK   | historico grava delta da execucao, nao acumulado
+
+8/8 passou
+
+=== Deteccao de falha de step ===
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Guilherme\Desktop\CreativeAIx\app\scripts\smoke_code_agent.py", line 1831, in test_step_failure_detection
+    print(f"{'OK  ' if good else 'FAIL'} | {result[:30]!r} => sucesso={ok}")
+  File "C:\Users\Guilherme\AppData\Local\Python\pythoncore-3.11-64\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u274c' in position 8: character maps to <undefined>

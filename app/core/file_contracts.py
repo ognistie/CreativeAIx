@@ -53,6 +53,11 @@ def request_roots(task):
     batch = parse_reads(task)
     if batch and batch[2] is None:
         roots.extend(batch[1])
+    # Sequência nativa: só os parâmetros de caminhos extraídos do pedido inteiro.
+    from core.native_workflows import compile_request
+    native = compile_request(task)
+    if native:
+        roots.extend(native['bindings'])
     roots.extend(CONVERSATION_ROOTS.get())
     return sorted({os.path.realpath(p) for p in roots if p})
 
@@ -118,6 +123,23 @@ def direct_steps(task):
         if not moved:
             return None
         verb, source, into, target = moved.groups()
+        # Recusar rede e entradas não locais antes de qualquer consulta ao sistema de arquivos.
+        if any(not _DRIVE.match(path) or is_network_path(path) or '{' in path for path in (source, target)):
+            return None
+        # lstat de cada ancestral antes de isdir: uma junção local também pode apontar para rede.
+        import stat
+        from pathlib import Path
+        try:
+            candidate = Path(target)
+            for node in (*reversed(candidate.parents), candidate):
+                try:
+                    info = node.lstat()
+                except FileNotFoundError:
+                    break
+                if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
+                    return None
+        except OSError:
+            return None
         action = 'copy_file' if verb.lower().startswith('cop') else 'move_file'
         # "para a pasta X" ou X que já é pasta: o item entra nela com o mesmo nome; senão X é o novo caminho.
         name = os.path.basename(source.rstrip('\\/'))

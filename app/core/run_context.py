@@ -178,6 +178,8 @@ class RunContext:
                      on_patch=lambda _patch: None, review=lambda _params, result: result) -> dict:
         """Admite, observa e adapta um passo com a mesma política em qualquer ponto de entrada."""
         from core.file_recovery import alternative_copy, alternative_read
+        from core.cognitive_runtime import recovery
+        adaptive, retry = recovery(agent, action, adaptive=adaptive, retry=retry)
 
         def budget_stop():
             if self.budget is not None and self.budget.stop:
@@ -368,6 +370,10 @@ class RunContext:
             result = budget_stop() or result
         row = {**result, "action": action, "outcome": classify(result),
                "evidence_level": result.get("evidence_level", int(EvidenceLevel.DECLARED))}
+        if action == 'read_file' and not self.dry_run and row.get('success'):
+            from core.file_egress import track
+            track(params['path'], identity=(row.get('independent_check') or {}).get('identity'),
+                  expected_text=row.get('result') if row.get('complete') is True else None)
         from core.goal import receipt
         self._receipts.append(receipt(row))
         return row

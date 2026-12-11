@@ -264,6 +264,10 @@ class FileAgent(BaseAgent):
         # Uma operação com caminhos absolutos citados (criar pasta, copiar, mover): passos fixos, sem modelo
         from core.file_contracts import direct_steps
         direct = direct_steps(task_text)
+        if not direct:
+            from core.native_workflows import compile_request
+            native = compile_request(task_text)
+            direct = native['steps'] if native else None
         if direct:
             self.logger.info(f"Operação direta sem modelo: {direct[0]['action']}")
             self._metrics["total_plans"] += 1

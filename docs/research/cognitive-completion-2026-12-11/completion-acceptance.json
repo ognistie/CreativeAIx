@@ -1,0 +1,116 @@
+[
+  [
+    "CC-WF-01",
+    "Workflows executáveis",
+    "Contratos nativos de criar pasta, copiar e sequência de até quatro operações; recibos e parâmetros novos, sem conteúdo/caminhos persistidos.",
+    "app/tests/test_native_workflows.py"
+  ],
+  [
+    "CC-WF-02",
+    "Pré-condições",
+    "Contrato fechado de objetivo compara passos exatos e pós-condições reais; criação/cópia não dependem de sucesso autodeclarado.",
+    "app/tests/test_cognitive_runtime.py"
+  ],
+  [
+    "CC-RSI-01",
+    "Prompts.",
+    "Categorias RSI tipadas preservam controles, hashes, linhagem, evidência oficial, avaliação e rollback.",
+    "app/tests/test_rsi_components.py"
+  ],
+  [
+    "CC-RSI-02",
+    "Estratégias de planejamento",
+    "Consumidores reais de contexto, rota, ordem de leitura e recuperação aplicam somente valores compatíveis com contratos atuais.",
+    "app/tests/test_cognitive_runtime.py"
+  ],
+  [
+    "CC-RSI-03",
+    "Evolua o sistema de autoaperfeiçoamento",
+    "Criar candidata na interface exige baseline publicada, conjunto vigente e traces oficiais; não avalia nem promove automaticamente.",
+    "app/tests/test_typed_rsi_bridge.py"
+  ],
+  [
+    "CC-CHAT-01",
+    "Equações matemáticas",
+    "MathML e realce lexical seguros, cópia e fallback textual para notação não suportada, com prova de pixels Qt.",
+    "ui/src/components/Prose.test.tsx"
+  ],
+  [
+    "CC-CHAT-02",
+    "Edição de mensagens",
+    "Editar/reutilizar prepara rascunho explícito sem apagar histórico, desfazer ou repetir efeitos.",
+    "app/scripts/native_completion_probe.py"
+  ],
+  [
+    "CC-FILE-01",
+    "seleção de páginas",
+    "Janelas PDF e PPTX selecionam unidades reais e recusam índices, formatos e relações externas inválidos.",
+    "app/tests/test_chat_document_windows.py"
+  ],
+  [
+    "CC-FILE-02",
+    "recuperação por conteúdo",
+    "Busca Office limitada identifica origem e parcialidade sem carregar diretório inteiro no contexto.",
+    "app/tests/test_chat_document_windows.py"
+  ],
+  [
+    "CC-PRIV-01",
+    "Separe autorização de leitura",
+    "Concessão por bytes/identidade, conversa e provedor, com expiração e revogação antes do transporte remoto.",
+    "app/tests/test_file_egress.py"
+  ],
+  [
+    "CC-PRIV-02",
+    "autorizado para transmissão externa",
+    "Inventário persiste sem concessões; versões antigas ou não inventariadas não recebem autorização retroativa.",
+    "app/tests/test_file_egress.py"
+  ],
+  [
+    "CC-MCP-01",
+    "Servidores conectados",
+    "Cliente stdio real tem origem aprovada, schemas, permissões/escopos, quotas, prazos e revogação concorrente; escrita bloqueada.",
+    "app/tests/test_mcp_client.py"
+  ],
+  [
+    "CC-MCP-02",
+    "Consultar artefatos autorizados",
+    "Servidor externo factory-only e consultas de tarefa/evidência/artefato exigem escopo do host.",
+    "app/tests/test_mcp_server.py"
+  ],
+  [
+    "CC-MCP-03",
+    "transporte remoto autenticado",
+    "Adaptador HTTP stateless autenticado aceita somente loopback e valida host/origin/frame/quota; publicação externa não executada.",
+    "app/tests/test_mcp_http.py"
+  ],
+  [
+    "CC-INT-01",
+    "Interface de integrações",
+    "Cadastro de múltiplas permissões, descoberta, chamada readonly, diagnóstico e revogação, demonstrados por UI Qt real.",
+    "docs/research/cognitive-completion-2026-12-11/native-completion-v2/native-result.json"
+  ],
+  [
+    "CC-INT-02",
+    "Claude Desktop.",
+    "Templates copiáveis para Claude Desktop/Code/Codex sem modificar configurações externas; requisito ChatGPT exibido.",
+    "ui/src/views/ConnectedMcpServers.test.tsx"
+  ],
+  [
+    "CC-LOCAL-01",
+    "Operações determinísticas",
+    "Cinco sequências públicas antes exigiam planejamento; agora compilam e executam sem IA, mantendo políticas atuais; sem alegar economia paga medida.",
+    "docs/research/cognitive-completion-2026-12-11/local-compiler-ablation.json"
+  ],
+  [
+    "CC-EVAL-01",
+    "Compare respostas do ChatAgent",
+    "Comparar API/Chat/Controller real com dois modelos, duas tentativas e critérios congelados; gasto total herdado e limites explícitos.",
+    "docs/research/cognitive-completion-2026-12-11/comparison-results.json"
+  ],
+  [
+    "CC-QA-01",
+    "segurança e regressão",
+    "Gate completo com fontes inalteradas, contrato gerado e build; provas Qt sintéticas de integração, artefatos e retomada.",
+    "docs/research/cognitive-completion-2026-12-11/release-final-gate.json"
+  ]
+]

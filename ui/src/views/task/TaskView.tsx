@@ -10,6 +10,8 @@ const Prose = lazy(() => import("../../components/Prose").then((m) => ({ default
 import { phaseIndex, usageLine, type Step, type TaskState, type Turn } from "../../lib/taskStore";
 import { ICONS } from "../../lib/icons.gen";
 import { Composer, type ComposerOptions } from "./Composer";
+import { CopyButton } from "../../components/CopyButton";
+import { MessageDraftActions, type DraftMode } from "../../components/MessageDraftActions";
 
 // Panorama do harness ao vivo (Lab): carrega so quando aberto, fora do pacote principal da conversa
 const LivePanorama = lazy(() => import("../lab/HarnessPanorama").then((m) => ({ default: m.LivePanorama })));
@@ -76,9 +78,22 @@ const iconOr = (name: unknown, fallback: IconName): IconName => (typeof name ===
 export function TaskView({ dev }: { dev?: DevMode } = {}) {
   const s = useTask();
   const [prefill, setPrefill] = useState<{ text: string; at: number } | null>(null);
+  const [draftNotice, setDraftNotice] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const idle = s.status === "idle";
   const hasConversation = s.turns.length > 0;
+  const prepareDraft = (text: string, mode: DraftMode) => {
+    if (s.busy) return;
+    setPrefill({ text, at: Date.now() });
+    setDraftNotice(mode === "edit"
+      ? "Edite o texto abaixo e envie para criar um novo pedido. O histórico e os efeitos anteriores serão preservados."
+      : "Pedido carregado como rascunho. Confira antes de enviar: operações anteriores não serão desfeitas nem repetidas automaticamente.");
+  };
+  const submitDraft = (text: string, options: ComposerOptions) => {
+    setPrefill(null);
+    setDraftNotice("");
+    return startTask(text, options);
+  };
 
   // Acompanha a resposta enquanto ela e escrita (streamText cresce a cada trecho)
   useEffect(() => {
@@ -101,7 +116,7 @@ export function TaskView({ dev }: { dev?: DevMode } = {}) {
             </p>
           </div>
           <div>
-            <Composer home running={false} onSubmit={(t, o) => startTask(t, o)} autoFocus prefill={prefill} placeholder="Escreva um pedido ou digite / para selecionar um agente" />
+            <Composer home running={false} onSubmit={submitDraft} autoFocus prefill={prefill} placeholder="Escreva um pedido ou digite / para selecionar um agente" />
           </div>
           <div className="chat-examples mt-5 flex flex-wrap justify-center gap-2">
             {[
@@ -150,19 +165,21 @@ export function TaskView({ dev }: { dev?: DevMode } = {}) {
       <div className="flex-1 overflow-y-auto px-6">
         <div className="mx-auto flex max-w-[760px] flex-col gap-7 pb-10 pt-14">
           {s.turns.map((t, i) => (
-            <TurnView key={i} turn={t} />
+            <TurnView key={i} turn={t} busy={s.busy} onDraft={prepareDraft} />
           ))}
-          {!idle && <Current s={s} />}
+          {!idle && <Current s={s} onDraft={prepareDraft} />}
           <div ref={bottom} />
         </div>
       </div>
       <div className="relative px-6 pb-5 pt-2">
         <div className="mx-auto max-w-[760px]">
+          {draftNotice && <p role="status" className="mb-2 text-xs text-fg-muted">{draftNotice}</p>}
           <Composer
             running={s.busy}
             placeholder={s.status === "clarify" ? "Responda à pergunta..." : "Peça mais alguma coisa..."}
-            onSubmit={(t, o) => startTask(t, o)}
+            onSubmit={submitDraft}
             autoFocus
+            prefill={prefill}
           />
         </div>
       </div>
@@ -207,16 +224,20 @@ function BrandDot() {
 /** Resposta do assistente em Markdown (listas, codigo, tabelas); links abrem fora pelo host. */
 function Answer({ markdown }: { markdown: string }) {
   return (
+    <div className="min-w-0">
     <Suspense fallback={<p className="select-text whitespace-pre-wrap">{markdown}</p>}>
       <Prose markdown={markdown} className="prose-chat" onLink={(href) => void openExternal(href)} />
     </Suspense>
+    <div className="mt-2 flex justify-end"><CopyButton text={markdown} label="Copiar resposta" /></div>
+    </div>
   );
 }
 
-function TurnView({ turn }: { turn: Turn }) {
+function TurnView({ turn, busy, onDraft }: { turn: Turn; busy: boolean; onDraft: (text: string, mode: DraftMode) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <UserBubble text={turn.said} sub={turn.resolved ? `Entendi: ${turn.resolved}` : undefined} />
+      <MessageDraftActions text={turn.said} disabled={busy} onDraft={onDraft} />
       {turn.summary && (
         <Assistant status={TURN_STATUS[turn.status] ?? "ok"}>
           <Answer markdown={turn.summary} />
@@ -227,7 +248,7 @@ function TurnView({ turn }: { turn: Turn }) {
   );
 }
 
-function Current({ s }: { s: TaskState }) {
+function Current({ s, onDraft }: { s: TaskState; onDraft: (text: string, mode: DraftMode) => void }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!s.busy) return;
@@ -242,6 +263,7 @@ function Current({ s }: { s: TaskState }) {
         text={s.task}
         sub={[s.heardText && `Ouvi: “${s.heardText}”`, s.resolvedText && `Entendi: ${s.resolvedText}`].filter(Boolean).join(" · ") || undefined}
       />
+      <MessageDraftActions text={s.task} disabled={s.busy} onDraft={onDraft} />
       <Assistant>
         <div className="flex flex-col gap-3">
           <PhaseStepper index={phaseIndex(s)} busy={s.busy} msg={s.phaseMsg} dryRun={s.dryRun} />

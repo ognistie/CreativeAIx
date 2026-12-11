@@ -1951,7 +1951,7 @@ def test_brain_vault():
         (root / "30 Tarefas de referencia/Pesquisar no Google.md").write_text(
             "---\nagente: WEB\nverificado: sim\nkeywords: pesquisar google busca\n---\n# P\n\n## Caminho\nWEB(search)\n",
             encoding="utf-8")
-        b = Brain(str(root))
+        b = Brain(str(root), personal_path=str(root / "pessoal"))
         check(b.agent_guide("WEB") == "- Pesquisa vira URL", "le 'Regras de execução' (com acento)")
         refs = b.find_references("pesquise no google sobre futebol")
         check(refs and refs[0]["path"] == "WEB(search)", "acha tarefa de referencia pela keyword")
@@ -1959,18 +1959,18 @@ def test_brain_vault():
         plan = {"subtasks": [{"agent": "WEB", "task": "pesquisar", "params": {}}],
                 "validation": {"approved": True, "violations": []}}
         rel = b.write_plan("pesquise algo, senha=abc123", plan)
-        check(rel and (root / rel).exists(), "plano gravado em 40 Execucoes/Planos")
+        check(rel and (b.store.personal / rel).exists(), "plano gravado na camada pessoal em 40 Execucoes/Planos")
         b.append_agent_plan(rel, "WEB", plan["subtasks"][0],
                             [{"action": "web_goto", "description": "abrir"}], Validation())
-        text = (root / rel).read_text(encoding="utf-8")
+        text = (b.store.personal / rel).read_text(encoding="utf-8")
         check("[[Web Agent]]" in text and "web_goto" in text, "agente anexa seus passos ao plano")
         check("abc123" not in text, "segredo redigido antes de gravar")
 
         entry = {"task": "pesquise algo", "success": True, "started_at": "2026-09-23T10:00:00",
                  "subtasks": [{"agent": "WEB", "task": "pesquisar"}], "metrics": {"cost_usd": 0.01}}
         note = b.finish(rel, entry, [{"action": "web_goto", "success": True, "result": "ok"}])
-        check(note and note.startswith("40 Execucoes/Sucesso/"), "execucao com sucesso vai para Sucesso")
-        check("status: executado" in (root / rel).read_text(encoding="utf-8"), "plano muda para executado")
+        check(note and note.startswith("40 Execucoes/Observadas/"), "sucesso sem prova do objetivo fica observado")
+        check("status: observado" in (b.store.personal / rel).read_text(encoding="utf-8"), "plano sem prova não vira objetivo executado")
         try:
             b._path("../fora.md")
             check(False, "bloqueia escrita fora do vault")
@@ -2791,27 +2791,22 @@ def test_round6_conversation_memory_vault():
 
     # ── vault: so orientacao curada entra no prompt; registros com retencao ──
     from core.brain import Brain, EXEC_KEEP
-    import core.brain as BR
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
+        personal = root / "pessoal"
         (root / "30 Tarefas de referencia").mkdir(parents=True)
-        (root / "40 Execucoes/Sucesso").mkdir(parents=True)
+        (personal / "40 Execucoes/Sucesso").mkdir(parents=True)
         (root / "30 Tarefas de referencia/Abrir Paint.md").write_text(
             "---\nagente: DESKTOP\nverificado: sim\nkeywords: abrir paint\n---\n# A\n\n## Caminho\napp_search Paint\n", encoding="utf-8")
         for i in range(EXEC_KEEP + 5):
-            (root / f"40 Execucoes/Sucesso/2026-10-0{1 + i // 30} {i:04d} - abrir paint.md").write_text(
+            (personal / f"40 Execucoes/Sucesso/2026-10-0{1 + i // 30} {i:04d} - abrir paint.md").write_text(
                 "---\nkeywords: abrir paint\n---\n## Caminho\nDESKTOP — vision_click\n", encoding="utf-8")
-        br = Brain(str(root))
+        br = Brain(str(root), personal_path=str(personal))
         refs = br.find_references("abrir o paint", k=3)
         check("registro automatico de execucao nao entra no prompt", refs and all(
             not r["note"].startswith("40") for r in refs))
-        old_arch = BR.EXEC_ARCHIVE
-        BR.EXEC_ARCHIVE = root.parent / (root.name + "_arquivo")
-        try:
-            moved = br.prune_executions()
-        finally:
-            BR.EXEC_ARCHIVE = old_arch
-        left = len(list((root / "40 Execucoes/Sucesso").glob("*.md")))
+        moved = br.prune_executions()
+        left = len(list((personal / "40 Execucoes/Sucesso").glob("*.md")))
         check(f"retencao: ficam os {EXEC_KEEP} mais recentes, o resto sai do vault (movidos {moved})",
               moved == 5 and left == EXEC_KEEP)
     import importlib.util as _iu

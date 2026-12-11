@@ -46,7 +46,10 @@ def _local_path(url: str) -> str:
     return url2pathname(unquote(parsed.path))
 
 
-class BridgeCore:
+from desktop.integration_bridge import IntegrationBridge
+
+
+class BridgeCore(IntegrationBridge):
     """Logica de Bridge sem Qt. Subclasses implementam `_emit` e chamam `_setup_core()`.
 
     Sem `__init__` de proposito: no Bridge (QObject, BridgeCore) o `QObject.__init__` e cooperativo e

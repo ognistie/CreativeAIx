@@ -176,6 +176,58 @@ class Bridge(QObject, BridgeCore):
     def attachFiles(self, payload: str) -> str:
         return BridgeCore.attachFiles(self, payload)
 
+    @Slot(result=str)
+    def mcpClients(self) -> str:
+        return BridgeCore.mcpClients(self)
+
+    @Slot(str, result=str)
+    def rsiCreateTypedCandidate(self, payload: str) -> str:
+        return BridgeCore.rsiCreateTypedCandidate(self, payload)
+
+    @Slot(result=str)
+    def mcpConnectionTemplates(self) -> str:
+        return BridgeCore.mcpConnectionTemplates(self)
+
+    @Slot(str, result=str)
+    def mcpClientRegister(self, payload: str) -> str:
+        return BridgeCore.mcpClientRegister(self, payload)
+
+    @Slot(str, result=str)
+    def mcpClientConnect(self, server_id: str) -> str:
+        return BridgeCore.mcpClientConnect(self, server_id)
+
+    @Slot(str, result=str)
+    def mcpClientHealth(self, server_id: str) -> str:
+        return BridgeCore.mcpClientHealth(self, server_id)
+
+    @Slot(str, result=str)
+    def mcpClientTools(self, server_id: str) -> str:
+        return BridgeCore.mcpClientTools(self, server_id)
+
+    @Slot(str, result=str)
+    def mcpClientCall(self, payload: str) -> str:
+        return BridgeCore.mcpClientCall(self, payload)
+
+    @Slot(str, result=str)
+    def mcpClientRevoke(self, server_id: str) -> str:
+        return BridgeCore.mcpClientRevoke(self, server_id)
+
+    @Slot(str, result=str)
+    def mcpClientDisconnect(self, server_id: str) -> str:
+        return BridgeCore.mcpClientDisconnect(self, server_id)
+
+    @Slot(result=str)
+    def fileEgressStatus(self) -> str:
+        return BridgeCore.fileEgressStatus(self)
+
+    @Slot(str, bool, result=str)
+    def fileEgressSet(self, path: str, approved: bool) -> str:
+        return BridgeCore.fileEgressSet(self, path, approved)
+
+    @Slot(result=str)
+    def fileEgressRevokeAll(self) -> str:
+        return BridgeCore.fileEgressRevokeAll(self)
+
     @Slot(bool, str)
     def approvePlan(self, ok: bool, token: str) -> None:
         BridgeCore.approvePlan(self, ok, token)

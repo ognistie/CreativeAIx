@@ -3,6 +3,31 @@ import json
 from pathlib import Path
 from time import monotonic
 from unittest.mock import patch
+import math
+
+
+def target_painted(image, geometry):
+    """O papel de parede colorido não comprova que o botão foi pintado na captura."""
+    keys = ('left', 'top', 'width', 'height', 'viewport_width', 'viewport_height')
+    if (not isinstance(geometry, dict) or image.isNull() or any(
+            type(geometry.get(key)) not in (int, float) or not math.isfinite(geometry[key]) for key in keys)):
+        return False
+    if min(geometry[key] for key in ('width', 'height', 'viewport_width', 'viewport_height')) <= 0:
+        return False
+    sx, sy = image.width() / geometry['viewport_width'], image.height() / geometry['viewport_height']
+    left, top = max(0, int(geometry['left'] * sx)), max(0, int(geometry['top'] * sy))
+    right = min(image.width(), int((geometry['left'] + geometry['width']) * sx))
+    bottom = min(image.height(), int((geometry['top'] + geometry['height']) * sy))
+    if right <= left or bottom <= top:
+        return False
+    bright, low, high = 0, 255, 0
+    for y in range(top, bottom):
+        for x in range(left, right):
+            color = image.pixelColor(x, y)
+            luminance = (color.red() * 299 + color.green() * 587 + color.blue() * 114) // 1000
+            bright += luminance >= 140
+            low, high = min(low, luminance), max(high, luminance)
+    return bright >= max(12, (right - left) * (bottom - top) // 300) and high - low >= 80
 
 
 def start(view, root, report, finish):
@@ -93,25 +118,23 @@ def start(view, root, report, finish):
             const b = [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === %s);
             if (!b || !b.offsetParent || !b.checkVisibility({visibilityProperty: true})) return null;
             b.scrollIntoView({block: 'center'}); const r = b.getBoundingClientRect();
-            return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })()''' % json.dumps('Abrir ' + record['name'])
+            if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight)) return null;
+            return JSON.stringify({left:r.left, top:r.top, width:r.width, height:r.height,
+                    viewport_width:innerWidth, viewport_height:innerHeight}); })()''' % json.dumps('Abrir ' + record['name'])
 
         def capture_card(attempts=0):
-            def painted(image):
-                # Captura vazia (tela ainda sem pintar) não vale como evidência do cartão
-                small = image.scaled(64, 64)
-                colors = {small.pixel(x, y) for x in range(64) for y in range(64)}
-                return len(colors) > 40
-
             def seen(visible, grabs=0):
                 if visible:
                     image = view.grab().toImage()
-                    if not painted(image):
+                    if not target_painted(image, visible):
                         if grabs < 15 and monotonic() < deadline:
-                            QTimer.singleShot(400, lambda: seen(True, grabs + 1))
+                            view.update()
+                            QTimer.singleShot(400, lambda: seen(visible, grabs + 1))
                         else:
                             done('card_not_painted')
                         return
                     report['artifact_card_visible'] = True
+                    report['artifact_card_pixels_verified'] = True
                     screenshot = root / 'shots/artifact-card.png'
                     if image.save(str(screenshot)):
                         report['shots'].append(str(screenshot))
@@ -123,7 +146,16 @@ def start(view, root, report, finish):
                     QTimer.singleShot(300, lambda: capture_card(attempts + 1))
                 else:
                     done('card_not_visible')
-            page.runJavaScript(visible_card, 0, lambda value: QTimer.singleShot(400, lambda: seen(value)) if value else seen(value))
+            def checked(value):
+                try:
+                    geometry = json.loads(value) if isinstance(value, str) and value else None
+                except ValueError:
+                    geometry = None
+                if geometry:
+                    QTimer.singleShot(400, lambda: seen(geometry))
+                else:
+                    seen(None)
+            page.runJavaScript(visible_card, 0, checked)
 
         def after_reload():
             capture_card()

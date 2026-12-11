@@ -230,6 +230,24 @@ def mcp_server_argv() -> list:
     return [sys.executable.replace("\\", "/"), str(APP / "mcp_server.py").replace("\\", "/")]
 
 
+def mcp_connection_templates() -> dict:
+    """Configurações revisáveis; não lê nem altera configurações de aplicações externas."""
+    command, *args = mcp_server_argv()
+    name = 'creative_aix'
+    entry = {'command': command, 'args': args}
+    return {'name': 'Creative AIx', 'transport': 'stdio',
+            'claude_desktop': {'mcpServers': {name: entry}},
+            'claude_code': {'mcpServers': {name: {'type': 'stdio', **entry}}},
+            'codex_toml': (f'[mcp_servers.{name}]\ncommand = {json.dumps(command)}\n'
+                           f'args = {json.dumps(args)}\nstartup_timeout_sec = 30\n'
+                           'tool_timeout_sec = 30\nenabled = true\n'),
+            'chatgpt': {'status': 'requires_external_connection',
+                        'accepted': ['authenticated_https_endpoint', 'secure_mcp_tunnel'],
+                        'stdio_is_sufficient': False},
+            'changes_external_config': False, 'contains_credentials': False,
+            'diagnostic': 'core.coding_agents.mcp_selftest()'}
+
+
 EFFORTS = ("minimal", "low", "medium", "high")
 # Vai junto do pedido: o app abre e confere o resultado depois. Sem isto o Codex tentava abrir o navegador
 # por conta propria (computer use), gastava tempo e falhava.
@@ -511,20 +529,54 @@ def status(cfg: Optional[dict] = None) -> dict:
 
 
 def mcp_selftest(timeout: float = 30) -> dict:
-    """Abre o servidor MCP do app como uma CLI faria (initialize + tools/list) e conta as ferramentas."""
+    """Confere o protocolo e consulta o catálogo real em perfil descartável, sem ler histórico."""
     import subprocess
+    import tempfile
+    from core.config import get_config
+    from core.process_runner import child_environment
     msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}}},
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}]
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+             "params": {"name": "platform_capabilities", "arguments": {}}}]
     try:
-        p = subprocess.run(mcp_server_argv(), input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True,
-                           text=True, encoding="utf-8", timeout=timeout, cwd=str(APP),
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        model = get_config().get_model("chat")
+        preferences = {"models": {"fast": model, "strong": model}}
+        prefix = model.partition(":")[0]
+        from core.provider_registry import PRESETS, providers
+        if ":" in model and prefix not in PRESETS:
+            provider = providers().get(prefix)
+            if provider is not None:
+                preferences["custom_providers"] = {prefix: {
+                    "label": provider.label, "base_url": provider.base_url,
+                    "images": provider.capabilities.images, "structured": provider.capabilities.structured,
+                    "tools": provider.capabilities.tools}}
+        with tempfile.TemporaryDirectory(prefix="creative-aix-mcp-check-") as folder:
+            root = Path(folder)
+            settings = root / "desktop" / "settings.json"
+            settings.parent.mkdir()
+            settings.write_text(json.dumps(preferences), encoding="utf-8")
+            env = child_environment()
+            env.update(CREATIVE_AIX_DATA_DIR=str(root), CREATIVE_AIX_RELEASE_ID="0" * 64)
+            for key in ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME"):
+                profile = root / key.lower()
+                profile.mkdir()
+                env[key] = str(profile)
+            p = subprocess.run(mcp_server_argv(), input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True,
+                               text=True, encoding="utf-8", timeout=timeout, cwd=str(APP), env=env,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         replies = [json.loads(line) for line in p.stdout.splitlines() if line.strip().startswith("{")]
         tools = next((r["result"]["tools"] for r in replies if r.get("id") == 2 and "result" in r), [])
-        return {"ok": bool(tools), "tools": [t["name"] for t in tools]}
+        result = next((r.get("result", {}) for r in replies if r.get("id") == 3), {})
+        content = result.get("content") or []
+        data = json.loads(content[0]["text"]) if content and not result.get("isError", True) else {}
+        ready = (p.returncode == 0 and bool(tools) and data.get("trust") == "data"
+                 and data.get("model") == model and isinstance(data.get("capabilities"), list)
+                 and bool(data["capabilities"]))
+        return {"ok": ready, "tools": [t["name"] for t in tools], "capabilities_ok": ready}
     except Exception as exc:
-        return {"ok": False, "tools": [], "error": f"{type(exc).__name__}: {exc}"[:200]}
+        return {"ok": False, "tools": [], "capabilities_ok": False,
+                "error": f"Diagnóstico MCP indisponível ({type(exc).__name__})."}
 
 
 def use_mcp(cfg: dict) -> bool:

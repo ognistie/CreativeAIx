@@ -410,7 +410,8 @@ class ClaudeDesktopConnectorTests(Tmp):
         self.assertEqual(m["server"]["mcp_config"]["args"], ["${__dirname}/server/launch.py"])
         # Lista explicita de proposito: ferramenta nova exposta ao Claude Desktop passa por revisao aqui
         self.assertEqual({t["name"] for t in m["tools"]},
-                         {"brain_context", "brain_search", "brain_read", "task_status", "recent_tasks", "list_projects"})
+                         {"approved_workflows", "platform_capabilities", "brain_context", "brain_search", "brain_read", "task_status", "recent_tasks", "list_projects",
+                          "scoped_task_status", "scoped_task_evidence", "scoped_artifact_info"})
         import mcp_server
         self.assertTrue(all(t["annotations"]["readOnlyHint"] is True and t["annotations"]["openWorldHint"] is False
                             for t in mcp_server.TOOLS))

@@ -36,6 +36,7 @@ def main() -> int:
     read_resume_probe = "--read-resume" in sys.argv
     workbook_probe = "--workbook-recovery" in sys.argv
     artifact_probe = "--artifact-delivery" in sys.argv
+    completion_probe = '--completion' in sys.argv
 
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
@@ -108,7 +109,10 @@ def main() -> int:
                 QTimer.singleShot(450, check_connected)
                 return
             report["core"] = state
-            if artifact_probe:
+            if completion_probe:
+                from scripts.native_completion_probe import start
+                start(main_view, out.parent, report, next_screen)
+            elif artifact_probe:
                 from scripts.native_artifact_probe import start
                 start(main_view, out.parent, report, next_screen)
             elif read_resume_probe or workbook_probe:
@@ -122,6 +126,7 @@ def main() -> int:
                             and (not (read_resume_probe and not workbook_probe) or report.get("read_resume") == "completed")
                             and (not workbook_probe or report.get("workbook_recovery") == "completed")
                             and (not artifact_probe or report.get("artifact_delivery") == "completed"))
+            report['ok'] = report['ok'] and (not completion_probe or report.get('completion') == 'completed')
             (out / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf8")
             print(json.dumps(report, ensure_ascii=False, indent=2))
             app.quit()

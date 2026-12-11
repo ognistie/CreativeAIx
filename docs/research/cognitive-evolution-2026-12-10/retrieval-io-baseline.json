@@ -1,0 +1,58 @@
+[
+  {
+    "query": "contexto seletivo continuidade",
+    "roots_checks": 3,
+    "milliseconds": 1360.482,
+    "sources": [
+      "90 Sistema/Conhecimento/Contexto seletivo.md"
+    ],
+    "conflicts": []
+  },
+  {
+    "query": "avaliação resultado evidência",
+    "roots_checks": 3,
+    "milliseconds": 1387.964,
+    "sources": [
+      "90 Sistema/Conhecimento/Avaliação por resultado.md"
+    ],
+    "conflicts": []
+  },
+  {
+    "query": "interoperabilidade MCP",
+    "roots_checks": 3,
+    "milliseconds": 1224.381,
+    "sources": [
+      "90 Sistema/Conhecimento/Interoperabilidade MCP.md"
+    ],
+    "conflicts": []
+  },
+  {
+    "query": "ler arquivo texto",
+    "roots_checks": 5,
+    "milliseconds": 1317.032,
+    "sources": [
+      "00 Maestro/Mapa de roteamento.md",
+      "70 Dicionario/Formas de pedir.md",
+      "70 Dicionario/Termos de computador.md"
+    ],
+    "conflicts": []
+  },
+  {
+    "query": "planilha vendas região",
+    "roots_checks": 13,
+    "milliseconds": 1617.945,
+    "sources": [
+      "70 Dicionario/Termos de computador.md"
+    ],
+    "conflicts": []
+  },
+  {
+    "query": "pesquisa científica fontes",
+    "roots_checks": 21,
+    "milliseconds": 1683.856,
+    "sources": [
+      "70 Dicionario/Termos de computador.md"
+    ],
+    "conflicts": []
+  }
+]

@@ -6,6 +6,7 @@ Transportes simulados (httpx.MockTransport): nenhuma chamada sai da máquina.
 """
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -430,6 +431,26 @@ class CustomProviderFromTheScreen(unittest.TestCase):
                 user_settings.save({"custom_providers": bad}, self.path)
         user_settings.save({"custom_providers": {"minhaia": None}}, self.path)
         self.assertNotIn("minhaia", R.providers())
+
+    def test_model_and_provider_preferences_load_without_recursive_validation(self):
+        """Um arquivo real com modelos e provedores deve terminar sem reabrir a validação de modelos."""
+        from core.process_runner import child_environment
+        settings = self.path.parent / "desktop" / "settings.json"
+        settings.parent.mkdir()
+        settings.write_text(json.dumps({"models": {"strong": "minhaia:modelo-7b"},
+            "custom_providers": {"minhaia": {"base_url": "https://api.minha.ai/v1"},
+                                 "insegura": {"base_url": "http://fora.example/v1"}}}), encoding="utf-8")
+        env = child_environment()
+        env.update(CREATIVE_AIX_DATA_DIR=str(self.path.parent), CREATIVE_AIX_RELEASE_ID="0" * 64)
+        script = ("import json; from core.user_settings import load; from core.provider_registry import providers; "
+                  "s=load(); print(json.dumps({'model':s['models']['strong'],'providers':sorted(providers())}))")
+        result = subprocess.run([sys.executable, "-c", script], cwd=str(Path(__file__).resolve().parents[1]),
+                                env=env, capture_output=True, text=True, encoding="utf-8", timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        observed = json.loads(result.stdout)
+        self.assertEqual(observed["model"], "minhaia:modelo-7b")
+        self.assertIn("minhaia", observed["providers"])
+        self.assertNotIn("insegura", observed["providers"])
 
     def test_bridge_saves_custom_with_key_in_dpapi(self):
         from desktop.bridge_core import BridgeCore

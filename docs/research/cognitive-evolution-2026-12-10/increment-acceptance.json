@@ -1,0 +1,86 @@
+[
+  [
+    "CE-EP-01",
+    "Registro pós-execução",
+    "Experiência ligada aos recibos do host, sem promover sucesso declarado.",
+    "tests.test_experience"
+  ],
+  [
+    "CE-EP-02",
+    "Preserve a separação entre memória pessoal",
+    "Registro pessoal e recuperação isolada por sessão.",
+    "tests.test_experience"
+  ],
+  [
+    "CE-EP-03",
+    "Não armazene senhas",
+    "Mascarar senha em nome, keywords e corpo de notas.",
+    "tests.test_experience"
+  ],
+  [
+    "CE-WF-01",
+    "promoção de um workflow",
+    "Qualificar read-file-v1 com três runs e dois bindings e revalidar no executor.",
+    "tests.test_learned_workflows"
+  ],
+  [
+    "CE-WF-02",
+    "Não permita que aprendizados antigos",
+    "Expirar workflow TXT em 30 dias, sem renovação por consulta.",
+    "tests.test_learned_workflows"
+  ],
+  [
+    "CE-UI-01",
+    "Imagens e anexos.",
+    "Recusar confirmação parcial ou malformada de anexos.",
+    "messageAttachments.test.ts"
+  ],
+  [
+    "CE-UI-02",
+    "Cancelamento e interrupções.",
+    "Ignorar run_id estrangeiro e fase atrasada no reducer.",
+    "taskStore.test.ts"
+  ],
+  [
+    "CE-MCP-01",
+    "Creative AIx como servidor MCP",
+    "Consultar catálogo real por stdio em perfil descartável.",
+    "tests.test_mcp_server"
+  ],
+  [
+    "CE-MCP-02",
+    "Não armazene senhas",
+    "Mascarar senhas em português e JSON na saída MCP.",
+    "tests.test_mcp_server"
+  ],
+  [
+    "CE-FILE-01",
+    "Implemente leitura incremental",
+    "Janela de linhas em DOCX e limites de bytes e expansão ZIP.",
+    "tests.test_chat_file_snapshots"
+  ],
+  [
+    "CE-FILE-02",
+    "Proteja contra traversal",
+    "Recusar rede e junção antes do probe de destino.",
+    "tests.test_direct_file_plans"
+  ],
+  [
+    "CE-QA-01",
+    "Não apresente indicadores de sucesso",
+    "Recusar wallpaper e conferir pixels na região do botão.",
+    "tests.test_native_artifact_evidence"
+  ],
+  [
+    "CE-EXP-01",
+    "Experimento de aprendizado operacional",
+    "Conferir cinco tarefas locais em A/C, três bindings novos e zero redução causal de chamadas.",
+    "local-learning-results.json"
+  ],
+  [
+    "CE-PROV-01",
+    "Integração com modelos e agentes externos",
+    "Carregar modelos/provedores sem recursão, preservando validação HTTPS.",
+    "tests.test_model_providers"
+  ]
+]
